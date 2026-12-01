@@ -1,4 +1,5 @@
 // English prompt bank. Same theme ids and order as content.tr.mjs; {name} = focus player.
+// draw prompts are always drawn ON the focus player's photo, so they must be about their face/look.
 export const EN = (() => {
 const T = (id, name, emoji, color, blurb, who, guess, word, draw, selfie) =>
   ({ id, name, emoji, color, blurb, who, guess, word, draw, selfie });
@@ -6,114 +7,114 @@ const g = (q, ...o) => ({ q, o });
 return {
   themes: [
     T('party', 'House Party', '🎉', '#ff5d8f', 'Music is on, the doorbell rings, everyone is a little too excited.',
-      ['Who arrives at the party last?', 'Who opens the dance floor?', 'Who answers the door when the neighbours complain?', 'Who never leaves the kitchen at a party?', 'Who gathers everyone for a group photo at the end of the night?', 'Who kills the mood by playing the wrong song?'],
+      ['Who turns up to the party last?', 'Who gets the dancing started?', 'Who spends the whole party in the kitchen?', 'Who makes everyone do karaoke at midnight?', 'Who slips out of the party without saying goodbye?', 'Who knows all the party gossip the next day?', 'Who spends the night chatting to the host\'s cat?'],
       [
-        g('What costume does {name} wear to the party?', '🧛 Vampire', '🦸 Superhero', '🤡 Clown', '🕵️ Detective'),
-        g('Where do you find {name} at a party?', '💃 On the dance floor', '🍕 By the snacks', '🛋️ On the sofa', '📱 In a corner on the phone'),
-        g('What does {name} bring to the party?', '🎂 A cake', '🎲 A board game', '🎵 A speaker', '🤷 Nothing at all')
+        g('Where do you find {name} at a party?', '💃 On the dance floor', '🍕 By the food', '🛋️ On the corner sofa', '🎤 Holding the mic'),
+        g('{name} never arrives empty-handed. What do they bring?', '🍰 A homemade dessert', '🥤 A giant bottle of cola', '🎲 A board game', '🙈 Actually, nothing'),
+        g('What does {name} do when the party ends?', '🧹 Helps tidy up', '🍽️ Packs up the leftovers', '😴 Falls asleep on the sofa', '🏃 Left ages ago')
       ],
-      ['What would the invitation say if {name} threw a party?', 'What would a cocktail named after {name} be called?'],
-      ['{name} turned up to the party like this. Draw the costume!', '{name} just got hit by a confetti cannon. Draw it!'],
-      ['Your face when your favourite song comes on.', 'Make the face of someone who just watched the cake fall!']
+      ['What would {name}\'s party invitation say?', 'If {name} were a DJ, what would their stage name be?'],
+      ['Put a party hat on {name} and give them the wildest party make-up!', '{name} danced until sunrise. Draw what their face looks like the morning after!'],
+      ['Your favourite song just came on! That face.', 'Make the face of someone who just watched the cake hit the floor!']
     ),
     T('holiday', 'Holiday Resort', '🏖️', '#2ec4b6', 'All-inclusive, sun overhead, the sun-lounger war is on.',
-      ['Who reserves a sun lounger with a towel at 6am?', 'Who piles their plate sky-high at the buffet?', 'Who reads work emails on holiday?', 'Who gets pulled on stage by the entertainers?', 'Who will lose their passport?', 'Who forgets sunscreen and turns into a lobster?'],
+      ['Who reserves a sun lounger with a towel at 6am?', 'Who piles their plate sky-high at the buffet?', 'Who answers work calls even on holiday?', 'Who ends up on stage with the entertainment team?', 'Who will lose their passport or suitcase?', 'Who forgets sunscreen and turns into a lobster?', 'Who photographs every single moment of the trip?'],
       [
-        g('What does {name} do first on holiday?', '🏊 Jumps in the pool', '🍹 Heads to the bar', '😴 Sleeps', '📸 Takes photos'),
-        g('Which holiday would {name} pick?', '🏝️ Desert island', '🏙️ Big city', '🏔️ Mountain cabin', '🚢 Cruise'),
-        g('What does {name} definitely pack?', '👙 Five swimsuits', '📚 A book', '🍫 Snacks', '🔌 Every charger they own')
+        g('What does {name} do first at the hotel?', '🏊 Jumps in the pool', '🍹 Heads to the bar', '😴 Goes to the room and naps', '📸 Photographs the room'),
+        g('Which holiday would {name} pick?', '🏝️ A quiet island', '🏙️ A busy city', '🏔️ A snowy cabin', '🚢 A cruise'),
+        g('What does {name} always pack?', '👗 A different outfit for every day', '📚 A book', '🍫 Snacks', '🔌 Every charger they own')
       ],
       ['What caption would {name} put on their holiday photo?', 'What would {name} call their own hotel?'],
-      ['{name} fell asleep in the sun all day. Draw the result!', 'Draw the coolest holiday outfit for {name}!'],
-      ['The flight is delayed! Your face when you hear it.', 'Your ice cream just fell on the sand. Act it out!']
+      ['{name} fell asleep in the sun! Draw the sunburn and the sunglasses tan line!', 'Give {name} a straw hat and sunglasses!'],
+      ['The moment you hear your flight is delayed.', 'Your ice cream just fell on the sand! Act it out.']
     ),
     T('camp', 'Campfire', '🏕️', '#f4a261', 'Tents up, fire lit, strange noises from the woods.',
-      ['Who gets scared of the noise in the woods first?', 'Who is the only one who can pitch a tent?', 'Who tells ghost stories by the fire?', 'Who wakes everyone up to go to the toilet at night?', 'Who reads the map wrong and gets everyone lost?', 'Who would survive the longest in a zombie apocalypse?'],
+      ['Who is first to get scared of the noise in the woods?', 'Who is the only one who can pitch a tent?', 'Who tells the scariest story by the fire?', 'Who wakes someone up to go to the toilet at night?', 'Who reads the map wrong and gets everyone lost?', 'Who would survive longest in a zombie outbreak?', 'Who brings a hairdryer camping?'],
       [
-        g('How prepared is {name} for camping?', '🎒 Fully packed', '🔦 Just a torch', '🍫 Only snacks', '🙈 Totally unprepared'),
-        g('What does {name} do if they see a bear?', '🏃 Runs', '🧘 Stays calm', '📸 Takes a photo', '🐻 Makes friends'),
-        g('What does {name} cook on the campfire?', '🌭 Sausages', '🍡 Marshmallows', '🥔 Baked potatoes', '🔥 Burns everything')
+        g('How prepared is {name} for camping?', '🎒 Fully packed', '🔦 Just a torch', '🍫 Only snacks', '🙈 Not at all'),
+        g('What does {name} do if they see a bear?', '🏃 Runs', '🧘 Stays calm', '📸 Takes a photo', '😱 Faints'),
+        g('What does {name} cook on the campfire?', '🌭 Sausages', '🍡 Marshmallows', '🥔 Baked potatoes', '🔥 Whatever it is, it burns')
       ],
-      ['What note would {name} leave behind if lost in the woods?', 'What would a camp legend about {name} be called?'],
-      ['{name} got lost in the woods overnight and came back like this. Draw it!', '{name} turned into a forest creature. Draw it!'],
-      ['There is a spider in your tent! That face.', 'Your face at the scariest moment of a ghost story!']
+      ['What note would {name} pin to a tree if lost in the woods?', 'What would the camp legend about {name} be called?'],
+      ['{name} spent three days in the woods! Draw the beard, the leaves and the mud!', '{name} is listening to a ghost story. Draw the fear on their face!'],
+      ['There\'s a spider in your tent! That face.', 'Your face at the scariest moment of a ghost story!']
     ),
     T('office', 'Office Life', '💼', '#5e60ce', 'Monday morning, the meeting started five minutes ago.',
-      ['Who turns up to meetings last?', 'Who eats the last slice of cake in the kitchen?', 'Who would get on best with the boss?', 'Who accidentally hits "reply all"?', 'Who has five empty coffee cups on their desk?', 'Who will be the company boss one day?'],
+      ['Who turns up to meetings last?', 'Who eats the last slice of cake in the kitchen?', 'Who would get on best with the boss?', 'Who accidentally hits "reply all"?', 'Who has five empty coffee cups on their desk?', 'Who will run the company one day?', 'Who falls asleep in a video call with the camera on?'],
       [
-        g('What does {name} do in meetings?', '📝 Takes notes', '😴 Sleeps with eyes open', '🗣️ Talks nonstop', '🍩 Snacks'),
-        g('If {name} won the lottery, what would they tell work?', '👋 I quit, today', '😎 One more month', '🏢 Buys the company', '🤫 Tells no one'),
-        g('Which job would {name} be best at?', '🎤 Singer', '👨‍🍳 Chef', '🕵️ Spy', '👩‍🚀 Astronaut')
+        g('What does {name} do in a long meeting?', '📝 Takes notes', '😴 Sleeps with eyes open', '🗣️ Talks more than anyone', '📱 Sneaks a look at the phone'),
+        g('{name} wins the lottery. What happens at work the next day?', '👋 Quits on the spot', '🤫 Keeps working, tells no one', '🎉 Buys everyone breakfast', '🏢 Buys the company'),
+        g('Which job would {name} be best at?', '🎤 Singer', '👨‍🍳 Chef', '🕵️ Secret agent', '👩‍🏫 Teacher')
       ],
-      ['What would the subject line of {name}\'s goodbye email be?', 'What job title would be on {name}\'s business card?'],
-      ['{name} won employee of the year! Draw the award photo!', '{name} has been in a meeting for 12 hours. Draw it!'],
-      ['Your face when the Monday alarm goes off.', 'You just got a pay rise! Show us.']
+      ['What would the subject line of {name}\'s goodbye email be?', 'What job title should be on {name}\'s business card?'],
+      ['Draw 12 hours of meetings on {name}\'s face!', 'Turn {name} into a serious CEO portrait: tie, glasses, moustache!'],
+      ['Your face when the Monday alarm goes off.', 'You just found out you got a pay rise! Show us.']
     ),
-    T('wedding', 'Wedding Hall', '💍', '#e76f51', 'The dancing has started, the cake is coming, the aunties are watching.',
-      ['Who leads the dance line?', 'Who cries the most at a wedding?', 'Who dresses better than the couple?', 'Who finishes the starters before the food arrives?', 'Who gets asked "you\'re next!" the most?', 'Who grabs the mic for a very long speech?'],
+    T('wedding', 'Wedding Hall', '💍', '#e76f51', 'The dancing has started, the cake is coming, the aunties are watching everything.',
+      ['Who leads the dance line?', 'Who cries the most at a wedding?', 'Who dresses better than the couple?', 'Who finishes the nibbles before the food arrives?', 'Who do the aunties tell "you\'re next!"?', 'Who grabs the mic for a very long speech?', 'Who pushes everyone aside to catch the bouquet?'],
       [
-        g('What gift does {name} bring to a wedding?', '💰 An envelope', '🥘 Cookware set', '🖼️ A painting', '🎁 Last-minute gift'),
-        g('Where is {name} at the wedding?', '💃 On the dance floor', '🍰 By the cake', '📸 Next to the photographer', '🪑 Chatting at the table'),
-        g('What is {name}\'s dream wedding like?', '🏰 In a castle', '🏖️ On a beach', '🏡 In a garden', '🏛️ Simple, at the registry office')
+        g('What gift does {name} bring to a wedding?', '💰 An envelope of cash', '🥘 A cookware set', '🖼️ A painting', '🎁 Something bought last minute'),
+        g('Where is {name} at the wedding?', '💃 On the dance floor', '🍰 Next to the cake', '📸 Following the photographer', '🪑 Chatting at the table'),
+        g('What is {name}\'s dream wedding like?', '🏰 In a castle', '🏖️ On a beach', '🏡 In a garden', '🏛️ A simple registry office')
       ],
-      ['What would {name} write in a wedding card?', 'What would the first song at {name}\'s wedding be called?'],
-      ['{name} fell into the wedding cake. Draw it!', 'Draw the most over-the-top wedding outfit for {name}!'],
+      ['What would {name} write in a wedding card?', 'What would the first-dance song at {name}\'s wedding be?'],
+      ['Get {name} wedding-ready: draw a veil or a bow tie!', '{name} fell into the wedding cake! Draw the icing all over their face!'],
       ['The bouquet is flying straight at you! That moment.', 'Give the wedding photographer your most serious pose!']
     ),
     T('haunted', 'Haunted Mansion', '👻', '#8338ec', 'Doors creak, lights flicker, and there is this cold draught...',
-      ['Who would die first in a horror film?', 'Who walks into the haunted mansion first?', 'Who scares everyone by asking "did you hear that?"', 'Who would make friends with a ghost?', 'Who leaves everyone behind while running away?', 'Who would play pranks even on ghosts?'],
+      ['Who would die first in a horror film?', 'Who walks into the haunted mansion first?', 'Who scares everyone by asking "did you hear that?"', 'Who would make friends with a ghost?', 'Who leaves everyone behind while running away?', 'Who would play pranks even on ghosts?', 'Who screams loudest when the lights go out?'],
       [
         g('Which monster would {name} be?', '🧛 Vampire', '🧟 Zombie', '🐺 Werewolf', '👻 Ghost'),
-        g('What does {name} do when they hear a noise at night?', '🔦 Goes to check', '🛏️ Hides under the duvet', '📞 Calls someone', '😴 Keeps sleeping'),
+        g('What does {name} do when they hear a strange noise at night?', '🔦 Goes to check', '🛏️ Hides under the duvet', '📞 Calls someone', '😴 Keeps sleeping'),
         g('Where does {name} hide in the haunted mansion?', '🍷 In the cellar', '📚 In the library', '🍳 In the kitchen', '🚪 Inside a wardrobe')
       ],
-      ['What note would {name} leave as a ghost?', 'What would a horror film starring {name} be called?'],
-      ['{name} just saw a ghost. Draw their face!', '{name} is turning into a monster. Draw it!'],
+      ['What note would {name} leave the living if they were a ghost?', 'What would a horror film starring {name} be called?'],
+      ['Turn {name} into a vampire: fangs, pale skin, a cape!', '{name} just saw a ghost! Draw the terror on their face!'],
       ['Someone is behind you! Your face when you turn around.', 'Your face at the scariest scene in a horror film.']
     ),
     T('space', 'Spaceship', '🚀', '#3a86ff', 'The crew is heading to Mars. Low on fuel, even lower on snacks.',
-      ['Who should captain the spaceship?', 'Who would talk to the aliens first?', 'Who presses the wrong button and turns the ship around?', 'Who would miss Earth the most?', 'Who might secretly be an alien?', 'Who has the most fun in zero gravity?'],
+      ['Who should captain the spaceship?', 'Who would talk to the aliens first?', 'Who presses the wrong button and flips the ship?', 'Who would miss Earth the most?', 'Who among us is secretly an alien?', 'Who has the most fun in zero gravity?', 'Who eats all the space food on day one?'],
       [
-        g('What does {name} take into space?', '🧸 A teddy bear', '🎮 A games console', '🌱 A plant', '🍕 Pizza'),
-        g('Which job does {name} take on the ship?', '👩‍✈️ Pilot', '🔧 Engineer', '👨‍🍳 Cook', '😴 Passenger'),
-        g('What does {name} say when meeting an alien?', '👋 Hello!', '🏃 Nothing, runs', '🤝 Makes a deal', '🤳 Asks for a selfie')
+        g('What does {name} take into space?', '🧸 Their teddy bear', '🎮 Their games console', '🌱 A potted plant', '🍕 A box of pizza'),
+        g('Which job does {name} take on the ship?', '👩‍✈️ Pilot', '🔧 Mechanic', '👨‍🍳 Cook', '😴 Sleeping passenger'),
+        g('What does {name} do on meeting an alien?', '👋 Waves', '🏃 Runs', '🤝 Makes a deal', '🤳 Takes a selfie')
       ],
       ['What is the first message {name} sends to Earth from Mars?', 'What would the planet {name} discovers be called?'],
-      ['{name} was abducted by aliens and came back like this. Draw it!', 'Draw a helmet and space suit for {name}!'],
+      ['Draw an astronaut helmet on {name}!', 'Turn {name} into an alien: antennae, extra eyes, green skin!'],
       ['Gravity just switched off! Your face.', 'You just saw Earth from the window for the first time!']
     ),
     T('dinner', 'Family Dinner', '🍽️', '#ffbe0b', 'The holiday table is set, everyone is here, the questions are about to start.',
-      ['Who sits down at the table last?', 'Who attacks the dessert first?', 'Who escapes doing the dishes?', 'Who gets asked the most questions by relatives?', 'Who tells the longest story at the table?', 'Who falls asleep first after dinner?'],
+      ['Who sits down at the table last?', 'Who attacks the dessert first?', 'Who always finds a way out of the washing-up?', 'Who gets asked the most questions by relatives?', 'Who tells the longest story at the table?', 'Who falls asleep first after dinner?', 'Who keeps insisting everyone have another plate?'],
       [
-        g('What does {name} reach for first?', '🥗 Salad', '🍖 Meat', '🍰 Dessert', '🥖 Bread'),
+        g('What does {name} reach for first?', '🥗 The salad', '🍖 The meat', '🍰 The dessert', '🥖 The bread'),
         g('If {name} were a dish, what would it be?', '🌶️ Spicy kebab', '🍝 Pasta', '🍲 Lentil soup', '🍫 Chocolate soufflé'),
-        g('What does {name} do most at the table?', '😂 Cracks jokes', '🍽️ Eats quietly', '📱 Plays on the phone', '🙋 Serves everyone')
+        g('What does {name} do at family visits?', '😂 Makes everyone laugh', '🍬 Collects the sweets', '📱 Disappears into the phone', '🙋 Serves the tea')
       ],
-      ['What would {name}\'s secret recipe be called?', 'What would {name}\'s first line be if they stood up to give a speech?'],
-      ['{name} just ate a hot chilli. Draw it!', '{name} at the head of a giant feast. Draw it!'],
-      ['Your aunt asks "when are you getting married?" Your face.', 'Make the face of someone who can\'t say the food is bland!']
+      ['What would {name}\'s secret recipe be called?', 'If {name} stood up to give a speech at dinner, what would the first line be?'],
+      ['{name} just ate a hot chilli! Draw the red face and the tears!', 'Get {name} ready for a family visit: combed hair, best outfit!'],
+      ['Your aunt asks "so when are you getting married?" Your face.', 'Make the face of someone who can\'t say the food is bland!']
     ),
     T('school', 'School Days', '🎒', '#06d6a0', 'The bell rang, the teacher walked in, the exam papers are coming round.',
-      ['Who would be the class clown?', 'Who always does their homework the night before?', 'Who would be the teacher\'s pet?', 'Who gets lost on the school trip?', 'Who would get caught cheating?', 'Who will become head teacher?'],
+      ['Who would be the class clown?', 'Who always does their homework the night before?', 'Who would be the teacher\'s pet?', 'Who gets lost on the school trip?', 'Who would get caught cheating?', 'Who will be head teacher one day?', 'Who is first out the door when the bell rings?'],
       [
         g('What was {name}\'s favourite subject?', '🎨 Art', '⚽ PE', '🔢 Maths', '🍔 Break time'),
         g('How does {name} look in the school photo?', '😁 Huge smile', '😑 Eyes closed', '🤪 Pulling a face', '😎 Cool pose'),
-        g('Which school club was {name} in?', '🎭 Drama', '♟️ Chess', '🎸 Music', '🛋️ None')
+        g('Where did {name} sit in class?', '🙋 Right at the front', '🪟 By the window', '🔙 At the very back', '🚪 Nearest the door')
       ],
       ['What would the teacher write on {name}\'s report card?', 'What would {name} name their own school?'],
-      ['{name} posed like this for the yearbook. Draw it!', 'Draw a graduation outfit for {name}!'],
-      ['The moment you see a question you can\'t answer.', 'The moment the teacher says "I\'ve marked your exams".']
+      ['Put a graduation cap on {name} and draw the pride on their face!', '{name} didn\'t sleep the night before the exam! Draw the exhaustion!'],
+      ['The moment you see an exam question you can\'t answer.', 'The moment the teacher says "I\'ve marked your exams".']
     ),
     T('roadtrip', 'Road Trip', '🚐', '#ff9f1c', 'Boot packed, tank full, the sat-nav has a mind of its own.',
-      ['Who controls the music in the car?', 'Who wants to stop at every service station?', 'Who falls asleep first on the trip?', 'Who keeps asking "are we there yet?"', 'Who takes a wrong turn and calls it a shortcut?', 'Who finishes all the snacks in the first hour?'],
+      ['Who controls the music in the car?', 'Who wants to stop at every service station?', 'Who falls asleep first on the trip?', 'Who keeps asking "are we there yet?"', 'Who takes a wrong turn and calls it a shortcut?', 'Who finishes all the snacks in the first hour?', 'Who argues with the sat-nav?'],
       [
-        g('Which seat does {name} pick?', '🚗 Driver', '🗺️ Front, navigator', '😴 Back seat, nap', '🎒 The boot, for peace'),
-        g('What road-trip music does {name} put on?', '🎤 Power ballads', '🎸 Rock', '🎧 Pop', '📻 Whatever the radio plays'),
+        g('Which seat does {name} pick?', '🚗 The driver\'s seat', '🗺️ Front seat, navigating', '😴 Back seat, napping', '🎧 Any seat, headphones on'),
+        g('What music does {name} put on for the drive?', '🎤 Power ballads', '🎸 Rock', '🎧 Pop', '📻 Whatever the radio plays'),
         g('What does {name} buy at the services?', '🥯 A pastry', '☕ Coffee', '🍫 Chocolate', '🧲 A fridge magnet')
       ],
       ['What would the documentary of {name}\'s road trip be called?', 'What sticker would {name} put on the back window?'],
-      ['{name} got out after a 12-hour drive looking like this. Draw it!', 'Draw the coolest travel vehicle for {name}!'],
-      ['Your face when the sat-nav says "recalculating".', 'You just realised the car left without you at the services!']
+      ['{name} just got out after a 12-hour drive! Draw the tired eyes and wild hair!', 'Give {name} sunglasses and wind-swept hair!'],
+      ['Your face when the sat-nav says "recalculating route".', 'You just realised the car left the services without you!']
     )
   ],
   ui: {
@@ -134,46 +135,46 @@ return {
   },
   rather: [
     ['🏖️ Beach holiday', '🏔️ Mountain holiday'], ['🦸 Be able to fly', '👻 Be invisible'], ['🍕 Pizza forever', '🍔 Burgers forever'],
-    ['🌅 Get up early', '🌙 Stay up late'], ['🐶 Dog', '🐱 Cat'], ['📚 Read the book', '🎬 Watch the film'],
+    ['🌅 Get up early every day', '🌙 Stay up late every day'], ['🐶 Dog', '🐱 Cat'], ['📚 Read the book', '🎬 Watch the film'],
     ['⏪ Travel to the past', '⏩ Travel to the future'], ['🏙️ Live in a big city', '🌾 Live in the countryside'], ['🎤 Sing in front of everyone', '💃 Dance in front of everyone'],
     ['🫖 Tea', '☕ Coffee'], ['🧥 Always winter', '🩳 Always summer'], ['📵 A month without a phone', '🍫 A month without sweets'],
-    ['🐉 Have a dragon', '🦄 Have a unicorn'], ['🤐 Never speak', '🙉 Never hear'], ['🚀 Go to space', '🌊 Go to the ocean floor'],
-    ['🧠 Be super smart', '😂 Be super funny'], ['🏰 Live in a castle', '🛥️ Live on a yacht'], ['🎁 Surprise party', '🗓️ Planned celebration'],
-    ['🍋 Sour', '🌶️ Spicy'], ['🏃 Run everywhere', '🐢 Go everywhere slowly']
+    ['🤐 A day without speaking', '🙉 A day without hearing'], ['🚀 Go to space', '🌊 Go to the bottom of the ocean'],
+    ['🧠 Be the smartest', '😂 Be the funniest'], ['🏰 Live in a castle', '🛥️ Live on a yacht'], ['🎁 Surprise birthday', '🗓️ Birthday you planned yourself'],
+    ['🌶️ Spicy food', '🍋 Sour food'], ['🎢 Theme park', '🏛️ Museum'], ['📞 Phone calls', '💬 Text messages']
   ],
   picture: [
     g('If {name} were an animal, which one?', '🦁', '🐢', '🦊', '🐧', '🐬', '🦥'),
     g('Which one is {name} in the morning?', '😴', '🤩', '😡', '🧟', '☕', '🏃'),
-    g('Which weather best describes {name}\'s mood?', '☀️', '🌧️', '⛈️', '🌈', '❄️', '🌪️'),
+    g('Which weather is {name}\'s mood today?', '☀️', '🌧️', '⛈️', '🌈', '❄️', '🌪️'),
     g('If {name} were a food, which one?', '🍕', '🥗', '🌶️', '🍰', '🍜', '🥨'),
     g('What would {name}\'s superpower be?', '⚡', '🔥', '❄️', '🧲', '🌀', '💤'),
     g('If {name} were a vehicle, which one?', '🚀', '🚲', '🚜', '🛵', '🚂', '🛸'),
-    g('What does {name}\'s home look like?', '🏰', '⛺', '🏚️', '🏢', '🛖', '🏝️'),
+    g('Which is {name}\'s dream home?', '🏰', '⛺', '🏡', '🏢', '🛖', '🏝️'),
     g('What does the inside of {name}\'s head look like right now?', '🎢', '🎪', '📚', '🌌', '🍭', '🐝'),
-    g('If {name} were an instrument?', '🥁', '🎻', '🎺', '🎸', '🪗', '🎹'),
-    g('{name}\'s weekend plan?', '🛋️', '🎉', '🥾', '🎮', '🛍️', '📺'),
-    g('If {name} were a plant?', '🌵', '🌻', '🌹', '🍄', '🌴', '🌱'),
-    g('{name}\'s secret fear?', '🕷️', '🤡', '🦈', '🌑', '🎤', '📞')
+    g('If {name} were an instrument, which one?', '🥁', '🎻', '🎺', '🎸', '🪗', '🎹'),
+    g('Which is {name}\'s ideal weekend?', '🛋️', '🎉', '🥾', '🎮', '🛍️', '📺'),
+    g('If {name} were a plant, which one?', '🌵', '🌻', '🌹', '🍄', '🌴', '🌱'),
+    g('What is {name}\'s biggest fear?', '🕷️', '🤡', '🦈', '🌑', '🎤', '📞')
   ],
   truth: [
     'Has {name} ever cheated in an exam?', 'Has {name} ever burnt food and binned it?', 'Has {name} ever forgotten someone\'s birthday?',
     'Has {name} ever rehearsed a speech in the mirror?', 'Has {name} ever texted the wrong person?', 'Has {name} ever cried at a film?',
-    'Has {name} ever sung on stage?', 'Has {name} ever got lost and asked for help?', 'Has {name} ever had a show spoiled by someone?',
-    'Has {name} ever been late from hitting snooze?', 'Has {name} ever talked to themselves out loud?', 'Has {name} ever run away from an animal?',
-    'Has {name} ever told someone "it\'s lovely" without meaning it?', 'Has {name} ever raided the fridge at midnight?', 'Has {name} ever claimed to have read a book they didn\'t finish?',
+    'Has {name} ever sung on stage?', 'Has {name} ever got lost and asked for directions?', 'Has {name} ever had a show spoiled by someone?',
+    'Has {name} ever been late from hitting snooze too many times?', 'Has {name} ever talked to themselves out loud?', 'Has {name} ever run away from an animal?',
+    'Has {name} ever called a gift they disliked "lovely"?', 'Has {name} ever raided the fridge at midnight?', 'Has {name} ever claimed to have read a book they didn\'t?',
     'Has {name} ever entered a dance contest?'
   ],
   scale: [
     'How would {name} rate their dancing out of 10?', 'How would {name} rate their cooking out of 10?', 'How punctual is {name}? (1-10)',
     'How brave is {name} with horror films? (1-10)', 'How messy is {name}? (1-10)', 'How energetic is {name} in the morning? (1-10)',
-    'How would {name} rate their singing? (1-10)', 'How competitive is {name}? (1-10)', 'How romantic is {name}? (1-10)',
-    'How patient is {name}? (1-10)', 'How addicted to their phone is {name}? (1-10)', 'How adventurous is {name}? (1-10)'
+    'How would {name} rate their singing out of 10?', 'How competitive is {name}? (1-10)', 'How romantic is {name}? (1-10)',
+    'How would {name} rate their patience out of 10?', 'How addicted to their phone is {name}? (1-10)', 'How adventurous is {name}? (1-10)'
   ],
   write: [
     'What did you want to be when you grew up?', 'What would the film of your life be called?', 'What is your weirdest food combination?',
-    'The one thing you\'d take to a desert island?', 'The word that makes you laugh the most?', 'What is your hidden talent?',
-    'The silliest thing you ever did for the first time?', 'If you were invisible for a day, what would you do first?', 'Your favourite made-up word?',
-    'If you were a superhero, what would your name be?', 'The last thing you searched on your phone? (be honest!)', 'Your most unforgettable holiday moment in one line?'
+    'The one thing you\'d take to a desert island?', 'What is your hidden talent?', 'If you were invisible for a day, what would you do first?',
+    'If you were a superhero, what would your name be?', 'What last made you laugh really hard?', 'Your most unforgettable holiday moment in one line.',
+    'What is the strangest thing you have ever eaten?', 'Who would you like to be for a day?', 'What is the silliest thing you own?'
   ],
   caption: [
     'What is {name} really thinking in this photo?', 'If this photo were a magazine cover, what would the headline be?', 'What caption would {name} post this with?',
@@ -182,7 +183,7 @@ return {
   mimic: ['😱', '😍', '🤔', '😤', '🥺', '😎', '🤪', '😴', '🤢', '🤯', '😇', '🥶'],
   finals: [
     'Turn this portrait into a pirate captain!', 'Turn this person into a superhero!', 'Turn this face into a rock star!',
-    'Turn this person into a royal portrait!', 'Make this face 100 years old!', 'Turn this person into a forest monster!'
+    'Turn this person into a king or queen!', 'Make this face 100 years old!', 'Turn this person into a forest monster!'
   ]
 };
 })();

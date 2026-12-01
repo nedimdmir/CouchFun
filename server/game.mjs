@@ -28,9 +28,9 @@ export const VERSION = 2; // bump when the room shape changes; older saved rooms
 export const MAX_PLAYERS = 8;
 export const AVATARS = 12;
 export const TIMERS = {
-  intro: 8, who: 25, guess: 25, rather: 20, picture: 25, truth: 20, scale: 25,
-  word: 60, caption: 60, write: 60, author: 25, draw: 80, selfie: 50, mimic: 45,
-  vote: 25, final: 50, reveal: 11, standings: 10
+  intro: 10, who: 35, guess: 35, rather: 30, picture: 35, truth: 30, scale: 35,
+  word: 75, caption: 75, write: 75, author: 35, draw: 100, selfie: 60, mimic: 60,
+  vote: 40, final: 60, reveal: 16, standings: 14
 };
 const ROUNDS = { short: 3, normal: 6, long: 9 };
 const MODES = ['classic', 'relay'];
@@ -109,7 +109,7 @@ export function join(r, data) {
     token: uid(),
     name,
     avatar: Number.isInteger(data.avatar) && data.avatar >= 0 && data.avatar < AVATARS ? data.avatar : 0,
-    image: data.image ? media(data.image) : ''
+    image: data.image ? media(data.image) : '' // optional; clients fall back to an avatar picture
   });
   r.players.push(p);
   r.leader ||= p.id;
@@ -346,7 +346,7 @@ function settle(r, now) {
       if (counts[e.value] === top && top > 1) points[id] = (points[id] || 0) + 50 * x2(e);
     }
     const gallery = r.data.gallery.map(g => ({ ...g, votes: counts[g.key] || 0, authors: r.secret.authors[g.key] || [] }));
-    return reveal(r, { kind: r.secret.source, prompt: r.data.prompt, gallery, points, jokers }, now);
+    return reveal(r, { kind: r.secret.source, prompt: r.data.prompt, gallery, picks, points, jokers }, now);
   }
 }
 
@@ -388,9 +388,10 @@ export function act(r, token, a, now = Date.now()) {
   const k = r.phase;
   const admin = who === 'host' || who === r.leader;
 
-  if (['start', 'next', 'again', 'settings', 'remove'].includes(a.type)) {
+  if (['start', 'next', 'again', 'settings', 'remove', 'close'].includes(a.type)) {
     if (!admin) fail('auth', 403);
-    if (a.type === 'start' && k === 'lobby') begin(r, now);
+    if (a.type === 'close') r.closed = true; // api.mjs wipes the room, photos included
+    else if (a.type === 'start' && k === 'lobby') begin(r, now);
     else if (a.type === 'settings' && k === 'lobby') configure(r, a);
     else if (a.type === 'remove' && k === 'lobby') {
       r.players = r.players.filter(x => x.id !== a.id);

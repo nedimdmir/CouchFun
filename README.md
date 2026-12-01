@@ -5,7 +5,7 @@
 ## Nasıl oynanır
 
 1. Ortak ekranda oyunu aç: **Bu ekranda oyun kur** (ya da doğrudan `…/?tv=1`). Ekranda QR kod ve 5 harfli oda kodu çıkar.
-2. Herkes telefonuyla QR'ı okutur ya da adresi açıp kodu yazar; adını girer, isterse **selfie** çeker (yoksa bir hayvan avatarı seçer).
+2. Herkes telefonuyla QR'ı okutur ya da adresi açıp kodu yazar; **fotoğrafını çeker ya da galeriden seçer** ve adını yazar. Fotoğraf önerilir (çizim ve altyazı görevleri onun üzerine yapılır) ama zorunlu değildir; "Fotoğrafsız katıl" diyen oyuncuya renkli bir hayvan simgesi verilir.
 3. İlk katılan 👑 **kaptan** olur; oyunu telefonundan (veya TV kumandasıyla ekrandan) başlatır. Lobide **dil** (Türkçe / English), **mod** (Klasik / Sırayla Çiz) ve **uzunluk** (Kısa 3, Normal 6, Uzun 9 tur) seçilir. Oyuncular lobide telefondan **kendi sorularını** ekleyebilir; bunlar oyunda "Bu Sensin!" sorusu olarak çıkar.
 4. Klasik modda her tur bir **tema** (10 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Normal oyun yaklaşık 40–60 dakika sürer.
 
@@ -29,6 +29,10 @@ Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca
 
 5. **Sırayla Çiz** modu yalnızca 4 portre turundan oluşan kısa bir çizim oyunudur.
 6. Sonunda kürsü, kazanan ve 7 ödül (Masanın Yıldızı, Akıl Okuyucu, Masanın Picasso'su, Söz Ustası, Poz Canavarı, Sinsi Kalem, Ortak Akıl).
+
+**Fotoğraflar ve gizlilik:** Fotoğraflar yalnızca oyun sürerken odanın içinde tutulur; hiçbir yere kaydedilmez, tarayıcıda saklanmaz. Oyun sonunda **"Oyunu bitir ve fotoğrafları sil"** düğmesi odayı anında siler; kapatılmayan odalar son hareketten 3 saat sonra kendiliğinden silinir. Yerel sunucu silinen veriyi diskte sıfırlarla ezer. Cloudflare D1 kendi iç yedeklerini (Time Travel) en fazla 30 gün tutar; bunlar herkese açık değildir.
+
+**Süreler:** Sorular 30–35 sn, yazma 75 sn, çizim 100 sn, oylama 40 sn; sonuç ekranı 16 sn kalır. Herkes cevap verince beklemeden geçilir, kaptan "Devam" ile hızlandırabilir. Sonuç ekranında her seçeneğin altında onu seçenlerin fotoğrafı ve adı görünür.
 
 **Ses:** TV'de arka plan müziği (lobi, oyun ve kutlama için ayrı), ses efektleri, son 5 saniye geri sayımı ve soruları okuyan sesli anlatım vardır. Müzik ve efektler dosya kullanmadan tarayıcıda üretilir (telif sorunu yok). Üst çubuktaki 🎵 / 🔊 / 🗣️ ile açılıp kapanır; tarayıcılar sesi ekrana ilk tıklamadan sonra başlatır. Süre dolunca oyun kendiliğinden ilerler.
 

@@ -8,17 +8,21 @@ const send = (r, token, a) => act(r, token, { op: op(), turn: r.turn, ...a });
 
 function room(n = 3, length = 'short') {
   const r = create('AB23C', { length });
-  const ps = Array.from({ length: n }, (_, i) => ({ ...join(r, { name: 'Oyuncu' + i, avatar: i }) }));
+  const ps = Array.from({ length: n }, (_, i) => ({ ...join(r, { name: 'Oyuncu' + i, avatar: i, image: img }) }));
   return { r, ps };
 }
 
 test('lobby: validation, duplicate names, first player leads, settings', () => {
   const r = create('AB23C');
-  assert.throws(() => join(r, { name: '  ' }), /name/);
+  assert.throws(() => join(r, { name: '  ', image: img }), /name/);
+  assert.equal(create('ZZ99Z').players.length, 0);
+  const noPhoto = create('ZZ99Z');
+  join(noPhoto, { name: 'Fotoğrafsız' });
+  assert.equal(noPhoto.players[0].image, '', 'photo is optional');
   const a = join(r, { name: 'İrem', image: img });
-  assert.throws(() => join(r, { name: 'irem' }), /duplicate/);
+  assert.throws(() => join(r, { name: 'irem', image: img }), /duplicate/);
   assert.equal(r.leader, a.id);
-  const b = join(r, { name: 'Deniz' });
+  const b = join(r, { name: 'Deniz', image: img });
   assert.throws(() => send(r, b.token, { type: 'start' }), /auth/);
   send(r, a.token, { type: 'settings', length: 'long' });
   assert.equal(r.length, 'long');
@@ -154,4 +158,21 @@ test('turkish genitive suffix follows vowel harmony', async () => {
   const { genitive } = await import('../server/game.mjs');
   assert.deepEqual(['Ayşe', 'Mert', 'Oğuz', 'Gül', 'Ali', 'Irmak', 'Umut', 'Deniz'].map(n => n + "'" + genitive(n)),
     ["Ayşe'nin", "Mert'in", "Oğuz'un", "Gül'ün", "Ali'nin", "Irmak'ın", "Umut'un", "Deniz'in"]);
+});
+
+test('content: languages line up, draw tasks target the focus player', async () => {
+  const { bank } = await import('../server/content.mjs');
+  const [tr, en] = [bank.tr, bank.en];
+  assert.deepEqual(tr.themes.map(t => t.id), en.themes.map(t => t.id));
+  for (const key of ['rather', 'picture', 'truth', 'scale', 'write', 'caption', 'mimic', 'finals']) assert.equal(tr[key].length, en[key].length, key);
+  for (const L of [tr, en]) {
+    for (const t of L.themes) {
+      assert.ok(t.who.length >= 6, t.id + ' who');
+      assert.ok(t.guess.every(q => q.o.length === 4 && q.q.includes('{name}')), t.id + ' guess');
+      assert.ok(t.draw.every(d => d.includes('{name}')), t.id + ' draw must be about the focus player');
+      assert.ok([t.word, t.draw, t.selfie].every(list => list.length >= 2), t.id + ' creative');
+    }
+    // only the genitive suffix may follow {name} directly in Turkish
+    if (L === tr) for (const s of JSON.stringify(tr).match(/\{name\}'[^\s,.!?"]+/g) || []) assert.equal(s, "{name}'ın");
+  }
 });

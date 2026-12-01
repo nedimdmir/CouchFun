@@ -9,7 +9,8 @@ import { api, BODY_LIMIT } from './api.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 await mkdir(path.join(root, '.data'), { recursive: true });
 const db = new DatabaseSync(path.join(root, '.data', 'rooms.sqlite'));
-db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,rev INTEGER,expires INTEGER,data TEXT);');
+// secure_delete zero-fills deleted rows so closed rooms leave no photo bytes on disk.
+db.exec('PRAGMA secure_delete=ON; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,rev INTEGER,expires INTEGER,data TEXT);');
 
 const store = {
   prune: now => db.prepare('DELETE FROM rooms WHERE expires<?').run(now),

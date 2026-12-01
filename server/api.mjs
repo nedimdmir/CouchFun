@@ -5,7 +5,8 @@ const jsonResponse = (obj, status = 200) =>
 
 const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => codeAlphabet[v % codeAlphabet.length]).join('');
-const roomLifetime = 6 * 3600 * 1000;
+// Rooms (and the photos inside them) vanish 3 hours after their last activity.
+const roomLifetime = 3 * 3600 * 1000;
 export const BODY_LIMIT = 100000;
 
 function originAllowed(rawOrigin, urlOrigin, allowedOrigin) {
@@ -69,6 +70,7 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       let joined = null;
       let problem = null;
       if (m[2] === 'join') {
+        await store.prune(Date.now());
         joined = join(room, data);
         outToken = joined.token;
         dirty = true;
@@ -82,6 +84,11 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
         }
       }
 
+      if (room.closed) {
+        // Overwrite the row with an empty, already-expired stub so no photo or answer survives the close.
+        if (!(await store.update(room.code, row.rev, { v: VERSION, code: room.code, closed: true }, 0))) continue;
+        return jsonResponse({ closed: true });
+      }
       if (dirty && !(await store.update(room.code, row.rev, room, Date.now() + roomLifetime))) continue;
       if (problem) throw problem;
       const rev = row.rev + Number(dirty);
