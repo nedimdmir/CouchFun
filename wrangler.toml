@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "couchfun-rooms"
-database_id = "PASTE_YOUR_CLOUDFLARE_D1_DATABASE_ID_HERE"
+database_id = "018dad46-eb06-4e66-8537-7838d4e11b0d"
 migrations_dir = "drizzle"
 
 [vars]
