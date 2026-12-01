@@ -102,7 +102,9 @@
     if (busy) return;
     busy = true;
     try {
-      apply(await call('/rooms/' + S.code + '/action', { type, ...extra, turn: R.turn, op: uid() }));
+      const j = await call('/rooms/' + S.code + '/action', { type, ...extra, turn: R.turn, op: uid() });
+      if (j?.closed) { leave(t().wiped); return true; }
+      apply(j);
       return true;
     } catch (e) {
       toast(errText(e));
@@ -331,7 +333,9 @@
       ${body}${k === 'author' && d.left ? `<p class="tiny center-t">${T.left(d.left)}</p>` : ''}${waiting()}${timer()}</section>`;
   }
 
-  const pickers = (picks, match) => Object.entries(picks).filter(([, v]) => v === match).map(([id]) => face(pl(id), 'xs') + (R.data.jokers?.includes(id) ? '🃏' : '')).join('');
+  // Who picked what: a photo + name chip per voter, so the room can read it from the sofa.
+  const pickers = (picks, match) => Object.entries(picks || {}).filter(([, v]) => v === match)
+    .map(([id]) => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}${R.data.jokers?.includes(id) ? ' 🃏' : ''}</span>`).join('');
 
   function revealBody() {
     const d = R.data;
@@ -365,7 +369,7 @@
     }
     const top = Math.max(0, ...d.gallery.map(g => g.votes));
     return `<div class="grid gallery">${d.gallery.map(g => `<figure class="${g.votes && g.votes === top ? 'win' : ''}">${media(g)}
-      <figcaption>${g.authors.map(a => nm(a)).join(' + ')} · ${'❤️'.repeat(Math.min(g.votes, 8)) || '—'}</figcaption></figure>`).join('')}</div>`;
+      <figcaption>${g.authors.map(a => nm(a)).join(' + ')} · ${'❤️'.repeat(Math.min(g.votes, 8)) || '—'}</figcaption><div class="voters">${pickers(d.picks, g.key)}</div></figure>`).join('')}</div>`;
   }
 
   function langButtons(on) {
@@ -404,7 +408,7 @@
       <h1>${T.won(d.winners.map(id => nm(id)).join(T.and))}</h1>
       <div class="podium">${podium}</div>
       <div class="awards">${d.awards.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] || '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div>${chip(pl(a.id))}</div>`).join('')}</div>
-      ${R.canControl ? `<button class="btn primary" data-act="again" data-k="again" data-auto>${T.again}</button>` : ''}</section>`;
+      ${R.canControl ? `<button class="btn primary" data-act="again" data-k="again" data-auto>${T.again}</button><button class="btn" data-act="close" data-k="close">${T.close}</button>` : ''}<p class="tiny">${T.privacy}</p></section>`;
   }
   const awardEmoji = { star: '⭐', mind: '🔮', artist: '🎨', writer: '✍️', poser: '📸', sly: '🦊', sync: '🤝' };
 
@@ -464,8 +468,11 @@
     }
     if (k === 'reveal') {
       const got = d.points[R.me] || 0;
+      const mine = d.picks?.[R.me];
+      const pickLabel = mine === undefined ? '' : ['who', 'author'].includes(d.kind) ? nm(mine) : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
+        : (() => { const i = (d.gallery || []).findIndex(g => g.key === mine); return i < 0 ? '' : String.fromCharCode(65 + i); })();
       return `${top}<section class="phone center"><div class="big-emoji">${got ? '🎉' : '🙈'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
-        <p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
+        ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
     }
     if (k === 'end') {
       const rank = d.ranking.findIndex(x => x.id === R.me) + 1;
@@ -473,7 +480,7 @@
       return `${top}<section class="phone center"><div class="big-emoji">${d.winners.includes(R.me) ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎈'}</div>
         <h1>${d.winners.includes(R.me) ? T.youWon : T.rank(rank)}</h1>
         ${mine.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] || '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div></div>`).join('')}
-        ${R.canControl ? `<button class="btn primary" data-act="again">${T.again}</button>` : `<p class="hint">${T.captainCan}</p>`}
+        ${R.canControl ? `<button class="btn primary" data-act="again">${T.again}</button><button class="btn" data-act="close">${T.close}</button>` : `<p class="hint">${T.captainCan}</p>`}
         <button class="link" data-act="leave">${T.leave}</button></section>`;
     }
     if (k === 'author' && !R.needed.includes(R.me)) return `${top}<section class="phone">${header()}<blockquote class="quote">“${esc(d.text)}”</blockquote>${done(T.yourAnswer, '🤫')}</section>`;
@@ -598,12 +605,11 @@
     A.innerHTML = `<section class="phone join">
       <p class="eyebrow">${T.room(esc(code))}</p><h1>${T.whoPlaying}</h1>
       <form class="stack" data-form="join" data-code="${esc(code)}">
-        <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
-        <div class="photo small">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="face lg" style="background:${COL[joinAvatar]}">${AV[joinAvatar]}</span>`}</div>
-        <label class="btn">${joinImage ? T.selfieRetake : T.selfieNew}<input id="jcam" type="file" accept="image/*" capture="user" hidden></label>
+        <label class="photo-add ${joinImage ? 'has' : ''}">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="cam">📷</span><b>${T.tapPhoto}</b>`}<input id="jcam" type="file" accept="image/*" hidden></label>
+        ${joinImage ? `<button type="button" class="link" data-act="photo">${T.selfieRetake}</button>` : ''}
         <p class="tiny">${T.selfieNote}</p>
-        <div class="avatars">${AV.map((a, i) => `<button type="button" class="av ${i === joinAvatar ? 'on' : ''}" style="background:${COL[i]}" data-act="avatar" data-v="${i}" aria-label="${a}">${a}</button>`).join('')}</div>
-        <button class="btn primary">${T.sit}</button>
+        <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
+        ${joinImage ? `<button class="btn primary">${T.sit}</button>` : `<button type="button" class="btn primary" data-act="photo">${T.selfieNew}</button><button class="link">${T.noPhoto}</button>`}
       </form></section>`;
     $('#jcam').onchange = async e => {
       if (!e.target.files[0]) return;
@@ -671,10 +677,11 @@
     tv: () => { store.set('masa.session', null); S = {}; createRoom(); },
     retry: () => createRoom(),
     home: () => { history.replaceState(null, '', location.pathname); home(); },
-    avatar: b => { joinAvatar = Number(b.dataset.v); joinImage = ''; screen(); },
+    photo: () => $('#jcam')?.click(),
     start: () => act('start'),
     next: () => act('next'),
     again: () => act('again'),
+    close: () => act('close'),
     len: b => act('settings', { length: b.dataset.v }),
     mode: b => act('settings', { mode: b.dataset.v }),
     lang: b => act('settings', { lang: b.dataset.v }),
@@ -726,8 +733,7 @@
     } else if (f.dataset.form === 'join') {
       if (busy) return;
       const name = $('#name').value.trim();
-      if (!name) return toast(T.err.name);
-      busy = true;
+      if (!name) return toast(T.err.name);      busy = true;
       try {
         const code = f.dataset.code;
         const j = await call('/rooms/' + code + '/join', { name, avatar: joinAvatar, image: joinImage || undefined }, '');
