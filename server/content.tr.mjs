@@ -6,7 +6,7 @@ export const TR = (() => {
 const T = (id, name, emoji, color, blurb, who, guess, word, draw, selfie) =>
   ({ id, name, emoji, color, blurb, who, guess, word, draw, selfie });
 const g = (q, ...o) => ({ q, o });
-return {
+const B = {
   themes: [
     T('party', 'Ev Partisi', '🎉', '#ff5d8f', 'Müzik açık, kapı çalıyor, herkes biraz fazla heyecanlı.',
       [
@@ -272,4 +272,49 @@ return {
     'Bu kişiyi bir orman canavarına dönüştür!'
   ]
 };
+// More prompts: extra "who" per theme, two extra themes, and longer shared pools.
+const more = {
+  party: ['Komşular şikâyete gelince kapıyı kim açar?', 'Partide yeni biriyle en çabuk arkadaş olan kim?', 'Fotoğraflarda hep gözü kapalı çıkan kim?'],
+  holiday: ['Havuza en çok "bomba" atlayışı yapan kim?', 'Tatil dönüşü herkese hediye getiren kim?', 'Tatilde bile sabah erkenden spor yapan kim?'],
+  camp: ['Kamp malzemelerini taşımaktan kaçan kim?', 'Yıldızlara bakıp derin sohbetlere dalan kim?', 'Sabah herkesi kahveyle uyandıran kim?'],
+  office: ['Doğum günü pastası için herkesten para toplayan kim?', 'Bilgisayar bozulunca herkesin çağırdığı kişi kim?', 'Cuma öğleden sonra ortadan kaybolan kim?'],
+  wedding: ['Damadı ya da gelini utandıracak anıyı anlatan kim?', 'Davetli olmadığı hâlde düğüne gelen kim?', 'Bütün düğün fotoğraflarına bir şekilde giren kim?'],
+  haunted: ['Hayaleti görünce "merhaba" diyecek kişi kim?', 'Perili evi ucuz diye satın almayı düşünen kim?', 'Herkes korkarken mutfakta yemek arayan kim?'],
+  space: ['Uzayda bile Wi-Fi şifresini soran kim?', 'Mars\'ta ilk restoranı açacak kişi kim?', 'Kapsülde horlayıp kimseyi uyutmayan kim?'],
+  dinner: ['Yemeklerin fotoğrafını çekmeden kimseyi yedirmeyen kim?', 'Bütün aile dedikodusunu bilen kim?', 'Artan yemekleri götürmek için yanında saklama kabı getiren kim?'],
+  school: ['Sınıf başkanı seçilecek kişi kim?', 'Herkesin ödevini kopyaladığı kişi kim?', 'Öğretmenle tartışmayı göze alan kim?'],
+  roadtrip: ['Her manzarada fotoğraf için arabayı durduran kim?', 'Depo boşalırken "daha gider" diyen kim?', 'Arabada en yüksek sesle şarkı söyleyen kim?']
+};
+for (const t of B.themes) t.who.push(...(more[t.id] || []));
+B.themes.push(
+  T('gym', 'Spor Salonu', '🏋️', '#ef476f', 'Ayna önünde pozlar, yerinde ağırlıklar ve kimsenin sevmediği bacak günü.',
+    ['Spor salonuna yazılıp bir kez giden kim?', 'Aynada kendi fotoğrafını çeken kim?', 'Antrenmandan sonra hamburger yiyen kim?', 'Herkese protein tozu öneren kim?', 'Koşu bandında dizi izleyen kim?', 'Bir ay içinde maraton koşmaya karar veren kim?', 'Ağırlığı yere bırakırken en çok ses çıkaran kim?', 'Isınmadan antrenmana başlayıp sakatlanan kim?', 'Spor kıyafeti alıp hiç giymeyen kim?'],
+    [
+      g('{name} spor salonunda en çok ne yapar?', '🏋️ Ağırlık kaldırır', '🏃 Koşu bandına çıkar', '🧘 Esneme yapar', '📱 Telefona bakar'),
+      g('{name} hangi sporda en iyi olurdu?', '⚽ Futbol', '🏊 Yüzme', '🏀 Basketbol', '♟️ Satranç'),
+      g('{name} antrenmandan sonra ne yer?', '🥗 Salata', '🍗 Tavuk ve pilav', '🍔 Hamburger', '🍫 "Hak ettim" deyip çikolata')
+    ],
+    ['{name}\'ın spor motivasyon sözü ne olurdu?', '{name} bir spor markası kursa adı ne olurdu?'],
+    ['{name}\'ın yüzüne ter damlaları çiz, onu bir şampiyona çevir!', '{name}\'ın başına ter bandı tak, boynuna altın madalya as!'],
+    ['En ağır ağırlığı kaldırıyormuş gibi yüzünü göster!', 'Bacak gününden sonra merdiven çıkarken yüzün.']
+  ),
+  T('concert', 'Konser Gecesi', '🎸', '#9b5de5', 'Işıklar söndü, kalabalık bağırıyor, en sevilen şarkı birazdan başlayacak.',
+    ['Konserde sahneye en yakın yere giden kim?', 'Bütün şarkıları ezbere bilen kim?', 'Konseri telefon ekranından izleyen kim?', 'Ertesi gün sesi kısılan kim?', 'Konserde arkadaşlarını kaybeden kim?', 'Sahneye çıkıp şarkı söylemek isteyecek kişi kim?', 'Konser biletini son dakikada alan kim?', 'Yavaş şarkıda telefon fenerini ilk yakan kim?', 'Konserden sonra grubun tişörtünü haftalarca giyen kim?'],
+    [
+      g('{name} konserde nerede olur?', '🤘 En önde', '🥤 İçecek kuyruğunda', '🪑 Arkada oturarak', '📸 Video çekerken'),
+      g('{name} bir grupta olsa hangi rolde olurdu?', '🎤 Solist', '🎸 Gitarist', '🥁 Davulcu', '🎛️ Menajer'),
+      g('{name} konser bitince ne yapar?', '🍔 Gece yemeğine gider', '🎤 Şarkıları söylemeye devam eder', '😴 Hemen eve gider', '📱 Bütün videoları paylaşır')
+    ],
+    ['{name}\'ın müzik grubunun adı ne olurdu?', '{name}\'ın ilk albümünün adı ne olurdu?'],
+    ['{name}\'ın yüzünü rock yıldızına çevir: sahne makyajı, piercing, çılgın saç!', '{name}\'ın yüzüne konser ışıklarını ve parıltılı sahne makyajını çiz!'],
+    ['En sevdiğin şarkı başladı! Kalabalığın içindeki yüzün.', 'Sahneye çağrıldın! O anki yüzün.']
+  )
+);
+B.rather.push(['🎤 Karaoke gecesi', '🎲 Oyun gecesi'], ['🍳 Hep yemek yapmak', '🧽 Hep bulaşık yıkamak'], ['🐌 Ömür boyu yavaş internet', '🔋 Telefon hep %10 şarjda'], ['🧛 Vampir olmak', '🐺 Kurt adam olmak']);
+B.truth.push('{name} hiç okuduğu bir mesajı görmemiş gibi yaptı mı?', '{name} hiç yere düşen yemeği "beş saniye kuralı" deyip yedi mi?', '{name} hiç ünlü biriyle fotoğraf çektirdi mi?', '{name} hiç asansörde tek başına dans etti mi?');
+B.scale.push('{name} ne kadar kıskançtır? (1-10)', '{name} dedikoduya ne kadar meraklıdır? (1-10)');
+B.write.push('En kötü ilk buluşma hikâyeni tek cümleyle anlat.', 'Bir hayvan olsan ne olurdun?', 'Ölmeden önce mutlaka yapmak istediğin şey ne?');
+B.caption.push('{name} bu yüzü hangi anda yapmış olabilir?', 'Bu fotoğraf bir reklamda kullanılsa neyin reklamı olurdu?');
+B.mimic.push('🥳', '😬', '🤨', '😭');
+return B;
 })();

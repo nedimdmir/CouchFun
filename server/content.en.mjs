@@ -4,7 +4,7 @@ export const EN = (() => {
 const T = (id, name, emoji, color, blurb, who, guess, word, draw, selfie) =>
   ({ id, name, emoji, color, blurb, who, guess, word, draw, selfie });
 const g = (q, ...o) => ({ q, o });
-return {
+const B = {
   themes: [
     T('party', 'House Party', '🎉', '#ff5d8f', 'Music is on, the doorbell rings, everyone is a little too excited.',
       ['Who turns up to the party last?', 'Who gets the dancing started?', 'Who spends the whole party in the kitchen?', 'Who makes everyone do karaoke at midnight?', 'Who slips out of the party without saying goodbye?', 'Who knows all the party gossip the next day?', 'Who spends the night chatting to the host\'s cat?'],
@@ -186,4 +186,49 @@ return {
     'Turn this person into a king or queen!', 'Make this face 100 years old!', 'Turn this person into a forest monster!'
   ]
 };
+// More prompts: extra "who" per theme, two extra themes, and longer shared pools.
+const more = {
+  party: ['Who answers the door when the neighbours complain?', 'Who makes friends with a stranger fastest at a party?', 'Who always has their eyes closed in photos?'],
+  holiday: ['Who does the most cannonballs into the pool?', 'Who brings everyone a souvenir from holiday?', 'Who still gets up early to work out on holiday?'],
+  camp: ['Who avoids carrying any of the camping gear?', 'Who stares at the stars and gets deep?', 'Who wakes everyone up with coffee in the morning?'],
+  office: ['Who collects money from everyone for the birthday cake?', 'Who does everyone call when their computer breaks?', 'Who vanishes on Friday afternoons?'],
+  wedding: ['Who tells the story that embarrasses the couple?', 'Who turns up to the wedding without an invitation?', 'Who somehow ends up in every wedding photo?'],
+  haunted: ['Who would say "hello" to the ghost?', 'Who would buy the haunted house because it\'s cheap?', 'Who looks for snacks in the kitchen while everyone else panics?'],
+  space: ['Who asks for the Wi-Fi password even in space?', 'Who opens the first restaurant on Mars?', 'Who snores in the capsule and keeps everyone awake?'],
+  dinner: ['Who won\'t let anyone eat until they\'ve photographed the food?', 'Who knows all the family gossip?', 'Who brings their own containers to take leftovers home?'],
+  school: ['Who would be elected class president?', 'Whose homework does everyone copy?', 'Who dares to argue with the teacher?'],
+  roadtrip: ['Who stops the car for a photo at every view?', 'Who says "we can make it" when the tank is nearly empty?', 'Who sings loudest in the car?']
+};
+for (const t of B.themes) t.who.push(...(more[t.id] || []));
+B.themes.push(
+  T('gym', 'Gym', '🏋️', '#ef476f', 'Mirror poses, weights everywhere, and the leg day nobody loves.',
+    ['Who signs up for the gym and goes once?', 'Who takes selfies in the gym mirror?', 'Who eats a burger right after a workout?', 'Who recommends protein powder to everyone?', 'Who watches a series on the treadmill?', 'Who decides to run a marathon within a month?', 'Who makes the loudest noise dropping the weights?', 'Who skips the warm-up and pulls a muscle?', 'Who buys sportswear and never wears it?'],
+    [
+      g('What does {name} do most at the gym?', '🏋️ Lifts weights', '🏃 Runs on the treadmill', '🧘 Stretches', '📱 Checks their phone'),
+      g('Which sport would {name} be best at?', '⚽ Football', '🏊 Swimming', '🏀 Basketball', '♟️ Chess'),
+      g('What does {name} eat after a workout?', '🥗 A salad', '🍗 Chicken and rice', '🍔 A burger', '🍫 Chocolate, "I earned it"')
+    ],
+    ['What would {name}\'s gym motivation quote be?', 'If {name} launched a sportswear brand, what would it be called?'],
+    ['Draw sweat drops on {name} and turn them into a champion!', 'Give {name} a sweatband and hang a gold medal round their neck!'],
+    ['Show us your face lifting the heaviest weight in the gym!', 'Your face climbing stairs the day after leg day.']
+  ),
+  T('concert', 'Concert Night', '🎸', '#9b5de5', 'The lights go down, the crowd roars, the big song is about to start.',
+    ['Who gets closest to the stage at a concert?', 'Who knows every single lyric?', 'Who watches the whole concert through their phone screen?', 'Who has lost their voice the next day?', 'Who loses their friends in the crowd?', 'Who would want to get up on stage and sing?', 'Who buys their ticket at the last minute?', 'Who is first to turn on their phone torch for the slow song?', 'Who wears the band T-shirt for weeks afterwards?'],
+    [
+      g('Where is {name} at a concert?', '🤘 Right at the front', '🥤 In the drinks queue', '🪑 Sitting at the back', '📸 Filming everything'),
+      g('If {name} were in a band, what would their role be?', '🎤 Lead singer', '🎸 Guitarist', '🥁 Drummer', '🎛️ Manager'),
+      g('What does {name} do when the concert ends?', '🍔 Goes for a late-night meal', '🎤 Keeps singing the songs', '😴 Heads straight home', '📱 Posts every video')
+    ],
+    ['What would {name}\'s band be called?', 'What would {name}\'s first album be called?'],
+    ['Turn {name} into a rock star: stage make-up, piercings, wild hair!', 'Draw the concert lights and glittery stage make-up on {name}!'],
+    ['Your favourite song just started! Your face in the crowd.', 'You just got called up on stage! That face.']
+  )
+);
+B.rather.push(['🎤 Karaoke night', '🎲 Game night'], ['🍳 Always cook', '🧽 Always do the dishes'], ['🐌 Slow internet forever', '🔋 Phone always on 10%'], ['🧛 Be a vampire', '🐺 Be a werewolf']);
+B.truth.push('Has {name} ever pretended not to have seen a message they read?', 'Has {name} ever eaten food off the floor using the five-second rule?', 'Has {name} ever had a photo taken with someone famous?', 'Has {name} ever danced alone in a lift?');
+B.scale.push('How jealous is {name}? (1-10)', 'How much does {name} love gossip? (1-10)');
+B.write.push('Your worst first date in one line.', 'If you were an animal, what would you be?', 'What must you do before you die?');
+B.caption.push('What moment made {name} pull this face?', 'If this photo were used in an ad, what would it be selling?');
+B.mimic.push('🥳', '😬', '🤨', '😭');
+return B;
 })();
