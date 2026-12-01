@@ -57,7 +57,10 @@ Paketli uygulama bir oda sunucusuna ihtiyaç duyar: ya `public/config.js` içind
 
 ## İnternette barındırma (isteğe bağlı)
 
-GitHub Pages yalnızca dosyaları sunar; odalar için `server/` altındaki Cloudflare Worker + D1 gerekir:
+Kurulu olan: oyun sayfası **https://nedimdmir.github.io/CouchFun/**, oda sunucusu **https://couchfun-rooms.nedimdmir.workers.dev** (Cloudflare Worker + D1, ücretsiz plan).
+Sunucu kodu değişince `npm run build` ve `npx wrangler deploy` yeterli; HTTPS trafiğini inceleyen kurumsal ağlarda komutlardan önce `NODE_OPTIONS=--use-system-ca` ayarlanmalı.
+
+Sıfırdan kurmak için (GitHub Pages yalnızca dosyaları sunar; odalar için `server/` altındaki Cloudflare Worker + D1 gerekir):
 
 1. Cloudflare'de `couchfun-rooms` adlı D1 veritabanı oluştur, ID'sini `wrangler.toml` içine yaz.
 2. `npx wrangler d1 migrations apply couchfun-rooms --remote`
