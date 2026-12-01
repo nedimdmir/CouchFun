@@ -45,7 +45,7 @@ function lanCorsHeaders(origin) {
   return {
     'Access-Control-Allow-Origin': origin || '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Player-Token',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Allow-Private-Network': 'true',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin'

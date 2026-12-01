@@ -5,7 +5,7 @@
   <feature name="http://tizen.org/feature/screen.size.all"/>
   <icon src="icon.png"/>
   <name>MASA! CouchFun</name>
-  <description>That's You! ve Knowledge is Power karması oturma odası parti oyunu.</description>
+  <description>Telefonla oynanan, TV'de izlenen oturma odası parti oyunu.</description>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:profile name="tv-samsung"/>

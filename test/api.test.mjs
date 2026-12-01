@@ -30,7 +30,7 @@ test('TV-only room creation, join, TV polling with 204 rev caching, and LAN Orig
   const createReq = new Request('http://192.168.1.42:4173/api/rooms', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'null' },
-    body: JSON.stringify({ tvOnly: true, lang: 'tr' })
+    body: JSON.stringify({ lang: 'tr' })
   });
   const createRes = await api(createReq, store, 'http://192.168.1.42:4173', '*');
   assert.equal(createRes.status, 201);
