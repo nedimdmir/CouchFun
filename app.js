@@ -1,0 +1,784 @@
+(() => {
+  'use strict';
+
+  const $ = (s, root = document) => root.querySelector(s);
+  const A = $('#app');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+  const params = new URLSearchParams(location.search);
+  const audio = globalThis.MasaSfx;
+  const sfx = name => audio?.play(name);
+  const TEXT = globalThis.MasaText;
+
+  const AV = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐵', '🐧', '🐯', '🐨', '🦉', '🐝'];
+  const COL = ['#ff7a59', '#7bd389', '#4cc9f0', '#ffbe0b', '#f15bb5', '#9b5de5', '#00bbf9', '#fb5607', '#06d6a0', '#ef476f', '#8ac926', '#ffca3a'];
+  const FOCUS = ['guess', 'truth', 'scale'];
+  const GALLERY = ['word', 'caption', 'write', 'draw', 'selfie', 'mimic', 'final'];
+
+  // ---------- storage, language ----------
+  const store = {
+    get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const browserLang = (navigator.language || 'tr').slice(0, 2);
+  const prefLang = () => store.get('masa.lang') || (TEXT[browserLang] ? browserLang : 'tr');
+  const lang = () => (R?.lang && TEXT[R.lang] ? R.lang : prefLang());
+  const t = () => TEXT[lang()];
+
+  // ---------- server ----------
+  const isLan = h => h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local') || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+  const packaged = location.protocol === 'file:' || location.hostname === 'appassets.androidplatform.net' || typeof globalThis.tizen !== 'undefined';
+
+  function apiBase() {
+    const saved = (store.get('masa.api') || '').trim();
+    if (saved) return saved.replace(/\/$/, '');
+    if (location.protocol === 'http:' && isLan(location.hostname)) return './api';
+    return (globalThis.COUCHFUN_API || './api').replace(/\/$/, '');
+  }
+
+  function joinUrl() {
+    let base;
+    const apiIsLocal = (() => { try { return isLan(new URL(apiBase(), location.href).hostname); } catch { return false; } })();
+    if (packaged) base = apiIsLocal && S.joinBase ? S.joinBase + '/' : globalThis.COUCHFUN_WEB_URL || '';
+    else if (['localhost', '127.0.0.1'].includes(location.hostname) && S.joinBase) base = S.joinBase + '/';
+    else base = location.origin + location.pathname;
+    return base + '?room=' + S.code;
+  }
+
+  let S = store.get('masa.session') || {};
+  let R = null;
+  let rev = 0;
+  let offset = 0;
+  let busy = false;
+  let pollTimer = 0;
+  let fails = 0;
+  let screen = null; // re-renders the current pre-room screen after a language change
+
+  async function call(path, body, token = S.token) {
+    let res;
+    try {
+      res = await fetch(apiBase() + path, {
+        method: body ? 'POST' : 'GET',
+        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store'
+      });
+    } catch {
+      throw Object.assign(new Error('network'), { status: 0 });
+    }
+    if (res.status === 204) return null;
+    const j = await res.json().catch(() => ({ error: 'server' }));
+    if (!res.ok) throw Object.assign(new Error(j.error || 'server'), { status: res.status });
+    return j;
+  }
+
+  const errText = e => t().err[e.message] || t().err.other(esc(e.message));
+
+  function apply(j) {
+    if (!j?.state) return;
+    R = j.state;
+    rev = j.rev;
+    offset = R.now - Date.now();
+    if (j.joinBase) S.joinBase = j.joinBase;
+    screen = null;
+    draw();
+  }
+
+  async function poll() {
+    clearTimeout(pollTimer);
+    if (!S.code) return;
+    try {
+      apply(await call('/rooms/' + S.code + '?rev=' + rev));
+      fails = 0;
+      $('#net').classList.add('hidden');
+    } catch (e) {
+      if (e.status === 403 || e.status === 404) return leave(e.status === 404 ? t().roomGone : t().sessionGone);
+      if (++fails > 2) { $('#net').textContent = t().net; $('#net').classList.remove('hidden'); }
+    }
+    pollTimer = setTimeout(poll, document.hidden ? 3000 : 900);
+  }
+
+  async function act(type, extra = {}) {
+    if (busy) return;
+    busy = true;
+    try {
+      apply(await call('/rooms/' + S.code + '/action', { type, ...extra, turn: R.turn, op: uid() }));
+      return true;
+    } catch (e) {
+      toast(errText(e));
+      if (e.message === 'stale') poll();
+    } finally {
+      busy = false;
+    }
+  }
+
+  function leave(msg) {
+    clearTimeout(pollTimer);
+    const wasTv = S.tv;
+    S = {};
+    store.set('masa.session', null);
+    R = null;
+    lastKey = '';
+    audio?.music(null);
+    if (msg) toast(msg);
+    if (wasTv && msg) return createRoom(); // a TV whose room expired just opens a fresh one
+    history.replaceState(null, '', location.pathname);
+    home();
+  }
+
+  // ---------- helpers ----------
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+
+  const pl = id => R?.players.find(p => p.id === id);
+  const face = (p, cls = '') => !p ? '' : p.image
+    ? `<img class="face ${cls}" src="${p.image}" alt="${esc(p.name)}">`
+    : `<span class="face ${cls}" style="background:${COL[p.avatar % COL.length]}" role="img" aria-label="${esc(p.name)}">${AV[p.avatar % AV.length]}</span>`;
+  const chip = p => p ? `<span class="chip">${face(p, 'xs')}${esc(p.name)}</span>` : '';
+  const nm = id => esc(pl(id)?.name);
+  const timer = () => R?.deadline ? '<div class="timer" aria-hidden="true"><i></i><b></b></div>' : '';
+  const isMe = id => R && R.me === id;
+  const focusName = () => isMe(R.data.focus) ? t().you : nm(R.data.focus);
+  const remaining = () => Math.max(0, (R?.deadline || 0) - (Date.now() + offset));
+  const isEmoji = s => !/[a-zA-ZğüşöçıİĞÜŞÖÇ]/.test(s);
+  const media = g => g.img ? `<img src="${g.img}" alt="">` : `<blockquote>${esc(g.text)}</blockquote>`;
+
+  let lastSec = -1;
+  function updateTimers() {
+    if (!R?.deadline) return;
+    const ms = remaining();
+    for (const el of document.querySelectorAll('.timer')) {
+      el.querySelector('b').textContent = Math.ceil(ms / 1000);
+      el.querySelector('i').style.width = Math.min(100, (ms / (R.timer * 1000)) * 100) + '%';
+      el.classList.toggle('low', ms < 5500);
+    }
+    const sec = Math.ceil(ms / 1000);
+    if (S.tv && sec !== lastSec && sec > 0 && sec <= 5 && R.needed.length) sfx('tick');
+    lastSec = sec;
+  }
+  setInterval(updateTimers, 250);
+
+  // Avatar as a picture, so people without a selfie still get drawn on.
+  function avatarImage(p) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 360;
+    const x = c.getContext('2d');
+    x.fillStyle = COL[p.avatar % COL.length];
+    x.fillRect(0, 0, 360, 360);
+    x.font = '230px serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(AV[p.avatar % AV.length], 180, 195);
+    return c.toDataURL('image/png');
+  }
+  const picture = p => p?.image || (p ? avatarImage(p) : '');
+
+  function exportCanvas(c, max = 85000) {
+    let q = 0.85;
+    let out = c.toDataURL('image/jpeg', q);
+    while (out.length > max && q > 0.25) out = c.toDataURL('image/jpeg', (q -= 0.1));
+    return out;
+  }
+
+  async function fileToImage(file, size = 320) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+      return exportCanvas(c, 60000);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // ---------- narrator (TV only, browser speech) ----------
+  const speakOn = () => store.get('masa.speak') !== false;
+  function say(text) {
+    if (!S.tv || !speakOn() || !globalThis.speechSynthesis || !text) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
+      u.lang = t().voice;
+      u.voice = speechSynthesis.getVoices().find(v => v.lang?.startsWith(lang())) || null;
+      u.rate = 1.02;
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  let lastTurn = -1;
+  let lastPlayers = 0;
+  function onStateChange() {
+    if (R.players.length > lastPlayers && R.phase === 'lobby' && lastPlayers) sfx('join');
+    lastPlayers = R.players.length;
+    if (R.turn === lastTurn) return;
+    lastTurn = R.turn;
+    jokerOn = false;
+    photo = '';
+    const d = R.data;
+    const k = R.phase;
+    const T = t();
+    if (S.tv) audio?.music(k === 'lobby' || k === 'standings' ? 'lobby' : k === 'end' ? 'end' : 'play');
+    if (k === 'reveal') sfx(S.tv ? 'reveal' : (d.points?.[R.me] ? 'points' : 'sad'));
+    else if (k === 'end') sfx('win');
+    else if (k !== 'lobby') sfx('whoosh');
+    if (k === 'intro') say(T.sayIntro(d.round, d.theme.name, d.theme.blurb, pl(d.focus)?.name));
+    else if (k === 'vote') say(T.sayVote);
+    else if (k === 'author') say(T.sayAuthor(d.text));
+    else if (k === 'standings') say(T.sayStandings(d.round));
+    else if (k === 'end') say(T.sayEnd(d.winners.map(id => pl(id)?.name).join(T.and)));
+    else if (d.prompt && k !== 'lobby' && k !== 'reveal') say(d.prompt);
+  }
+
+  // ---------- render dispatch ----------
+  let lastKey = '';
+  function draw() {
+    if (!R) return;
+    onStateChange();
+    document.documentElement.lang = lang();
+    document.body.classList.toggle('is-tv', !!S.tv);
+    $('#room-mark').textContent = R.code ? t().room(R.code) : '';
+    paintHeader();
+    if (S.tv) {
+      const focusKey = document.activeElement?.dataset?.k;
+      A.innerHTML = tvView();
+      const again = focusKey && A.querySelector(`[data-k="${focusKey}"]`);
+      (again || A.querySelector('[data-auto]'))?.focus();
+    } else {
+      const key = phoneKey();
+      if (key !== lastKey) {
+        lastKey = key;
+        A.innerHTML = phoneView();
+        setupPhone();
+      } else {
+        const live = $('.live');
+        if (live) live.textContent = liveText();
+      }
+    }
+    updateTimers();
+  }
+
+  const liveText = () => t().answered(R.answered.length, R.needed.length);
+  function header() {
+    const d = R.data;
+    const T = t();
+    if (d.theme) return `<div class="stage-head" style="--theme:${d.theme.color}"><span>${d.theme.emoji} ${esc(d.theme.name)}</span><span>${T.roundOf(d.round, d.rounds)}</span></div>`;
+    if (R.mode === 'relay' && d.round) return `<div class="stage-head final"><span>${T.relayHead(d.round, d.rounds)}</span></div>`;
+    return d.round ? `<div class="stage-head final"><span>${T.finalHead}</span></div>` : '';
+  }
+
+  // ================= TV =================
+  function scoreboard(points = {}, big = false) {
+    const list = [...R.players].sort((a, b) => b.score - a.score);
+    return `<ol class="scores ${big ? 'big' : ''}">${list.map((p, i) => `<li style="--i:${i}">${big ? `<span class="rk">${i + 1}</span>` : ''}${face(p, big ? 'md' : 'sm')}<span class="nm">${esc(p.name)}${p.id === R.leader ? ' 👑' : ''}</span>` +
+      `${points[p.id] ? `<span class="plus">+${points[p.id]}</span>` : ''}<b>${p.score}</b></li>`).join('')}</ol>`;
+  }
+
+  function waiting() {
+    return `<div class="waiting">${R.players.map(p => `<div class="w ${R.answered.includes(p.id) ? 'done' : ''} ${R.needed.includes(p.id) ? '' : 'skip'}">${face(p, 'sm')}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
+  }
+
+  const optionGrid = (opts, extra = i => '', cls = '') =>
+    `<div class="grid opts ${opts.length > 4 ? 'six' : ''} ${cls}">${opts.map((o, i) => `<div class="opt c${i % 6} ${isEmoji(o) ? 'emoji' : ''} ${extra(i)}">${esc(o)}${extra.voters ? extra.voters(i) : ''}</div>`).join('')}</div>`;
+
+  function tvView() {
+    const d = R.data;
+    const k = R.phase;
+    const T = t();
+    if (k === 'lobby') return tvLobby();
+    if (k === 'end') return tvEnd();
+    if (k === 'intro') {
+      const f = pl(d.focus);
+      return `<section class="tv intro" style="--theme:${d.theme.color}">
+        <div class="intro-card"><div class="big-emoji">${d.theme.emoji}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
+        <h1>${esc(d.theme.name)}</h1><p class="lead">${esc(d.theme.blurb)}</p></div>
+        <div class="spot">${face(f, 'xl')}<p>${T.star}</p><h2>${esc(f?.name)}</h2></div>
+        ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}${timer()}</section>`;
+    }
+    if (k === 'standings') {
+      return `<section class="tv standings">${header()}<h1>${T.roundEnd(d.round)}</h1>${scoreboard({}, true)}
+        ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}${timer()}</section>`;
+    }
+    if (k === 'reveal') {
+      return `<section class="tv reveal">${header()}<p class="eyebrow">${T.phase[d.kind] || ''}</p><h2 class="prompt sm">${esc(d.prompt)}</h2>
+        <div class="split"><div class="main">${revealBody()}</div><aside>${scoreboard(d.points)}</aside></div>
+        ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}${timer()}</section>`;
+    }
+    const focus = pl(d.focus);
+    let body = '';
+    if (k === 'who' || k === 'author') body = `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
+    if (k === 'guess' || k === 'picture' || k === 'truth') body = `<div class="focus-row">${face(focus, 'lg')}${optionGrid(d.options)}</div>`;
+    if (k === 'rather') body = optionGrid(d.options, () => '', 'two');
+    if (k === 'scale') body = `<div class="focus-row">${face(focus, 'lg')}<div class="scale">${Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div></div>`;
+    if (k === 'draw') body = `<div class="center">${face(focus, 'xl')}<p class="hint">${T.tvDraw(nm(d.focus))}</p></div>`;
+    if (k === 'caption') body = `<div class="center"><img class="photo-big" src="${picture(focus)}" alt=""><p class="hint">${T.tvCaption}</p></div>`;
+    if (k === 'word') body = `<p class="hint">${T.tvWord}</p>`;
+    if (k === 'write') body = `<p class="hint big-emoji">🤫</p><p class="hint">${T.tvWrite}</p>`;
+    if (k === 'selfie') body = `<p class="hint big-emoji">📸</p><p class="hint">${T.tvSelfie}</p>`;
+    if (k === 'mimic') body = `<p class="hint giant">${esc(d.target)}</p><p class="hint">${T.tvMimic}</p>`;
+    if (k === 'final') body = `<p class="hint big-emoji">🖌️</p><p class="hint">${T.tvFinal(d.leg, d.legs)}</p>`;
+    if (k === 'vote') body = `<div class="grid gallery">${d.gallery.map((g, i) => `<figure>${media(g)}<figcaption>${String.fromCharCode(65 + i)}${g.subject ? ' · ' + nm(g.subject) : ''}</figcaption></figure>`).join('')}</div>`;
+    const by = d.by ? `<p class="tiny center-t">${T.customBy(nm(d.by))}</p>` : '';
+    return `<section class="tv play">${header()}<p class="eyebrow">${T.phase[k]}</p><h1 class="prompt">${esc(d.prompt)}</h1>${by}
+      ${body}${k === 'author' && d.left ? `<p class="tiny center-t">${T.left(d.left)}</p>` : ''}${waiting()}${timer()}</section>`;
+  }
+
+  const pickers = (picks, match) => Object.entries(picks).filter(([, v]) => v === match).map(([id]) => face(pl(id), 'xs') + (R.data.jokers?.includes(id) ? '🃏' : '')).join('');
+
+  function revealBody() {
+    const d = R.data;
+    const T = t();
+    if (d.kind === 'who') {
+      const ranked = R.players.map(p => ({ p, n: d.counts[p.id] || 0 })).sort((a, b) => b.n - a.n);
+      const max = Math.max(1, ...ranked.map(x => x.n));
+      return `<div class="bars">${ranked.map(({ p, n }) => `<div class="bar">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span>
+        <div class="track"><i style="width:${(n / max) * 100}%"></i></div><b>${n}</b><span class="voters">${pickers(d.picks, p.id)}</span></div>`).join('')}</div>`;
+    }
+    if (d.kind === 'scale') {
+      const others = Object.entries(d.picks).filter(([id]) => id !== d.focus).sort((a, b) => Math.abs(a[1] - d.truth) - Math.abs(b[1] - d.truth));
+      return `<div class="center">${d.truth === null ? `<p class="hint">${T.silentFocus(nm(d.focus))}</p>` : `<p class="hint">${T.focusSaid(nm(d.focus))}</p><div class="giant num">${d.truth}</div>`}
+        <div class="guesses">${others.map(([id, v]) => `<span class="chip">${face(pl(id), 'xs')}${nm(id)} <b>${v}</b>${d.points[id] ? ' ✅' : ''}</span>`).join('')}</div></div>`;
+    }
+    if (d.kind === 'author') {
+      const right = Object.entries(d.picks).filter(([, v]) => v === d.author).map(([id]) => chip(pl(id))).join('');
+      return `<blockquote class="quote">“${esc(d.text)}”</blockquote><div class="center">${face(pl(d.author), 'lg')}<h2>${T.wroteBy(nm(d.author))}</h2>
+        <div class="guesses">${right || '😈'}</div>${d.left ? `<p class="tiny">${T.left(d.left)}</p>` : ''}</div>`;
+    }
+    if (d.options) {
+      const focusKind = FOCUS.includes(d.kind);
+      const counts = {};
+      for (const [id, v] of Object.entries(d.picks)) if (!focusKind || id !== d.focus) counts[v] = (counts[v] || 0) + 1;
+      const top = Math.max(0, ...Object.values(counts));
+      const win = i => focusKind && d.truth !== null ? i === d.truth : counts[i] === top && top > 0;
+      const extra = i => (win(i) ? 'win' : 'dim');
+      extra.voters = i => `<span class="voters">${pickers(Object.fromEntries(Object.entries(d.picks).filter(([id]) => !focusKind || id !== d.focus)), i)}</span>`;
+      const note = focusKind ? `<p class="hint">${d.truth === null ? T.silentFocus(nm(d.focus)) : T.focusChose(nm(d.focus))}</p>` : '';
+      return note + optionGrid(d.options, extra, d.kind === 'rather' ? 'two' : '');
+    }
+    const top = Math.max(0, ...d.gallery.map(g => g.votes));
+    return `<div class="grid gallery">${d.gallery.map(g => `<figure class="${g.votes && g.votes === top ? 'win' : ''}">${media(g)}
+      <figcaption>${g.authors.map(a => nm(a)).join(' + ')} · ${'❤️'.repeat(Math.min(g.votes, 8)) || '—'}</figcaption></figure>`).join('')}</div>`;
+  }
+
+  function langButtons(on) {
+    return `<div class="seg langs">${Object.keys(TEXT).filter(l => R.langs.includes(l)).map(l => `<button class="btn sm ${R.lang === l ? 'on' : ''}" data-act="lang" data-v="${l}" data-k="lang-${l}" ${on ? '' : 'disabled'}>${TEXT[l].langName}</button>`).join('')}</div>`;
+  }
+
+  function tvLobby() {
+    const T = t();
+    const url = joinUrl();
+    const enough = R.players.length >= 2;
+    return `<section class="tv lobby">
+      <div class="join-box">
+        <h1 class="logo">MASA<span>!</span></h1>
+        <p class="lead">${T.scan(esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
+        <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div>
+        <div class="code" aria-label="${T.room(R.code)}">${esc(R.code)}</div>
+      </div>
+      <div class="lobby-side">
+        <h2>${T.players} <small>${R.players.length}/8</small></h2>
+        <div class="grid players">${R.players.map(p => `<div class="pcard pop">${face(p, 'lg')}<span>${esc(p.name)}${p.id === R.leader ? ' 👑' : ''}</span>
+          <button class="kick" data-act="kick" data-id="${p.id}" data-k="kick-${p.id}" aria-label="${T.kick(esc(p.name))}">✕</button></div>`).join('') || `<p class="hint">${T.nobody}</p>`}</div>
+        ${langButtons(true)}
+        <div class="seg">${Object.entries(T.modes).map(([v, [n, s]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}" data-k="mode-${v}">${n}<small>${s}</small></button>`).join('')}</div>
+        ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n, s]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}" data-k="len-${v}">${n}<small>${s}</small></button>`).join('')}</div>` : ''}
+        <button class="btn primary" data-act="start" data-k="start" ${enough ? 'data-auto' : 'disabled'}>${enough ? T.start : T.needTwo}</button>
+        <p class="tiny">${T.tiny}${R.customCount ? ' · ' + T.customs(R.customCount) : ''}${!navigator.userActivation?.hasBeenActive ? T.clickForSound : ''}</p>
+      </div></section>`;
+  }
+
+  function tvEnd() {
+    const T = t();
+    const d = R.data;
+    const ranked = d.ranking.map(x => pl(x.id)).filter(Boolean);
+    const podium = [ranked[1], ranked[0], ranked[2]].map((p, i) => p ? `<div class="pod p${[2, 1, 3][i]}">${face(p, i === 1 ? 'xl' : 'lg')}<span>${esc(p.name)}</span><b>${p.score}</b><div class="step">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('');
+    return `<section class="tv end"><div class="confetti" aria-hidden="true">${'<i></i>'.repeat(40)}</div><p class="eyebrow">${T.gameOver}</p>
+      <h1>${T.won(d.winners.map(id => nm(id)).join(T.and))}</h1>
+      <div class="podium">${podium}</div>
+      <div class="awards">${d.awards.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] || '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div>${chip(pl(a.id))}</div>`).join('')}</div>
+      ${R.canControl ? `<button class="btn primary" data-act="again" data-k="again" data-auto>${T.again}</button>` : ''}</section>`;
+  }
+  const awardEmoji = { star: '⭐', mind: '🔮', artist: '🎨', writer: '✍️', poser: '📸', sly: '🦊', sync: '🤝' };
+
+  // ================= PHONE =================
+  let jokerOn = false;
+  let canvasApi = null;
+  let photo = '';
+
+  function phoneKey() {
+    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang].join(':');
+    return R.phase === 'lobby' ? base + R.players.map(p => p.id).join() + R.length + R.mode + R.leader + R.myCustom.length : base;
+  }
+
+  const me = () => pl(R.me);
+
+  function jokerButton() {
+    const p = me();
+    if (!p || p.jokers < 1) return '';
+    return `<button class="btn joker ${jokerOn ? 'on' : ''}" data-act="joker" aria-pressed="${jokerOn}">${t().joker(p.jokers)}</button>`;
+  }
+
+  function done(text = t().sent, emoji = '✅') {
+    return `<div class="done"><div class="big-emoji">${emoji}</div><h2>${text}</h2><p>${t().waitOthers}</p><p class="live">${liveText()}</p></div>`;
+  }
+
+  function phoneLobby(top) {
+    const T = t();
+    return `${top}<section class="phone center"><div class="big-emoji">🛋️</div><h1>${T.inside}</h1><p>${T.onTv}</p>
+      <div class="waiting">${R.players.map(x => `<div class="w done">${face(x, 'sm')}<span>${esc(x.name)}</span></div>`).join('')}</div>
+      ${R.canControl
+        ? `<p class="eyebrow">${T.captain}</p>${langButtons(true)}
+           <div class="seg">${Object.entries(T.modes).map(([v, [n]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}">${n}</button>`).join('')}</div>
+           ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}">${n}</button>`).join('')}</div>` : ''}
+           <button class="btn primary" data-act="start" ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwoP : T.startNow}</button>`
+        : `<p class="hint">${T.willStart(chip(pl(R.leader)))}</p>`}
+      <details class="custom"><summary>✍️ ${T.addQ}</summary>
+        <form class="stack" data-form="custom"><input id="custom" maxlength="100" placeholder="${T.addQPh}" required><button class="btn sm">${T.addQBtn}</button></form>
+        ${R.myCustom.map(q => `<p class="tiny">• ${esc(q)}</p>`).join('')}</details>
+      <button class="link" data-act="leave">${T.leave}</button></section>`;
+  }
+
+  function phoneView() {
+    const d = R.data;
+    const k = R.phase;
+    const T = t();
+    const p = me();
+    const top = `<div class="me-bar">${face(p, 'sm')}<b>${esc(p?.name)}</b><span>${p?.score ?? 0} ${T.pts}</span></div>`;
+    if (k === 'lobby') return phoneLobby(top);
+    if (k === 'intro') {
+      return `${top}<section class="phone center" style="--theme:${d.theme.color}"><div class="big-emoji">${d.theme.emoji}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p><h1>${esc(d.theme.name)}</h1>
+        <p>${T.starIs(focusName())}${isMe(d.focus) ? T.youStar : ''}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.begin}</button>` : ''}</section>`;
+    }
+    if (k === 'standings') {
+      const rank = [...R.players].sort((a, b) => b.score - a.score).findIndex(x => x.id === R.me) + 1;
+      return `${top}<section class="phone center"><div class="big-emoji">📊</div><h1>${T.roundEnd(d.round)}</h1><p>${T.yourRank(rank, R.players.length)}</p>
+        ${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
+    }
+    if (k === 'reveal') {
+      const got = d.points[R.me] || 0;
+      return `${top}<section class="phone center"><div class="big-emoji">${got ? '🎉' : '🙈'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
+        <p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
+    }
+    if (k === 'end') {
+      const rank = d.ranking.findIndex(x => x.id === R.me) + 1;
+      const mine = d.awards.filter(a => a.id === R.me);
+      return `${top}<section class="phone center"><div class="big-emoji">${d.winners.includes(R.me) ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎈'}</div>
+        <h1>${d.winners.includes(R.me) ? T.youWon : T.rank(rank)}</h1>
+        ${mine.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] || '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div></div>`).join('')}
+        ${R.canControl ? `<button class="btn primary" data-act="again">${T.again}</button>` : `<p class="hint">${T.captainCan}</p>`}
+        <button class="link" data-act="leave">${T.leave}</button></section>`;
+    }
+    if (k === 'author' && !R.needed.includes(R.me)) return `${top}<section class="phone">${header()}<blockquote class="quote">“${esc(d.text)}”</blockquote>${done(T.yourAnswer, '🤫')}</section>`;
+    if (!R.needed.includes(R.me)) return `${top}<section class="phone">${header()}${done(T.noneToVote)}</section>`;
+    if (R.mine) return `${top}<section class="phone">${header()}${done()}</section>`;
+
+    const head = `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p><h2 class="prompt">${esc(d.prompt)}</h2>`;
+    const selfFocus = isMe(d.focus);
+    const options = (cls = 'list') => `<div class="grid ${cls}">${d.options.map((o, i) => `<button class="pick opt c${i % 6} ${isEmoji(o) ? 'emoji' : ''}" data-act="ans" data-v="${i}" data-int>${esc(o)}</button>`).join('')}</div>`;
+    const focusHint = other => `<p class="hint">${selfFocus ? T.guessSelf : other}</p>`;
+    const textForm = (extra = '') => `${extra}<form class="stack" data-form="text"><input id="text" maxlength="80" autocomplete="off" placeholder="${T.wordPh}" required>
+        <button class="btn primary">${T.send}</button></form></section>`;
+    const camera = extra => `${extra}<div class="photo">${photo ? `<img src="${photo}" alt="">` : '<span>📷</span>'}</div>
+        <label class="btn">${photo ? T.retake : T.openCam}<input id="cam" type="file" accept="image/*" capture="user" hidden></label>
+        <button class="btn primary" data-act="send-photo" ${photo ? '' : 'disabled'}>${T.send}</button></section>`;
+
+    if (k === 'who' || k === 'author') {
+      const list = k === 'author' ? R.players.filter(x => x.id !== R.me) : R.players;
+      return head + `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
+        <div class="grid choose">${list.map(x => `<button class="pick" data-act="ans" data-v="${x.id}">${face(x, 'md')}<span>${esc(x.name)}${x.id === R.me ? T.youTag : ''}</span></button>`).join('')}</div>${jokerButton()}</section>`;
+    }
+    if (k === 'guess') return head + focusHint(T.guessOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
+    if (k === 'truth') return head + focusHint(T.truthOther(focusName())) + options('two-col') + (selfFocus ? '' : jokerButton()) + '</section>';
+    if (k === 'scale') {
+      return head + focusHint(T.scaleOther(focusName())) + `<div class="grid nums">${Array.from({ length: 10 }, (_, i) => `<button class="pick" data-act="ans" data-v="${i + 1}" data-int>${i + 1}</button>`).join('')}</div>` + (selfFocus ? '' : jokerButton()) + '</section>';
+    }
+    if (k === 'rather') return head + `<p class="hint">${T.consensus}</p>` + options() + jokerButton() + '</section>';
+    if (k === 'picture') return head + `<p class="hint">${T.consensus}</p>` + options('emojis') + jokerButton() + '</section>';
+    if (k === 'word') return head + textForm();
+    if (k === 'write') return head + textForm(`<p class="hint">${T.writeHint}</p>`);
+    if (k === 'caption') return head + textForm(`<img class="photo-big" src="${picture(pl(d.focus))}" alt="">`);
+    if (k === 'draw' || k === 'final') {
+      return head + `${k === 'final' ? `<p class="hint">${T.portrait(nm(d.subject), d.leg, d.legs)}</p>` : ''}
+        <canvas id="cv" width="360" height="360"></canvas>
+        <div class="tools">${['#111111', '#ffffff', '#ef476f', '#ffbe0b', '#06d6a0', '#118ab2', '#9b5de5', '#8d5524'].map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
+        <div class="tools"><button class="btn sm" data-act="size" data-v="4">${T.thin}</button><button class="btn sm on" data-act="size" data-v="9">${T.medium}</button><button class="btn sm" data-act="size" data-v="20">${T.thick}</button>
+        <button class="btn sm" data-act="undo">${T.undo}</button><button class="btn sm" data-act="clear">${T.clear}</button></div>
+        <button class="btn primary" data-act="send-canvas">${T.send}</button></section>`;
+    }
+    if (k === 'selfie') return head + camera('');
+    if (k === 'mimic') return head + camera(`<p class="giant center-t">${esc(d.target)}</p><p class="hint">${T.mimicHint}</p>`);
+    if (k === 'vote') {
+      return head + `<p class="hint">${T.pickBest}</p><div class="grid gallery choose">${d.gallery.filter(g => !d.mine.includes(g.key)).map(g =>
+        `<button class="pick" data-act="ans" data-v="${g.key}">${media(g)}${g.subject ? `<span>${nm(g.subject)}</span>` : ''}</button>`).join('')}</div>${jokerButton()}</section>`;
+    }
+    return head + '</section>';
+  }
+
+  function setupPhone() {
+    canvasApi = null;
+    if ((R.phase === 'draw' || R.phase === 'final') && !R.mine && R.needed.includes(R.me)) {
+      canvasApi = paint($('#cv'), R.phase === 'final' ? R.data.base || picture(pl(R.data.subject)) : picture(pl(R.data.focus)));
+    }
+    const cam = $('#cam');
+    if (cam) cam.onchange = async () => {
+      if (!cam.files[0]) return;
+      try { photo = await fileToImage(cam.files[0]); lastKey = ''; draw(); } catch { toast(t().photoFail); }
+    };
+  }
+
+  function paint(cv, baseSrc) {
+    const ctx = cv.getContext('2d');
+    let color = '#111111';
+    let size = 9;
+    let last = null;
+    const stack = [];
+    const save = () => { stack.push(ctx.getImageData(0, 0, 360, 360)); if (stack.length > 25) stack.splice(1, 1); };
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 360, 360);
+    const img = new Image();
+    img.onload = () => { ctx.drawImage(img, 0, 0, 360, 360); stack.length = 0; save(); };
+    if (baseSrc) img.src = baseSrc;
+    save();
+    const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * 360 / b.width, (e.clientY - b.top) * 360 / b.height]; };
+    const line = (a, b) => {
+      ctx.strokeStyle = color; ctx.lineWidth = size; ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    };
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = pos(e); line(last, last); };
+    cv.onpointermove = e => { if (!last) return; const p = pos(e); line(last, p); last = p; };
+    cv.onpointerup = cv.onpointercancel = () => { if (last) save(); last = null; };
+    return {
+      color: c => { color = c; },
+      size: s => { size = s; },
+      undo: () => { if (stack.length > 1) stack.pop(); ctx.putImageData(stack[stack.length - 1], 0, 0); },
+      clear: () => { stack.length = 1; ctx.putImageData(stack[0], 0, 0); },
+      export: () => exportCanvas(cv)
+    };
+  }
+
+  // ================= HOME & JOIN =================
+  let joinAvatar = Math.floor(Math.random() * AV.length);
+  let joinImage = '';
+
+  function home() {
+    if (packaged && !params.has('room')) return createRoom();
+    screen = home;
+    document.body.classList.remove('is-tv');
+    const T = t();
+    $('#room-mark').textContent = '';
+    paintHeader();
+    A.innerHTML = `<section class="home">
+      <h1 class="logo">MASA<span>!</span></h1>
+      <p class="lead">${T.tagline}</p>
+      <div class="cards">
+        <button class="card-btn" data-act="tv" data-auto>📺<b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
+        <form class="card-btn" data-form="code">📱<b>${T.joinBtn}</b>
+          <input id="code" maxlength="5" placeholder="${T.codePh}" autocomplete="off" autocapitalize="characters" value="${esc(params.get('room') || '')}" aria-label="${T.codePh}">
+          <button class="btn primary">${T.cont}</button></form>
+      </div>
+      <details class="adv"><summary>${T.adv}</summary>
+        <form data-form="api" class="stack"><input id="api" placeholder="http://192.168.1.20:4173/api" value="${esc(store.get('masa.api') || '')}"><button class="btn sm">${T.save}</button></form>
+        <p class="tiny">${T.advNote(esc(apiBase()))}</p></details>
+    </section>`;
+    A.querySelector('[data-auto]')?.focus();
+  }
+
+  function joinForm(code) {
+    screen = () => { const n = $('#name')?.value; joinForm(code); if (n) $('#name').value = n; };
+    const T = t();
+    paintHeader();
+    A.innerHTML = `<section class="phone join">
+      <p class="eyebrow">${T.room(esc(code))}</p><h1>${T.whoPlaying}</h1>
+      <form class="stack" data-form="join" data-code="${esc(code)}">
+        <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
+        <div class="photo small">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="face lg" style="background:${COL[joinAvatar]}">${AV[joinAvatar]}</span>`}</div>
+        <label class="btn">${joinImage ? T.selfieRetake : T.selfieNew}<input id="jcam" type="file" accept="image/*" capture="user" hidden></label>
+        <p class="tiny">${T.selfieNote}</p>
+        <div class="avatars">${AV.map((a, i) => `<button type="button" class="av ${i === joinAvatar ? 'on' : ''}" style="background:${COL[i]}" data-act="avatar" data-v="${i}" aria-label="${a}">${a}</button>`).join('')}</div>
+        <button class="btn primary">${T.sit}</button>
+      </form></section>`;
+    $('#jcam').onchange = async e => {
+      if (!e.target.files[0]) return;
+      try { joinImage = await fileToImage(e.target.files[0], 300); } catch { toast(t().photoFail); }
+      screen();
+    };
+  }
+
+  async function createRoom() {
+    screen = createRoom;
+    const T = t();
+    document.body.classList.add('is-tv');
+    A.innerHTML = `<section class="home"><h1 class="logo">MASA<span>!</span></h1><p class="lead">${T.preparing}</p></section>`;
+    try {
+      const j = await call('/rooms', { length: 'normal', lang: prefLang() }, '');
+      S = { code: j.code, token: j.token, tv: true, joinBase: j.joinBase };
+      store.set('masa.session', S);
+      history.replaceState(null, '', location.pathname + '?tv=1');
+      apply(j);
+      poll();
+    } catch (e) {
+      A.innerHTML = `<section class="home"><h1 class="logo">MASA<span>!</span></h1><p class="lead">${errText(e)}</p>
+        <button class="btn primary" data-act="retry" data-auto>${T.retry}</button><button class="btn" data-act="home">${T.homeBtn}</button></section>`;
+      A.querySelector('[data-auto]')?.focus();
+    }
+  }
+
+  // ---------- header controls ----------
+  function paintHeader() {
+    const T = t();
+    const langs = Object.keys(TEXT);
+    $('#lang-button').textContent = langs[(langs.indexOf(lang()) + 1) % langs.length].toUpperCase();
+    $('#lang-button').title = $('#lang-button').ariaLabel = TEXT[langs[(langs.indexOf(lang()) + 1) % langs.length]].langName;
+    $('#sfx-button').textContent = audio?.enabled() ? '🔊' : '🔇';
+    $('#music-button').setAttribute('aria-pressed', !!audio?.musicEnabled());
+    $('#speak-button').setAttribute('aria-pressed', speakOn());
+    $('#sfx-button').title = T.sfx;
+    $('#music-button').title = T.music;
+    $('#speak-button').title = T.speak;
+  }
+
+  $('#lang-button').onclick = () => {
+    const langs = Object.keys(TEXT);
+    const nextLang = langs[(langs.indexOf(lang()) + 1) % langs.length];
+    if (R) {
+      if (R.phase === 'lobby' && R.canControl) act('settings', { lang: nextLang });
+      else toast(t().langCaptain);
+      return;
+    }
+    store.set('masa.lang', nextLang);
+    document.documentElement.lang = nextLang;
+    paintHeader();
+    screen?.();
+  };
+  $('#sfx-button').onclick = () => { audio?.setEnabled(!audio.enabled()); paintHeader(); };
+  $('#music-button').onclick = () => { audio?.setMusicEnabled(!audio.musicEnabled()); paintHeader(); };
+  $('#speak-button').onclick = () => {
+    store.set('masa.speak', !speakOn());
+    if (!speakOn()) globalThis.speechSynthesis?.cancel();
+    paintHeader();
+  };
+
+  // ---------- events ----------
+  const handlers = {
+    tv: () => { store.set('masa.session', null); S = {}; createRoom(); },
+    retry: () => createRoom(),
+    home: () => { history.replaceState(null, '', location.pathname); home(); },
+    avatar: b => { joinAvatar = Number(b.dataset.v); joinImage = ''; screen(); },
+    start: () => act('start'),
+    next: () => act('next'),
+    again: () => act('again'),
+    len: b => act('settings', { length: b.dataset.v }),
+    mode: b => act('settings', { mode: b.dataset.v }),
+    lang: b => act('settings', { lang: b.dataset.v }),
+    kick: b => act('remove', { id: b.dataset.id }),
+    leave: () => leave(),
+    joker: b => { jokerOn = !jokerOn; b.classList.toggle('on', jokerOn); b.setAttribute('aria-pressed', jokerOn); },
+    ans: b => submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v),
+    color: b => { canvasApi?.color(b.dataset.v); b.parentNode.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); },
+    size: b => { canvasApi?.size(Number(b.dataset.v)); b.parentNode.querySelectorAll('[data-act=size]').forEach(x => x.classList.toggle('on', x === b)); },
+    undo: () => canvasApi?.undo(),
+    clear: () => canvasApi?.clear(),
+    'send-canvas': () => canvasApi && submit(canvasApi.export()),
+    'send-photo': () => photo && submit(photo)
+  };
+
+  async function submit(value) {
+    if (await act('answer', { value, joker: jokerOn })) {
+      sfx('submit');
+      navigator.vibrate?.(30);
+    }
+  }
+
+  A.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    handlers[b.dataset.act]?.(b);
+  });
+
+  A.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target;
+    const T = t();
+    if (f.dataset.form === 'code') {
+      const code = $('#code').value.trim().toUpperCase();
+      if (!/^[A-Z2-9]{5}$/.test(code)) return toast(T.codeLen);
+      history.replaceState(null, '', location.pathname + '?room=' + code);
+      joinForm(code);
+    } else if (f.dataset.form === 'api') {
+      store.set('masa.api', $('#api').value.trim() || null);
+      toast(T.saved);
+      home();
+    } else if (f.dataset.form === 'text') {
+      const v = $('#text').value.trim();
+      if (v) submit(v);
+    } else if (f.dataset.form === 'custom') {
+      const v = $('#custom').value.trim();
+      if (v && await act('custom', { text: v })) toast(T.added);
+    } else if (f.dataset.form === 'join') {
+      if (busy) return;
+      const name = $('#name').value.trim();
+      if (!name) return toast(T.err.name);
+      busy = true;
+      try {
+        const code = f.dataset.code;
+        const j = await call('/rooms/' + code + '/join', { name, avatar: joinAvatar, image: joinImage || undefined }, '');
+        store.set('masa.name', name);
+        S = { code, token: j.token, tv: false };
+        store.set('masa.session', S);
+        sfx('join');
+        apply(j);
+        poll();
+      } catch (err) {
+        toast(errText(err));
+      } finally {
+        busy = false;
+      }
+    }
+  });
+
+  // TV remotes send arrow keys: move focus to the nearest button in that direction.
+  document.addEventListener('keydown', e => {
+    const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (!dir || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    const items = [...document.querySelectorAll('button:not([disabled]), input, summary')].filter(x => x.offsetParent);
+    const cur = document.activeElement;
+    if (!items.includes(cur)) { items[0]?.focus(); return e.preventDefault(); }
+    const c = cur.getBoundingClientRect();
+    const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const it of items) {
+      if (it === cur) continue;
+      const r = it.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+      const along = dx * dir[0] + dy * dir[1];
+      if (along <= 0) continue;
+      const score = along + Math.abs(dx * dir[1] + dy * dir[0]) * 2;
+      if (score < bestScore) { bestScore = score; best = it; }
+    }
+    if (best) { best.focus(); e.preventDefault(); }
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.code) poll(); });
+  // Keep phone and TV screens awake while a room is open.
+  const wake = () => navigator.wakeLock?.request('screen').catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  wake();
+
+  // ---------- boot ----------
+  const roomParam = (params.get('room') || '').toUpperCase();
+  const wantsTv = params.has('tv') || (packaged && !roomParam);
+  paintHeader();
+  if (S.code && !!S.tv === wantsTv && (!roomParam || roomParam === S.code)) poll();
+  else if (wantsTv) createRoom();
+  else if (/^[A-Z2-9]{5}$/.test(roomParam)) joinForm(roomParam);
+  else home();
+})();
