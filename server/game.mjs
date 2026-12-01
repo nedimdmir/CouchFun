@@ -1,0 +1,472 @@
+import { bank } from './content.mjs';
+
+// Room state machine. Pure functions over a JSON-serialisable room object, so the
+// same code runs in the local Node server and in the Cloudflare Worker.
+
+export class Fault extends Error {
+  constructor(code, status = 400) {
+    super(code);
+    this.status = status;
+  }
+}
+
+const fail = (code, status) => { throw new Fault(code, status); };
+const clean = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const uid = () => crypto.randomUUID();
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = items => {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+export const LANGS = Object.keys(bank);
+export const VERSION = 2; // bump when the room shape changes; older saved rooms are treated as gone
+export const MAX_PLAYERS = 8;
+export const AVATARS = 12;
+export const TIMERS = {
+  intro: 8, who: 25, guess: 25, rather: 20, picture: 25, truth: 20, scale: 25,
+  word: 60, caption: 60, write: 60, author: 25, draw: 80, selfie: 50, mimic: 45,
+  vote: 25, final: 50, reveal: 11, standings: 10
+};
+const ROUNDS = { short: 3, normal: 6, long: 9 };
+const MODES = ['classic', 'relay'];
+const RELAY_ROUNDS = 4;
+const CREATIVE = ['draw', 'word', 'selfie', 'caption', 'mimic', 'write'];
+const MIX_A = ['rather', 'truth', 'picture', 'scale'];
+const MIX_B = ['picture', 'scale', 'rather', 'truth'];
+const ANSWER = ['who', 'guess', 'rather', 'picture', 'truth', 'scale', 'word', 'caption', 'write', 'author', 'draw', 'selfie', 'mimic', 'vote', 'final'];
+const JOKER = ['who', 'guess', 'rather', 'picture', 'truth', 'scale', 'vote', 'author'];
+const CHOICE = ['guess', 'rather', 'picture', 'truth'];
+const TEXT = ['word', 'caption', 'write'];
+const VOTED = ['word', 'caption', 'draw', 'selfie', 'mimic'];
+const AUTHOR_ROUNDS = 3;
+
+export function media(v) {
+  if (typeof v !== 'string' || v.length > 90000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v)) fail('invalidMedia');
+  return v;
+}
+
+// Turkish genitive by vowel harmony: Ayşe'nin, Mert'in, Oğuz'un, Gül'ün, Ali'nin.
+export function genitive(name) {
+  const low = name.toLocaleLowerCase('tr');
+  const s = { a: 'ın', ı: 'ın', o: 'un', u: 'un', e: 'in', i: 'in', ö: 'ün', ü: 'ün' }[low.match(/[aıoueiöü]/g)?.at(-1) || 'e'];
+  return /[aıoueiöü]$/.test(low) ? 'n' + s : s;
+}
+
+const member = (r, id) => r.players.find(p => p.id === id);
+const nameOf = (r, id) => member(r, id)?.name || '?';
+const stat = (p, key, n = 1) => { if (p) p.stats[key] = (p.stats[key] || 0) + n; };
+const reset = p => Object.assign(p, { score: 0, jokers: 2, stats: {} });
+const lang = r => bank[r.lang] || bank.tr;
+const tally = entries => {
+  const counts = {};
+  for (const [, e] of entries) counts[e.value] = (counts[e.value] || 0) + 1;
+  return counts;
+};
+
+export function create(code, opts = {}) {
+  const r = {
+    v: VERSION,
+    code,
+    host: uid(),
+    leader: null,
+    players: [],
+    phase: 'lobby',
+    turn: 0,
+    step: -1,
+    plan: [],
+    data: {},
+    entries: {},
+    secret: null,
+    queue: [],
+    custom: [],
+    used: {},
+    seen: {},
+    deadline: 0
+  };
+  configure(r, { length: 'normal', mode: 'classic', lang: 'tr', ...opts });
+  return r;
+}
+
+function configure(r, o) {
+  if (ROUNDS[o.length]) r.length = o.length;
+  if (MODES.includes(o.mode)) r.mode = o.mode;
+  if (LANGS.includes(o.lang)) r.lang = o.lang;
+}
+
+export function join(r, data) {
+  if (r.phase !== 'lobby') fail('started', 409);
+  if (r.players.length >= MAX_PLAYERS) fail('full', 409);
+  const name = clean(data.name, 16);
+  if (!name) fail('name');
+  if (r.players.some(x => x.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) fail('duplicate', 409);
+  const p = reset({
+    id: uid(),
+    token: uid(),
+    name,
+    avatar: Number.isInteger(data.avatar) && data.avatar >= 0 && data.avatar < AVATARS ? data.avatar : 0,
+    image: data.image ? media(data.image) : ''
+  });
+  r.players.push(p);
+  r.leader ||= p.id;
+  return { token: p.token, id: p.id };
+}
+
+// Picks an unused item from a list, remembering what this room has already seen.
+function fresh(r, key, list) {
+  let seen = r.used[key] || [];
+  let left = list.map((_, i) => i).filter(i => !seen.includes(i));
+  if (!left.length) { seen = []; left = list.map((_, i) => i); }
+  const i = pick(left);
+  r.used[key] = [...seen, i];
+  return list[i];
+}
+
+function phase(r, name, data, now) {
+  r.phase = name;
+  r.data = data;
+  r.turn++;
+  r.entries = {};
+  r.deadline = TIMERS[name] ? now + TIMERS[name] * 1000 : 0;
+}
+
+const roundCount = r => r.mode === 'relay' ? RELAY_ROUNDS : ROUNDS[r.length];
+
+function begin(r, now) {
+  if (r.players.length < 2) fail('needPlayers');
+  r.players.forEach(reset);
+  r.used = {};
+  r.queue = [];
+  r.plan = [];
+  if (r.mode === 'relay') {
+    for (let i = 0; i < RELAY_ROUNDS; i++) r.plan.push({ k: 'final', round: i + 1 }, { k: 'standings', round: i + 1 });
+    r.plan.pop();
+  } else {
+    const focus = shuffle(r.players.map(p => p.id));
+    const n = ROUNDS[r.length];
+    const themes = shuffle(bank.tr.themes.map((_, i) => i));
+    for (let i = 0; i < n; i++) {
+      const t = themes[i % themes.length];
+      const f = focus[i % focus.length];
+      const seq = ['intro', 'who', 'guess', MIX_A[i % 4], 'who', CREATIVE[i % CREATIVE.length], MIX_B[i % 4], 'who', 'standings'];
+      for (const k of seq) r.plan.push({ k, t, f, round: i + 1 });
+    }
+    r.plan.push({ k: 'final', round: n + 1 });
+  }
+  r.step = -1;
+  next(r, now);
+}
+
+const themeCard = (r, t) => { const x = lang(r).themes[t]; return { name: x.name, emoji: x.emoji, color: x.color, blurb: x.blurb }; };
+
+function next(r, now) {
+  // "Who wrote it?" plays one answer per phase until its queue is empty.
+  if (r.queue.length) {
+    const item = r.queue.shift();
+    r.secret = { author: item.id };
+    return phase(r, 'author', { ...r.queueBase, text: item.text, left: r.queue.length }, now);
+  }
+  r.step++;
+  r.secret = null;
+  const s = r.plan[r.step];
+  if (!s) return finish(r, now);
+  const L = lang(r);
+  const rounds = roundCount(r);
+  if (s.k === 'final') {
+    const ids = shuffle(r.players.map(p => p.id));
+    r.relay = {
+      leg: 0,
+      legs: Math.max(1, Math.min(3, ids.length - 1)),
+      ids,
+      images: ids.map(id => member(r, id).image || ''),
+      authors: ids.map(() => []),
+      prompt: fresh(r, 'final', L.finals),
+      round: s.round
+    };
+    return relayPhase(r, now);
+  }
+  const base = s.t === undefined ? { round: s.round, rounds } : { theme: themeCard(r, s.t), focus: s.f, round: s.round, rounds };
+  if (s.k === 'standings') return phase(r, 'standings', base, now);
+  const theme = L.themes[s.t];
+  const named = text => text.replaceAll("{name}'ın", nameOf(r, s.f) + "'" + genitive(nameOf(r, s.f))).replaceAll('{name}', nameOf(r, s.f));
+  if (s.k === 'intro') return phase(r, 'intro', base, now);
+  if (s.k === 'who') {
+    const own = r.custom.filter((_, i) => !(r.used.custom || []).includes(i));
+    if (own.length && Math.random() < 0.5) {
+      const c = own[0];
+      r.used.custom = [...(r.used.custom || []), r.custom.indexOf(c)];
+      return phase(r, 'who', { ...base, prompt: c.text, by: c.by }, now);
+    }
+    return phase(r, 'who', { ...base, prompt: fresh(r, 'who' + s.t, theme.who) }, now);
+  }
+  if (s.k === 'guess') {
+    const q = fresh(r, 'guess' + s.t, theme.guess);
+    return phase(r, 'guess', { ...base, prompt: named(q.q), options: q.o }, now);
+  }
+  if (s.k === 'rather') return phase(r, 'rather', { ...base, prompt: L.ui.rather, options: fresh(r, 'rather', L.rather) }, now);
+  if (s.k === 'picture') {
+    const q = fresh(r, 'picture', L.picture);
+    return phase(r, 'picture', { ...base, prompt: named(q.q), options: q.o }, now);
+  }
+  if (s.k === 'truth') return phase(r, 'truth', { ...base, prompt: named(fresh(r, 'truth', L.truth)), options: [L.ui.yes, L.ui.no] }, now);
+  if (s.k === 'scale') return phase(r, 'scale', { ...base, prompt: named(fresh(r, 'scale', L.scale)) }, now);
+  if (s.k === 'caption') return phase(r, 'caption', { ...base, prompt: named(fresh(r, 'caption', L.caption)) }, now);
+  if (s.k === 'mimic') return phase(r, 'mimic', { ...base, prompt: L.ui.mimic, target: fresh(r, 'mimic', L.mimic) }, now);
+  if (s.k === 'write') return phase(r, 'write', { ...base, prompt: fresh(r, 'write', L.write) }, now);
+  phase(r, s.k, { ...base, prompt: named(fresh(r, s.k + s.t, theme[s.k])) }, now);
+}
+
+function relayPhase(r, now) {
+  const z = r.relay;
+  const rounds = roundCount(r);
+  phase(r, 'final', { prompt: z.prompt, leg: z.leg + 1, legs: z.legs, round: z.round, rounds, relayMode: r.mode === 'relay' }, now);
+}
+
+// Index of the portrait a player paints on this leg; offset by one so nobody starts on their own face.
+const relayIndex = (z, id) => (z.ids.indexOf(id) + z.leg + 1) % z.ids.length;
+
+function reveal(r, info, now) {
+  for (const p of r.players) p.score += info.points[p.id] || 0;
+  const { theme, round, rounds, focus } = r.data;
+  phase(r, 'reveal', { theme, round, rounds, focus, ...info }, now);
+}
+
+function startVote(r, now, items, source, prompt, double = false) {
+  const gallery = shuffle(items).map((it, i) => ({ ...it, key: 'g' + i }));
+  r.secret = { authors: Object.fromEntries(gallery.map(g => [g.key, g.authors])), source, double };
+  phase(r, 'vote', { ...r.data, source, prompt, gallery: gallery.map(({ authors, ...g }) => g) }, now);
+}
+
+function settle(r, now) {
+  const k = r.phase;
+  const entries = Object.entries(r.entries);
+  const points = {};
+  const jokers = entries.filter(([, e]) => e.joker).map(([id]) => id);
+  const picks = Object.fromEntries(entries.map(([id, e]) => [id, e.value]));
+  const x2 = e => (e.joker ? 2 : 1);
+
+  // Consensus questions: points for every other player who answered the same.
+  if (k === 'who' || k === 'rather' || k === 'picture') {
+    const counts = tally(entries);
+    const per = k === 'rather' ? 50 : 100;
+    for (const [id, e] of entries) {
+      const agree = counts[e.value] - 1;
+      points[id] = agree * per * x2(e);
+      if (agree > 0) stat(member(r, id), 'sync');
+    }
+    if (k === 'who') for (const [target, n] of Object.entries(counts)) stat(member(r, target), 'star', n);
+    return reveal(r, { kind: k, prompt: r.data.prompt, options: r.data.options, counts, picks, points, jokers, by: r.data.by }, now);
+  }
+
+  // Focus questions: the round's star answers honestly, everyone else predicts them.
+  if (k === 'guess' || k === 'truth' || k === 'scale') {
+    const focus = r.data.focus;
+    const truth = r.entries[focus]?.value;
+    const counts = tally(entries.filter(([id]) => id !== focus));
+    const top = Math.max(0, ...Object.values(counts));
+    for (const [id, e] of entries) {
+      if (id === focus) continue;
+      let gain;
+      if (truth === undefined) gain = k !== 'scale' && counts[e.value] === top && top > 1 ? 100 : 0; // star stayed silent: plain consensus
+      else if (k === 'scale') gain = [300, 150, 50][Math.abs(e.value - truth)] || 0;
+      else gain = e.value === truth ? (k === 'guess' ? 200 : 150) : 0;
+      if (!gain) continue;
+      points[id] = gain * x2(e);
+      if (truth !== undefined) {
+        points[focus] = (points[focus] || 0) + 50;
+        stat(member(r, id), 'mind');
+      }
+    }
+    return reveal(r, { kind: k, prompt: r.data.prompt, options: r.data.options, focus, truth: truth ?? null, picks, points, jokers }, now);
+  }
+
+  if (VOTED.includes(k)) {
+    const items = entries.map(([id, e]) => ({ [TEXT.includes(k) ? 'text' : 'img']: e.value, authors: [id] }));
+    if (items.length >= 2) return startVote(r, now, items, k, r.data.prompt);
+    for (const [id] of entries) points[id] = 100;
+    return reveal(r, { kind: k, prompt: r.data.prompt, gallery: items.map(it => ({ ...it, votes: 0 })), points, jokers: [] }, now);
+  }
+
+  if (k === 'write') {
+    r.queue = shuffle(entries.map(([id, e]) => ({ id, text: e.value }))).slice(0, AUTHOR_ROUNDS);
+    r.queueBase = { ...r.data };
+    if (r.queue.length >= 2) return next(r, now);
+    r.queue = [];
+    for (const [id] of entries) points[id] = 100;
+    return reveal(r, { kind: 'write', prompt: r.data.prompt, gallery: entries.map(([id, e]) => ({ text: e.value, authors: [id], votes: 0 })), points, jokers: [] }, now);
+  }
+
+  if (k === 'author') {
+    const author = r.secret.author;
+    let fooled = 0;
+    for (const [id, e] of entries) {
+      if (e.value === author) {
+        points[id] = 150 * x2(e);
+        stat(member(r, id), 'mind');
+      } else fooled++;
+    }
+    if (fooled) {
+      points[author] = (points[author] || 0) + fooled * 75;
+      stat(member(r, author), 'sly', fooled);
+    }
+    return reveal(r, { kind: 'author', prompt: r.data.prompt, text: r.data.text, author, picks, points, jokers, left: r.queue.length }, now);
+  }
+
+  if (k === 'final') {
+    const z = r.relay;
+    for (const [id, e] of entries) {
+      const i = relayIndex(z, id);
+      z.images[i] = e.value;
+      z.authors[i].push(id);
+    }
+    z.leg++;
+    if (z.leg < z.legs) return relayPhase(r, now);
+    const items = z.ids.map((subject, i) => ({ img: z.images[i], subject, authors: z.authors[i] })).filter(it => it.img && it.authors.length);
+    r.relay = null;
+    if (items.length >= 2) return startVote(r, now, items, 'final', lang(r).ui.finalVote, r.mode !== 'relay');
+    return next(r, now);
+  }
+
+  if (k === 'vote') {
+    const counts = tally(entries);
+    const top = Math.max(0, ...Object.values(counts));
+    const per = r.secret.double ? 200 : 100;
+    const statKey = { draw: 'artist', final: 'artist', word: 'writer', caption: 'writer', selfie: 'poser', mimic: 'poser' }[r.secret.source];
+    for (const [key, n] of Object.entries(counts)) {
+      for (const a of r.secret.authors[key] || []) {
+        points[a] = (points[a] || 0) + n * per;
+        stat(member(r, a), statKey, n);
+      }
+    }
+    for (const [id, e] of entries) {
+      if (counts[e.value] === top && top > 1) points[id] = (points[id] || 0) + 50 * x2(e);
+    }
+    const gallery = r.data.gallery.map(g => ({ ...g, votes: counts[g.key] || 0, authors: r.secret.authors[g.key] || [] }));
+    return reveal(r, { kind: r.secret.source, prompt: r.data.prompt, gallery, points, jokers }, now);
+  }
+}
+
+function finish(r, now) {
+  const ranking = [...r.players].sort((a, b) => b.score - a.score).map(p => ({ id: p.id, score: p.score }));
+  const best = ranking[0]?.score ?? 0;
+  const awards = [];
+  for (const [key, [title, why]] of Object.entries(lang(r).ui.awards)) {
+    const max = Math.max(0, ...r.players.map(p => p.stats[key] || 0));
+    if (max > 0) awards.push({ key, title, why, id: r.players.find(p => (p.stats[key] || 0) === max).id });
+  }
+  phase(r, 'end', { ranking, winners: ranking.filter(x => x.score === best).map(x => x.id), awards }, now);
+}
+
+function advance(r, now) {
+  if (['reveal', 'intro', 'standings'].includes(r.phase)) next(r, now);
+  else settle(r, now);
+}
+
+export function tick(r, now = Date.now()) {
+  if (!r.deadline || now < r.deadline) return false;
+  advance(r, now);
+  return true;
+}
+
+export function actor(r, t) {
+  if (!t) return null;
+  if (r.host === t) return 'host';
+  return r.players.find(p => p.token === t)?.id || null;
+}
+
+export function act(r, token, a, now = Date.now()) {
+  const who = actor(r, token);
+  if (!who) fail('auth', 403);
+  if (typeof a.op !== 'string' || !a.op || a.op.length > 80) fail('invalid');
+  if (r.seen[who]?.includes(a.op)) return;
+  if (a.turn !== r.turn) fail('stale', 409);
+  const p = member(r, who);
+  const k = r.phase;
+  const admin = who === 'host' || who === r.leader;
+
+  if (['start', 'next', 'again', 'settings', 'remove'].includes(a.type)) {
+    if (!admin) fail('auth', 403);
+    if (a.type === 'start' && k === 'lobby') begin(r, now);
+    else if (a.type === 'settings' && k === 'lobby') configure(r, a);
+    else if (a.type === 'remove' && k === 'lobby') {
+      r.players = r.players.filter(x => x.id !== a.id);
+      if (r.leader === a.id) r.leader = r.players[0]?.id || null;
+    } else if (a.type === 'next' && TIMERS[k]) advance(r, now);
+    else if (a.type === 'again' && k === 'end') {
+      r.players.forEach(reset);
+      phase(r, 'lobby', {}, now);
+    } else fail('stale', 409);
+  } else if (a.type === 'custom' && p && k === 'lobby') {
+    const text = clean(a.text, 100);
+    if (!text) fail('invalid');
+    if (r.custom.length >= 20) fail('full', 409);
+    r.custom.push({ text, by: who });
+  } else if (a.type === 'answer' && p && ANSWER.includes(k)) {
+    if (r.entries[who]) fail('submitted', 409);
+    if (!voters(r).some(x => x.id === who)) fail('invalid');
+    let v = a.value;
+    if (k === 'who' || k === 'author') { if (!member(r, v)) fail('invalid'); }
+    else if (CHOICE.includes(k)) { if (!Number.isInteger(v) || v < 0 || v >= r.data.options.length) fail('invalid'); }
+    else if (k === 'scale') { if (!Number.isInteger(v) || v < 1 || v > 10) fail('invalid'); }
+    else if (TEXT.includes(k)) { v = clean(v, 80); if (!v) fail('invalid'); }
+    else if (k === 'vote') {
+      if (!r.data.gallery.some(g => g.key === v)) fail('invalid');
+      if (r.secret.authors[v]?.includes(who)) fail('own');
+    } else v = media(v);
+    const joker = !!a.joker && JOKER.includes(k) && !(['guess', 'truth', 'scale'].includes(k) && who === r.data.focus);
+    if (joker) {
+      if (p.jokers < 1) fail('noJoker');
+      p.jokers--;
+    }
+    r.entries[who] = { value: v, joker };
+    if (Object.keys(r.entries).length >= voters(r).length) settle(r, now);
+  } else fail('stale', 409);
+  r.seen[who] = [...(r.seen[who] || []).slice(-24), a.op];
+}
+
+// Players who act this phase: no voting when every entry is your own, no guessing your own anonymous answer.
+function voters(r) {
+  if (r.phase === 'vote') return r.players.filter(p => r.data.gallery.some(g => !r.secret.authors[g.key]?.includes(p.id)));
+  if (r.phase === 'author') return r.players.filter(p => p.id !== r.secret.author);
+  return r.players;
+}
+
+export function view(r, token) {
+  const who = actor(r, token);
+  if (!who) fail('auth', 403);
+  const data = { ...r.data };
+  if (r.phase === 'final' && r.relay && who !== 'host') {
+    const i = relayIndex(r.relay, who);
+    data.base = r.relay.images[i];
+    data.subject = r.relay.ids[i];
+  }
+  if (r.phase === 'vote' && who !== 'host') data.mine = Object.keys(r.secret.authors).filter(key => r.secret.authors[key].includes(who));
+  const mine = who !== 'host' && r.entries[who];
+  return {
+    code: r.code,
+    phase: r.phase,
+    turn: r.turn,
+    now: Date.now(),
+    deadline: r.deadline,
+    timer: TIMERS[r.phase] || 0,
+    length: r.length,
+    mode: r.mode,
+    lang: r.lang,
+    langs: LANGS,
+    leader: r.leader,
+    me: who,
+    role: who === 'host' ? 'tv' : 'player',
+    canControl: who === 'host' || who === r.leader,
+    customCount: r.custom.length,
+    myCustom: r.custom.filter(c => c.by === who).map(c => c.text),
+    players: r.players.map(({ token: _t, stats: _s, ...rest }) => rest),
+    answered: Object.keys(r.entries),
+    mine: mine ? { value: typeof mine.value === 'string' && mine.value.startsWith('data:') ? 'media' : mine.value, joker: mine.joker } : null,
+    needed: ANSWER.includes(r.phase) ? voters(r).map(p => p.id) : [],
+    data
+  };
+}

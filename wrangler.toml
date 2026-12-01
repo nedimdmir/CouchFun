@@ -1,0 +1,13 @@
+name = "couchfun-rooms"
+main = "dist/server/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "couchfun-rooms"
+database_id = "PASTE_YOUR_CLOUDFLARE_D1_DATABASE_ID_HERE"
+migrations_dir = "drizzle"
+
+[vars]
+# GitHub Pages origin for nedimdmir/CouchFun. Keep this as origin only (no /CouchFun path).
+CORS_ORIGIN = "https://nedimdmir.github.io"

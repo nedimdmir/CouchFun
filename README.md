@@ -1,0 +1,77 @@
+# MASA! — telefonla oynanan TV parti oyunu
+
+"Arkadaşlarını ne kadar tanıyorsun?" türünde, 2–8 kişilik bir oturma odası oyunu. TV / bilgisayar / tablet **ortak ekran** olur, herkes **kendi telefonuyla** (uygulama kurmadan, tarayıcıdan) oynar.
+
+## Nasıl oynanır
+
+1. Ortak ekranda oyunu aç: **Bu ekranda oyun kur** (ya da doğrudan `…/?tv=1`). Ekranda QR kod ve 5 harfli oda kodu çıkar.
+2. Herkes telefonuyla QR'ı okutur ya da adresi açıp kodu yazar; adını girer, isterse **selfie** çeker (yoksa bir hayvan avatarı seçer).
+3. İlk katılan 👑 **kaptan** olur; oyunu telefonundan (veya TV kumandasıyla ekrandan) başlatır. Lobide **dil** (Türkçe / English), **mod** (Klasik / Sırayla Çiz) ve **uzunluk** (Kısa 3, Normal 6, Uzun 9 tur) seçilir. Oyuncular lobide telefondan **kendi sorularını** ekleyebilir; bunlar oyunda "Bu Sensin!" sorusu olarak çıkar.
+4. Klasik modda her tur bir **tema** (10 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Normal oyun yaklaşık 40–60 dakika sürer.
+
+| Mini oyun | Nasıl oynanır | Puan |
+|---|---|---|
+| **Bu Sensin!** | "…kim yapar?" sorusuna gizlice bir oyuncu seç | Seninle aynı kişiyi seçen her oyuncu için +100 |
+| **Onu Ne Kadar Tanıyorsun?** | Yıldız kendi cevabını verir, diğerleri tahmin eder | Doğru tahmin +200, yıldıza +50 |
+| **Doğru mu, Yalan mı?** | "Yıldız hiç … yaptı mı?" Evet/Hayır | Doğru tahmin +150, yıldıza +50 |
+| **Kaç Puan?** | Yıldız kendine 1–10 puan verir, diğerleri tahmin eder | Tam isabet +300, ±1 +150, ±2 +50 |
+| **İkilem** | İki seçenekten hangisini tercih edersin? | Aynı seçeneği seçen her oyuncu için +50 |
+| **Resim Seç** | Yıldızı en iyi anlatan resmi seç | Aynı resmi seçen her oyuncu için +100 |
+| **Çizim Zamanı** | Yıldızın fotoğrafının üzerine çiz, sonra oylama | Aldığın oy başına +100 |
+| **Kelime Oyunu** | Yıldız hakkında bir şey yaz, sonra oylama | Aldığın oy başına +100 |
+| **Altyazı Yarışması** | Yıldızın fotoğrafına altyazı yaz, sonra oylama | Aldığın oy başına +100 |
+| **Selfie Yarışı** | Konuya uygun selfie çek, sonra oylama | Aldığın oy başına +100 |
+| **Taklitçi** | Ekrandaki emoji yüzünü taklit eden selfie çek, sonra oylama | Aldığın oy başına +100 |
+| **Kim Yazdı?** | Herkes gizlice bir cevap yazar; cevaplar tek tek gösterilir, yazanı tahmin edersin | Doğru tahmin +150, yazana yanılan her kişi için +75 |
+| **Büyük Final: Sırayla Portre** | Portreler aşama aşama el değiştirir, herkes başkasınınkine çizer | Çift puan oylama |
+
+Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca +50 alır. **🃏 Joker** (oyuncu başına 2) seçmeli sorularda puanını ikiye katlar.
+
+5. **Sırayla Çiz** modu yalnızca 4 portre turundan oluşan kısa bir çizim oyunudur.
+6. Sonunda kürsü, kazanan ve 7 ödül (Masanın Yıldızı, Akıl Okuyucu, Masanın Picasso'su, Söz Ustası, Poz Canavarı, Sinsi Kalem, Ortak Akıl).
+
+**Ses:** TV'de arka plan müziği (lobi, oyun ve kutlama için ayrı), ses efektleri, son 5 saniye geri sayımı ve soruları okuyan sesli anlatım vardır. Müzik ve efektler dosya kullanmadan tarayıcıda üretilir (telif sorunu yok). Üst çubuktaki 🎵 / 🔊 / 🗣️ ile açılıp kapanır; tarayıcılar sesi ekrana ilk tıklamadan sonra başlatır. Süre dolunca oyun kendiliğinden ilerler.
+
+**Dil:** Arayüz metinleri `public/i18n.js`, sorular `server/content.tr.mjs` ve `server/content.en.mjs` içindedir. Yeni dil eklemek için bu iki yere birer kopya ekleyip `server/content.mjs` içinde listelemek yeterli.
+
+## Evde aynı Wi-Fi'da çalıştırma
+
+Windows'ta **MASA! Başlat.bat** dosyasına çift tıkla (Node.js 22.13+ gerekir) ya da:
+
+```sh
+npm start
+```
+
+Terminal TV adresini ve ağ adresini yazar. TV/bilgisayarda `http://localhost:4173/?tv=1` aç; QR kod otomatik olarak bilgisayarın ağ adresini (ör. `http://192.168.1.20:4173/?room=KOD`) gösterir. Telefonlar aynı Wi-Fi'da olmalı. Windows güvenlik duvarı sorarsa Node.js'e özel ağ izni ver.
+
+Testler: `npm test`
+
+## Samsung (Tizen) ve Android TV
+
+`npm run build:tv` `public/` klasörünü `dist/tizen/` ve `tv/android-tv/app/src/main/assets/public/` içine kopyalar.
+
+- **Android TV:** `tv/android-tv` projesini Android Studio ile derle. Uygulama TV'de açılınca doğrudan oda kurar.
+- **Samsung:** `dist/tizen` klasörünü Tizen Studio ile paketle.
+
+Paketli uygulama bir oda sunucusuna ihtiyaç duyar: ya `public/config.js` içindeki `COUCHFUN_API` (internette barındırılan sunucu), ya da ana ekrandaki **Gelişmiş: sunucu adresi** alanına evdeki bilgisayarın adresi (ör. `http://192.168.1.20:4173/api`).
+
+## İnternette barındırma (isteğe bağlı)
+
+GitHub Pages yalnızca dosyaları sunar; odalar için `server/` altındaki Cloudflare Worker + D1 gerekir:
+
+1. Cloudflare'de `couchfun-rooms` adlı D1 veritabanı oluştur, ID'sini `wrangler.toml` içine yaz.
+2. `npx wrangler d1 migrations apply couchfun-rooms --remote`
+3. `npm run build` sonra `npx wrangler deploy` (`CORS_ORIGIN` sitenin origin'i olmalı).
+4. Worker'ın `/api` adresini `public/config.js` → `COUCHFUN_API` alanına yaz.
+
+## Proje yapısı
+
+- `server/game.mjs` — oyun kuralları (saf durum makinesi), `server/content.*.mjs` — dillere göre sorular/temalar
+- `server/api.mjs` — HTTP API (Node ve Worker ortak), `server/local.mjs` — yerel sunucu + SQLite
+- `public/app.js` — TV ekranı ve telefon kumandası, `public/i18n.js` — arayüz metinleri, `public/sfx.js` — ses ve müzik, `public/style.css`
+
+Soru eklemek için `server/content.tr.mjs` / `content.en.mjs` dosyalarına satır eklemek yeterli; `{name}` turun yıldızının adıyla değişir (Türkçede `{name}'ın` ünlü uyumuna göre çekimlenir: Ayşe'nin, Mert'in).
+
+## Haklar
+
+**Telif hakkı © 2026. Tüm hakları saklıdır.** Ayrıntılar `LICENSE` dosyasında. `public/qr.js` kendi MIT lisansını korur. MASA! özgün bir oyundur; içerik, isim ve görseller başka bir oyundan alınmamıştır.
