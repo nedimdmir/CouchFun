@@ -649,6 +649,10 @@
     $('#sfx-button').title = T.sfx;
     $('#music-button').title = T.music;
     $('#speak-button').title = T.speak;
+    // TV and captain can close the room from any screen.
+    const close = $('#close-button');
+    close.classList.toggle('hidden', !(R && R.canControl));
+    if (!close.classList.contains('armed')) { close.textContent = '🗑️'; close.title = close.ariaLabel = T.closeRoom; }
   }
 
   $('#lang-button').onclick = () => {
@@ -665,6 +669,20 @@
     screen?.();
   };
   $('#sfx-button').onclick = () => { audio?.setEnabled(!audio.enabled()); paintHeader(); };
+  // Two taps: the first arms the button for 4 seconds, the second wipes the room.
+  $('#close-button').onclick = () => {
+    const b = $('#close-button');
+    if (!b.classList.contains('armed')) {
+      b.classList.add('armed');
+      b.textContent = t().closeSure;
+      clearTimeout(b._t);
+      b._t = setTimeout(() => { b.classList.remove('armed'); paintHeader(); }, 4000);
+      return;
+    }
+    clearTimeout(b._t);
+    b.classList.remove('armed');
+    act('close');
+  };
   $('#music-button').onclick = () => { audio?.setMusicEnabled(!audio.musicEnabled()); paintHeader(); };
   $('#speak-button').onclick = () => {
     store.set('masa.speak', !speakOn());
