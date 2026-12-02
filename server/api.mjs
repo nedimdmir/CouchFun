@@ -1,12 +1,14 @@
-import { create, join, act, tick, view, actor, Fault, VERSION } from './game.mjs';
+import { create, join, act, tick, view, actor, sweepMedia, Fault, VERSION } from './game.mjs';
 
 const jsonResponse = (obj, status = 200) =>
   Response.json(obj, { status, headers: { 'Cache-Control': 'no-store' } });
 
 const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => codeAlphabet[v % codeAlphabet.length]).join('');
-// Rooms (and the photos inside them) vanish 3 hours after their last activity.
-const roomLifetime = 3 * 3600 * 1000;
+// Rooms (and every photo, drawing and recording inside them) vanish 3 hours after their last activity.
+export const ROOM_LIFETIME = 3 * 3600 * 1000;
+// A media row that was stored but never attached to a saved room (an interrupted request) is dropped after this.
+export const PENDING_LIFETIME = 10 * 60 * 1000;
 export const BODY_LIMIT = 100000;
 
 function originAllowed(rawOrigin, urlOrigin, allowedOrigin) {
@@ -19,11 +21,31 @@ function originAllowed(rawOrigin, urlOrigin, allowedOrigin) {
   return (allowedOrigin || '').split(',').map(s => s.trim()).filter(Boolean).includes(parsed);
 }
 
+// Media rows: SQL shared by the local SQLite store and Cloudflare D1. The room row's "media" array is
+// the single list of files a room may serve; anything else in the table for that room is deleted.
+const ROOM_MEDIA = "(SELECT value FROM json_each(COALESCE((SELECT json_extract(data, '$.media') FROM rooms WHERE code = ?1), '[]')))";
+export const MEDIA_SQL = {
+  put: 'INSERT INTO media (id, room, mime, data, expires) VALUES (?1, ?2, ?3, ?4, ?5)',
+  commit: `UPDATE media SET expires = 0 WHERE room = ?1 AND expires > 0 AND id IN ${ROOM_MEDIA}`,
+  sweep: `DELETE FROM media WHERE room = ?1 AND expires = 0 AND id NOT IN ${ROOM_MEDIA}`,
+  get: 'SELECT mime, data FROM media WHERE id = ?1 AND room = ?2 AND expires = 0',
+  drop: 'DELETE FROM media WHERE room = ?1',
+  prune: 'DELETE FROM media WHERE (expires > 0 AND expires < ?1) OR room NOT IN (SELECT code FROM rooms)'
+};
+
+function bytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 // Routes:
-//   POST /api/rooms               -> the TV/display creates a room, gets the host token
-//   POST /api/rooms/CODE/join     -> a phone joins with name/avatar/selfie
-//   POST /api/rooms/CODE/action   -> any game action (Authorization: Bearer token)
-//   GET  /api/rooms/CODE?rev=N    -> state poll; 204 when nothing changed
+//   POST /api/rooms                  -> the TV/display creates a room, gets the host token
+//   POST /api/rooms/CODE/join        -> a phone joins with name/avatar/photo
+//   POST /api/rooms/CODE/action      -> any game action (Authorization: Bearer token)
+//   GET  /api/rooms/CODE?rev=N       -> state poll; 204 when nothing changed
+//   GET  /api/rooms/CODE/media/ID    -> a photo/drawing/recording, only for members of that room
 export async function api(req, store, joinBase = '', allowedOrigin = '') {
   try {
     const url = new URL(req.url);
@@ -47,11 +69,26 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       for (let i = 0; i < 5; i++) {
         const code = newCode();
         const room = create(code, data);
-        if (await store.insert(code, room, Date.now() + roomLifetime)) {
+        if (await store.insert(code, room, Date.now() + ROOM_LIFETIME)) {
           return jsonResponse({ code, token: room.host, joinBase: base, rev: 1, state: view(room, room.host) }, 201);
         }
       }
       throw new Fault('busy', 503);
+    }
+
+    const media = url.pathname.match(/^\/api\/rooms\/([A-Z2-9]{5})\/media\/([0-9a-f-]{36})$/);
+    if (media && !post) {
+      const row = await store.get(media[1]);
+      if (!row || row.expires < Date.now()) throw new Fault('noRoom', 404);
+      const room = JSON.parse(row.data);
+      // Membership of this very room is required; a file id from another room is simply not found.
+      if (room.v !== VERSION || !actor(room, token)) throw new Fault('auth', 403);
+      if (!room.media?.includes(media[2])) throw new Fault('gone', 404);
+      const file = await store.getMedia(media[1], media[2]);
+      if (!file) throw new Fault('gone', 404);
+      return new Response(bytes(file.data), {
+        headers: { 'Content-Type': file.mime, 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' }
+      });
     }
 
     const m = url.pathname.match(/^\/api\/rooms\/([A-Z2-9]{5})(?:\/(join|action))?$/);
@@ -80,16 +117,26 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
           dirty = true;
         } catch (e) {
           if (!dirty) throw e;
+          room._new = null;
           problem = e;
         }
       }
 
       if (room.closed) {
-        // Overwrite the row with an empty, already-expired stub so no photo or answer survives the close.
-        if (!(await store.update(room.code, row.rev, { v: VERSION, code: room.code, closed: true }, 0))) continue;
+        // Overwrite the row with an empty, already-expired stub, then delete every file of the room.
+        if (!(await store.update(room.code, row.rev, { v: VERSION, code: room.code, closed: true, media: [] }, 0))) continue;
+        await store.dropMedia(room.code);
         return jsonResponse({ closed: true });
       }
-      if (dirty && !(await store.update(room.code, row.rev, room, Date.now() + roomLifetime))) continue;
+      if (dirty) {
+        sweepMedia(room);
+        const fresh = room._new || [];
+        delete room._new;
+        if (fresh.length) await store.putMedia(room.code, fresh, Date.now() + PENDING_LIFETIME);
+        if (!(await store.update(room.code, row.rev, room, Date.now() + ROOM_LIFETIME))) continue;
+        // Attach new files and delete the ones the room no longer references (safe to repeat).
+        await store.syncMedia(room.code);
+      }
       if (problem) throw problem;
       const rev = row.rev + Number(dirty);
       if (!post && url.searchParams.get('rev') === String(rev)) {

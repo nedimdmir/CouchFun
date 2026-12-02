@@ -11,3 +11,7 @@ migrations_dir = "drizzle"
 [vars]
 # GitHub Pages origin for nedimdmir/CouchFun. Keep this as origin only (no /CouchFun path).
 CORS_ORIGIN = "https://nedimdmir.github.io"
+
+# Sweeps expired rooms, their media and abandoned uploads every 15 minutes.
+[triggers]
+crons = ["*/15 * * * *"]
