@@ -49,7 +49,7 @@ test('full game plays through every phase to the podium', () => {
         who: ps[0].id,
         guess: 1, rather: 0, picture: 2, truth: 0, scale: 5, author: ps[0].id,
         word: 'kelime ' + p.id.slice(0, 4), caption: 'altyazı ' + p.id.slice(0, 4), write: 'yazı ' + p.id.slice(0, 4),
-        draw: img, selfie: img, mimic: img, final: img,
+        draw: img, sketch: img, selfie: img, mimic: img, final: img,
         vote: v.data.gallery?.find(g => !v.data.mine.includes(g.key))?.key
       }[k];
       send(r, p.token, { type: 'answer', value });
@@ -90,9 +90,9 @@ test('who: consensus scoring with joker, guess: matching the focus player', () =
 });
 
 test('votes cannot pick your own entry and pay the author', () => {
-  const { r, ps } = room(2);
+  const { r, ps } = room(2, 'long');
   send(r, r.host, { type: 'start' });
-  while (r.phase !== 'draw') send(r, r.host, { type: 'next' });
+  while (!['draw', 'sketch', 'selfie', 'mimic'].includes(r.phase)) send(r, r.host, { type: 'next' });
   const k = r.phase;
   for (const p of ps) send(r, p.token, { type: 'answer', value: img });
   assert.equal(r.phase, 'vote');
@@ -118,12 +118,13 @@ test('timers advance the game without input', () => {
 });
 
 test('focus scale scoring, who-wrote-it queue, custom questions, english, relay mode', () => {
-  const { r, ps } = room(3, 'normal');
+  const { r, ps } = room(3, 'long');
   send(r, r.host, { type: 'settings', lang: 'en', mode: 'classic' });
   send(r, ps[1].token, { type: 'custom', text: 'Who would adopt ten cats?' });
   assert.throws(() => send(r, ps[1].token, { type: 'custom', text: '   ' }), /invalid/);
   send(r, r.host, { type: 'start' });
-  assert.equal(r.plan.length, 6 * 9 + 1);
+  assert.equal(r.plan.length, 9 * 9 + 1);
+  for (const k of ['draw', 'word', 'selfie', 'sketch', 'caption', 'mimic', 'write', 'rather', 'truth', 'picture', 'scale']) assert.ok(r.plan.some(s => s.k === k), 'long game has ' + k);
   assert.match(r.data.theme.blurb, /[a-z]/);
 
   while (r.phase !== 'scale') send(r, r.host, { type: 'next' });

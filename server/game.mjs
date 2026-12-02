@@ -29,20 +29,20 @@ export const MAX_PLAYERS = 8;
 export const AVATARS = 12;
 export const TIMERS = {
   intro: 10, who: 35, guess: 35, rather: 30, picture: 35, truth: 30, scale: 35,
-  word: 75, caption: 75, write: 75, author: 35, draw: 100, selfie: 60, mimic: 60,
-  vote: 40, final: 60, reveal: 16, standings: 14
+  word: 75, caption: 75, write: 75, author: 35, draw: 120, sketch: 120, selfie: 60, mimic: 60,
+  vote: 40, final: 75, reveal: 16, standings: 14
 };
 const ROUNDS = { short: 3, normal: 6, long: 9 };
 const MODES = ['classic', 'relay'];
 const RELAY_ROUNDS = 4;
-const CREATIVE = ['draw', 'word', 'selfie', 'caption', 'mimic', 'write'];
+const CREATIVE = ['draw', 'word', 'selfie', 'sketch', 'caption', 'mimic', 'write'];
 const MIX_A = ['rather', 'truth', 'picture', 'scale'];
-const MIX_B = ['picture', 'scale', 'rather', 'truth'];
-const ANSWER = ['who', 'guess', 'rather', 'picture', 'truth', 'scale', 'word', 'caption', 'write', 'author', 'draw', 'selfie', 'mimic', 'vote', 'final'];
+const ANSWER = ['who', 'guess', 'rather', 'picture', 'truth', 'scale', 'word', 'caption', 'write', 'author', 'draw', 'sketch', 'selfie', 'mimic', 'vote', 'final'];
 const JOKER = ['who', 'guess', 'rather', 'picture', 'truth', 'scale', 'vote', 'author'];
 const CHOICE = ['guess', 'rather', 'picture', 'truth'];
 const TEXT = ['word', 'caption', 'write'];
-const VOTED = ['word', 'caption', 'draw', 'selfie', 'mimic'];
+const VOTED = ['word', 'caption', 'draw', 'sketch', 'selfie', 'mimic'];
+const FOCUS = ['guess', 'rather', 'truth', 'scale']; // the round's star answers, everyone else predicts
 const AUTHOR_ROUNDS = 3;
 
 export function media(v) {
@@ -139,7 +139,7 @@ const roundCount = r => r.mode === 'relay' ? RELAY_ROUNDS : ROUNDS[r.length];
 function begin(r, now) {
   if (r.players.length < 2) fail('needPlayers');
   r.players.forEach(reset);
-  r.used = {};
+  // r.used is kept across "play again" so the same room doesn't get the same questions twice.
   r.queue = [];
   r.plan = [];
   if (r.mode === 'relay') {
@@ -147,12 +147,14 @@ function begin(r, now) {
     r.plan.pop();
   } else {
     const focus = shuffle(r.players.map(p => p.id));
+    // Mini-game order is reshuffled every game so no two games feel the same.
+    const creative = shuffle(CREATIVE), mixA = shuffle(MIX_A);
     const n = ROUNDS[r.length];
     const themes = shuffle(bank.tr.themes.map((_, i) => i));
     for (let i = 0; i < n; i++) {
       const t = themes[i % themes.length];
       const f = focus[i % focus.length];
-      const seq = ['intro', 'who', 'guess', MIX_A[i % 4], 'who', CREATIVE[i % CREATIVE.length], MIX_B[i % 4], 'who', 'standings'];
+      const seq = ['intro', 'who', 'guess', mixA[i % 4], 'who', creative[i % creative.length], mixA[(i + 1) % 4], 'who', 'standings'];
       for (const k of seq) r.plan.push({ k, t, f, round: i + 1 });
     }
     r.plan.push({ k: 'final', round: n + 1 });
@@ -207,7 +209,7 @@ function next(r, now) {
     const q = fresh(r, 'guess' + s.t, theme.guess);
     return phase(r, 'guess', { ...base, prompt: named(q.q), options: q.o }, now);
   }
-  if (s.k === 'rather') return phase(r, 'rather', { ...base, prompt: L.ui.rather, options: fresh(r, 'rather', L.rather) }, now);
+  if (s.k === 'rather') return phase(r, 'rather', { ...base, prompt: named(L.ui.rather), options: fresh(r, 'rather', L.rather) }, now);
   if (s.k === 'picture') {
     const q = fresh(r, 'picture', L.picture);
     return phase(r, 'picture', { ...base, prompt: named(q.q), options: q.o }, now);
@@ -216,6 +218,7 @@ function next(r, now) {
   if (s.k === 'scale') return phase(r, 'scale', { ...base, prompt: named(fresh(r, 'scale', L.scale)) }, now);
   if (s.k === 'caption') return phase(r, 'caption', { ...base, prompt: named(fresh(r, 'caption', L.caption)) }, now);
   if (s.k === 'mimic') return phase(r, 'mimic', { ...base, prompt: L.ui.mimic, target: fresh(r, 'mimic', L.mimic) }, now);
+  if (s.k === 'sketch') return phase(r, 'sketch', { ...base, prompt: named(fresh(r, 'sketch', L.sketch)) }, now);
   if (s.k === 'write') return phase(r, 'write', { ...base, prompt: fresh(r, 'write', L.write) }, now);
   phase(r, s.k, { ...base, prompt: named(fresh(r, s.k + s.t, theme[s.k])) }, now);
 }
@@ -250,9 +253,9 @@ function settle(r, now) {
   const x2 = e => (e.joker ? 2 : 1);
 
   // Consensus questions: points for every other player who answered the same.
-  if (k === 'who' || k === 'rather' || k === 'picture') {
+  if (k === 'who' || k === 'picture') {
     const counts = tally(entries);
-    const per = k === 'rather' ? 50 : 100;
+    const per = 100;
     for (const [id, e] of entries) {
       const agree = counts[e.value] - 1;
       points[id] = agree * per * x2(e);
@@ -263,7 +266,7 @@ function settle(r, now) {
   }
 
   // Focus questions: the round's star answers honestly, everyone else predicts them.
-  if (k === 'guess' || k === 'truth' || k === 'scale') {
+  if (FOCUS.includes(k)) {
     const focus = r.data.focus;
     const truth = r.entries[focus]?.value;
     const counts = tally(entries.filter(([id]) => id !== focus));
@@ -273,7 +276,7 @@ function settle(r, now) {
       let gain;
       if (truth === undefined) gain = k !== 'scale' && counts[e.value] === top && top > 1 ? 100 : 0; // star stayed silent: plain consensus
       else if (k === 'scale') gain = [300, 150, 50][Math.abs(e.value - truth)] || 0;
-      else gain = e.value === truth ? (k === 'guess' ? 200 : 150) : 0;
+      else gain = e.value === truth ? (k === 'guess' ? 200 : 150) : 0; // guess has 4 options, rather/truth only 2
       if (!gain) continue;
       points[id] = gain * x2(e);
       if (truth !== undefined) {
@@ -328,14 +331,17 @@ function settle(r, now) {
     const items = z.ids.map((subject, i) => ({ img: z.images[i], subject, authors: z.authors[i] })).filter(it => it.img && it.authors.length);
     r.relay = null;
     if (items.length >= 2) return startVote(r, now, items, 'final', lang(r).ui.finalVote, r.mode !== 'relay');
-    return next(r, now);
+    // Too few portraits to vote on: still show what was drawn before moving on.
+    if (!items.length) return next(r, now);
+    for (const it of items) for (const a of it.authors) points[a] = (points[a] || 0) + 100;
+    return reveal(r, { kind: 'final', prompt: r.data.prompt, gallery: items.map(it => ({ img: it.img, subject: it.subject, authors: it.authors, votes: 0 })), points, jokers: [] }, now);
   }
 
   if (k === 'vote') {
     const counts = tally(entries);
     const top = Math.max(0, ...Object.values(counts));
     const per = r.secret.double ? 200 : 100;
-    const statKey = { draw: 'artist', final: 'artist', word: 'writer', caption: 'writer', selfie: 'poser', mimic: 'poser' }[r.secret.source];
+    const statKey = { draw: 'artist', sketch: 'artist', final: 'artist', word: 'writer', caption: 'writer', selfie: 'poser', mimic: 'poser' }[r.secret.source];
     for (const [key, n] of Object.entries(counts)) {
       for (const a of r.secret.authors[key] || []) {
         points[a] = (points[a] || 0) + n * per;
@@ -418,7 +424,7 @@ export function act(r, token, a, now = Date.now()) {
       if (!r.data.gallery.some(g => g.key === v)) fail('invalid');
       if (r.secret.authors[v]?.includes(who)) fail('own');
     } else v = media(v);
-    const joker = !!a.joker && JOKER.includes(k) && !(['guess', 'truth', 'scale'].includes(k) && who === r.data.focus);
+    const joker = !!a.joker && JOKER.includes(k) && !(FOCUS.includes(k) && who === r.data.focus);
     if (joker) {
       if (p.jokers < 1) fail('noJoker');
       p.jokers--;

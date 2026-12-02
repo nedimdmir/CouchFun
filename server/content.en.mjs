@@ -118,7 +118,7 @@ const B = {
     )
   ],
   ui: {
-    rather: 'Which would you rather?',
+    rather: "Which would {name} pick?",
     yes: '👍 Yes',
     no: '👎 No',
     mimic: 'Copy the face on the screen!',
@@ -134,13 +134,42 @@ const B = {
     }
   },
   rather: [
-    ['🏖️ Beach holiday', '🏔️ Mountain holiday'], ['🦸 Be able to fly', '👻 Be invisible'], ['🍕 Pizza forever', '🍔 Burgers forever'],
-    ['🌅 Get up early every day', '🌙 Stay up late every day'], ['🐶 Dog', '🐱 Cat'], ['📚 Read the book', '🎬 Watch the film'],
-    ['⏪ Travel to the past', '⏩ Travel to the future'], ['🏙️ Live in a big city', '🌾 Live in the countryside'], ['🎤 Sing in front of everyone', '💃 Dance in front of everyone'],
-    ['🫖 Tea', '☕ Coffee'], ['🧥 Always winter', '🩳 Always summer'], ['📵 A month without a phone', '🍫 A month without sweets'],
-    ['🤐 A day without speaking', '🙉 A day without hearing'], ['🚀 Go to space', '🌊 Go to the bottom of the ocean'],
-    ['🧠 Be the smartest', '😂 Be the funniest'], ['🏰 Live in a castle', '🛥️ Live on a yacht'], ['🎁 Surprise birthday', '🗓️ Birthday you planned yourself'],
-    ['🌶️ Spicy food', '🍋 Sour food'], ['🎢 Theme park', '🏛️ Museum'], ['📞 Phone calls', '💬 Text messages']
+    ["⏪ Change the past","🔮 See the future"],
+    ["🗣️ Speak every language on Earth","🐾 Talk to animals"],
+    ["🏝️ A month alone on a desert island","🏠 A month sharing a house with 10 people"],
+    ["🎤 Be a famous singer","🎬 Be a famous actor"],
+    ["🧠 Remember everything","🧽 Forget anything at will"],
+    ["⏰ Always arrive 20 minutes early","🏃 Always arrive 20 minutes late"],
+    ["📱 Everyone sees the photo gallery","💬 Everyone reads the message history"],
+    ["🌍 Live in a new country every year","🏡 Live in the same city forever"],
+    ["😂 Burst out laughing in front of everyone","😭 Burst into tears in front of everyone"],
+    ["🦸 Be a secret superhero","🌟 Be a celebrity everyone knows"],
+    ["✨ Teleport","⏸️ Stop time"],
+    ["🙊 Never be able to lie","🕵️ Always spot a lie instantly"],
+    ["🎂 Everyone forgets the birthday","🎉 An unwanted surprise party every year"],
+    ["👕 Wear one outfit forever","🍝 Eat one dish forever"],
+    ["🏆 Win but be disliked","🤝 Lose but be loved"],
+    ["🦖 Go back to the age of dinosaurs","🤖 Go forward to the age of robots"],
+    ["🍳 Always do the cooking","🧽 Always do the washing-up"],
+    ["📵 A month without a phone","🍬 A year without sweets"],
+    ["🎤 Sing in front of a crowd","💃 Dance in front of a crowd"],
+    ["🧳 Lose the luggage on every holiday","✈️ Miss the flight on every holiday"],
+    ["🏔️ Climb Everest","⛵ Sail across the ocean"],
+    ["🐶 Hear what dogs are thinking","🐱 Hear what cats are thinking"],
+    ["🎢 A new adventure every day","🛋️ A peaceful day at home every day"],
+    ["📞 Only ever talk on the phone","💬 Only ever send messages"]
+  ],
+  sketch: [
+    "Draw {name}'s dream house!",
+    "If {name} had a pet, what would it look like? Draw it!",
+    "Draw {name}'s superhero logo!",
+    "Draw {name}'s favourite food!",
+    "Draw {name}'s dream car!",
+    "Draw {name}'s biggest fear!",
+    "{name} is stranded on a desert island. What did they bring? Draw it!",
+    "Draw {name}'s dream holiday spot!",
+    "Draw {name}'s dream birthday cake!",
+    "Draw {name}'s favourite hobby!"
   ],
   picture: [
     g('If {name} were an animal, which one?', '🦁', '🐢', '🦊', '🐧', '🐬', '🦥'),
@@ -150,7 +179,7 @@ const B = {
     g('What would {name}\'s superpower be?', '⚡', '🔥', '❄️', '🧲', '🌀', '💤'),
     g('If {name} were a vehicle, which one?', '🚀', '🚲', '🚜', '🛵', '🚂', '🛸'),
     g('Which is {name}\'s dream home?', '🏰', '⛺', '🏡', '🏢', '🛖', '🏝️'),
-    g('What does the inside of {name}\'s head look like right now?', '🎢', '🎪', '📚', '🌌', '🍭', '🐝'),
+    g('What is {name}\'s favourite season?', '🌸', '☀️', '🍂', '❄️', '🌧️', '🌈'),
     g('If {name} were an instrument, which one?', '🥁', '🎻', '🎺', '🎸', '🪗', '🎹'),
     g('Which is {name}\'s ideal weekend?', '🛋️', '🎉', '🥾', '🎮', '🛍️', '📺'),
     g('If {name} were a plant, which one?', '🌵', '🌻', '🌹', '🍄', '🌴', '🌱'),
@@ -224,7 +253,6 @@ B.themes.push(
     ['Your favourite song just started! Your face in the crowd.', 'You just got called up on stage! That face.']
   )
 );
-B.rather.push(['🎤 Karaoke night', '🎲 Game night'], ['🍳 Always cook', '🧽 Always do the dishes'], ['🐌 Slow internet forever', '🔋 Phone always on 10%'], ['🧛 Be a vampire', '🐺 Be a werewolf']);
 B.truth.push('Has {name} ever pretended not to have seen a message they read?', 'Has {name} ever eaten food off the floor using the five-second rule?', 'Has {name} ever had a photo taken with someone famous?', 'Has {name} ever danced alone in a lift?');
 B.scale.push('How jealous is {name}? (1-10)', 'How much does {name} love gossip? (1-10)');
 B.write.push('Your worst first date in one line.', 'If you were an animal, what would you be?', 'What must you do before you die?');

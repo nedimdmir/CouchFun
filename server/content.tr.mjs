@@ -200,7 +200,7 @@ const B = {
     )
   ],
   ui: {
-    rather: 'Hangisini tercih edersin?',
+    rather: "{name} hangisini seçerdi?",
     yes: '👍 Evet',
     no: '👎 Hayır',
     mimic: 'Ekrandaki yüzü taklit et!',
@@ -216,13 +216,42 @@ const B = {
     }
   },
   rather: [
-    ['🏖️ Deniz tatili', '🏔️ Dağ tatili'], ['🦸 Uçabilmek', '👻 Görünmez olmak'], ['🍕 Ömür boyu pizza', '🍔 Ömür boyu hamburger'],
-    ['🌅 Her gün erken kalkmak', '🌙 Her gün geç yatmak'], ['🐶 Köpek', '🐱 Kedi'], ['📚 Kitabını okumak', '🎬 Filmini izlemek'],
-    ['⏪ Geçmişe gitmek', '⏩ Geleceğe gitmek'], ['🏙️ Büyük şehirde yaşamak', '🌾 Köyde yaşamak'], ['🎤 Herkesin önünde şarkı söylemek', '💃 Herkesin önünde dans etmek'],
-    ['🫖 Çay', '☕ Kahve'], ['🧥 Hep kış', '🩳 Hep yaz'], ['📵 Bir ay telefonsuz', '🍫 Bir ay tatlısız'],
-    ['🤐 Bir gün hiç konuşamamak', '🙉 Bir gün hiç duyamamak'], ['🚀 Uzaya gitmek', '🌊 Okyanusun dibine inmek'],
-    ['🧠 Herkesten zeki olmak', '😂 Herkesten komik olmak'], ['🏰 Şatoda yaşamak', '🛥️ Yatta yaşamak'], ['🎁 Sürpriz doğum günü', '🗓️ Kendi planladığın doğum günü'],
-    ['🌶️ Acı yemek', '🍋 Ekşi yemek'], ['🎢 Lunapark', '🏛️ Müze'], ['📞 Telefonda konuşmak', '💬 Mesajlaşmak']
+    ["⏪ Geçmişi değiştirebilmek","🔮 Geleceği görebilmek"],
+    ["🗣️ Dünyadaki bütün dilleri konuşmak","🐾 Hayvanlarla konuşabilmek"],
+    ["🏝️ Bir ay ıssız adada tek başına kalmak","🏠 Bir ay 10 kişiyle aynı evde kalmak"],
+    ["🎤 Ünlü bir şarkıcı olmak","🎬 Ünlü bir oyuncu olmak"],
+    ["🧠 Her şeyi hatırlamak","🧽 İstenen her şeyi unutabilmek"],
+    ["⏰ Her yere 20 dakika erken gitmek","🏃 Her yere 20 dakika geç kalmak"],
+    ["📱 Telefon galerisinin herkese açılması","💬 Mesaj geçmişinin herkese açılması"],
+    ["🌍 Her yıl başka bir ülkede yaşamak","🏡 Ömür boyu aynı şehirde yaşamak"],
+    ["😂 Herkesin önünde kahkaha krizine girmek","😭 Herkesin önünde ağlamaya başlamak"],
+    ["🦸 Gizli bir süper kahraman olmak","🌟 Herkesin tanıdığı bir ünlü olmak"],
+    ["✨ Işınlanabilmek","⏸️ Zamanı durdurabilmek"],
+    ["🙊 Hiç yalan söyleyememek","🕵️ Her yalanı anında anlamak"],
+    ["🎂 Doğum gününü herkesin unutması","🎉 Her yıl istemediği bir sürpriz parti"],
+    ["👕 Ömür boyu tek bir kıyafet giymek","🍝 Ömür boyu tek bir yemek yemek"],
+    ["🏆 Kazanmak ama sevilmemek","🤝 Kaybetmek ama sevilmek"],
+    ["🦖 Dinozorlar çağına gitmek","🤖 Robotlar çağına gitmek"],
+    ["🍳 Ömür boyu hep yemek yapmak","🧽 Ömür boyu hep bulaşık yıkamak"],
+    ["📵 Bir ay telefonsuz kalmak","🍬 Bir yıl tatlısız kalmak"],
+    ["🎤 Kalabalığın önünde şarkı söylemek","💃 Kalabalığın önünde dans etmek"],
+    ["🧳 Her tatilde bavulu kaybetmek","✈️ Her tatilde uçağı kaçırmak"],
+    ["🏔️ Everest'e tırmanmak","⛵ Okyanusu yelkenliyle geçmek"],
+    ["🐶 Köpeklerin ne düşündüğünü duymak","🐱 Kedilerin ne düşündüğünü duymak"],
+    ["🎢 Her gün yeni bir macera","🛋️ Her gün evde huzurlu bir gün"],
+    ["📞 Sadece telefonda konuşmak","💬 Sadece mesajlaşmak"]
+  ],
+  sketch: [
+    "{name}'ın hayalindeki evi çiz!",
+    "{name}'ın evcil hayvanı olsa nasıl görünürdü? Çiz!",
+    "{name}'ın süper kahraman logosunu çiz!",
+    "{name}'ın en sevdiği yemeği çiz!",
+    "{name}'ın hayalindeki arabayı çiz!",
+    "{name}'ın en büyük korkusunu çiz!",
+    "{name} ıssız bir adaya düştü. Yanında ne var? Çiz!",
+    "{name}'ın hayalindeki tatil yerini çiz!",
+    "{name}'ın hayalindeki doğum günü pastasını çiz!",
+    "{name}'ın en sevdiği hobisini çiz!"
   ],
   picture: [
     g('{name} bir hayvan olsa hangisi olurdu?', '🦁', '🐢', '🦊', '🐧', '🐬', '🦥'),
@@ -232,7 +261,7 @@ const B = {
     g('{name}\'ın süper gücü hangisi olurdu?', '⚡', '🔥', '❄️', '🧲', '🌀', '💤'),
     g('{name} bir taşıt olsa hangisi olurdu?', '🚀', '🚲', '🚜', '🛵', '🚂', '🛸'),
     g('{name}\'ın hayalindeki ev hangisi?', '🏰', '⛺', '🏡', '🏢', '🛖', '🏝️'),
-    g('{name}\'ın kafasının içi şu an neye benziyor?', '🎢', '🎪', '📚', '🌌', '🍭', '🐝'),
+    g('{name}\'ın en sevdiği mevsim hangisi?', '🌸', '☀️', '🍂', '❄️', '🌧️', '🌈'),
     g('{name} bir müzik aleti olsa hangisi olurdu?', '🥁', '🎻', '🎺', '🎸', '🪗', '🎹'),
     g('{name}\'ın ideal hafta sonu hangisi?', '🛋️', '🎉', '🥾', '🎮', '🛍️', '📺'),
     g('{name} bir bitki olsa hangisi olurdu?', '🌵', '🌻', '🌹', '🍄', '🌴', '🌱'),
@@ -310,7 +339,6 @@ B.themes.push(
     ['En sevdiğin şarkı başladı! Kalabalığın içindeki yüzün.', 'Sahneye çağrıldın! O anki yüzün.']
   )
 );
-B.rather.push(['🎤 Karaoke gecesi', '🎲 Oyun gecesi'], ['🍳 Hep yemek yapmak', '🧽 Hep bulaşık yıkamak'], ['🐌 Ömür boyu yavaş internet', '🔋 Telefon hep %10 şarjda'], ['🧛 Vampir olmak', '🐺 Kurt adam olmak']);
 B.truth.push('{name} hiç okuduğu bir mesajı görmemiş gibi yaptı mı?', '{name} hiç yere düşen yemeği "beş saniye kuralı" deyip yedi mi?', '{name} hiç ünlü biriyle fotoğraf çektirdi mi?', '{name} hiç asansörde tek başına dans etti mi?');
 B.scale.push('{name} ne kadar kıskançtır? (1-10)', '{name} dedikoduya ne kadar meraklıdır? (1-10)');
 B.write.push('En kötü ilk buluşma hikâyeni tek cümleyle anlat.', 'Bir hayvan olsan ne olurdun?', 'Ölmeden önce mutlaka yapmak istediğin şey ne?');

@@ -7,7 +7,7 @@
 1. Ortak ekranda oyunu aç: **Bu ekranda oyun kur** (ya da doğrudan `…/?tv=1`). Ekranda QR kod ve 5 harfli oda kodu çıkar.
 2. Herkes telefonuyla QR'ı okutur ya da adresi açıp kodu yazar; **fotoğrafını çeker ya da galeriden seçer** ve adını yazar. Fotoğraf önerilir (çizim ve altyazı görevleri onun üzerine yapılır) ama zorunlu değildir; "Fotoğrafsız katıl" diyen oyuncuya renkli bir hayvan simgesi verilir.
 3. İlk katılan 👑 **kaptan** olur; oyunu telefonundan (veya TV kumandasıyla ekrandan) başlatır. Lobide **dil** (Türkçe / English), **mod** (Klasik / Sırayla Çiz) ve **uzunluk** (Kısa 3, Normal 6, Uzun 9 tur) seçilir. Oyuncular lobide telefondan **kendi sorularını** ekleyebilir; bunlar oyunda "Bu Sensin!" sorusu olarak çıkar.
-4. Klasik modda her tur bir **tema** (12 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası, Spor Salonu, Konser Gecesi) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Normal oyun yaklaşık 40–60 dakika sürer.
+4. Klasik modda her tur bir **tema** (12 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası, Spor Salonu, Konser Gecesi) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Mini oyunların sırası her oyunda karışır ve aynı odada sorulan sorular tekrar gelmez. Normal oyun yaklaşık 40–60 dakika sürer.
 
 | Mini oyun | Nasıl oynanır | Puan |
 |---|---|---|
@@ -15,9 +15,10 @@
 | **Onu Ne Kadar Tanıyorsun?** | Yıldız kendi cevabını verir, diğerleri tahmin eder | Doğru tahmin +200, yıldıza +50 |
 | **Doğru mu, Yalan mı?** | "Yıldız hiç … yaptı mı?" Evet/Hayır | Doğru tahmin +150, yıldıza +50 |
 | **Kaç Puan?** | Yıldız kendine 1–10 puan verir, diğerleri tahmin eder | Tam isabet +300, ±1 +150, ±2 +50 |
-| **İkilem** | İki seçenekten hangisini tercih edersin? | Aynı seçeneği seçen her oyuncu için +50 |
+| **İkilem** | "Yıldız hangisini seçerdi?" Yıldız kendi tercihini verir, diğerleri tahmin eder | Doğru tahmin +150, yıldıza +50 |
 | **Resim Seç** | Yıldızı en iyi anlatan resmi seç | Aynı resmi seçen her oyuncu için +100 |
 | **Çizim Zamanı** | Yıldızın fotoğrafının üzerine çiz, sonra oylama | Aldığın oy başına +100 |
+| **Boş Tuval** | Yıldızla ilgili bir şeyi boş tuvale sıfırdan çiz, sonra oylama | Aldığın oy başına +100 |
 | **Kelime Oyunu** | Yıldız hakkında bir şey yaz, sonra oylama | Aldığın oy başına +100 |
 | **Altyazı Yarışması** | Yıldızın fotoğrafına altyazı yaz, sonra oylama | Aldığın oy başına +100 |
 | **Selfie Yarışı** | Konuya uygun selfie çek, sonra oylama | Aldığın oy başına +100 |
@@ -32,7 +33,9 @@ Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca
 
 **Fotoğraflar ve gizlilik:** Fotoğraflar yalnızca oyun sürerken odanın içinde tutulur; hiçbir yere kaydedilmez, tarayıcıda saklanmaz. TV'de ve kaptanın telefonunda üst çubuktaki **🗑️** düğmesi (iki dokunuşla) ya da oyun sonundaki **"Oyunu bitir ve fotoğrafları sil"** düğmesi odayı her an anında siler; kapatılmayan odalar son hareketten 3 saat sonra kendiliğinden silinir. Yerel sunucu silinen veriyi diskte sıfırlarla ezer. Cloudflare D1 kendi iç yedeklerini (Time Travel) en fazla 30 gün tutar; bunlar herkese açık değildir.
 
-**Süreler:** Sorular 30–35 sn, yazma 75 sn, çizim 100 sn, oylama 40 sn; sonuç ekranı 16 sn kalır. Herkes cevap verince beklemeden geçilir, kaptan "Devam" ile hızlandırabilir. Sonuç ekranında her seçeneğin altında onu seçenlerin fotoğrafı ve adı görünür.
+**Süreler:** Sorular 30–35 sn, yazma 75 sn, çizim 120 sn, final portresi 75 sn, oylama 40 sn; süre bitmeden 2 sn önce yarım kalan çizim, yazı ve fotoğraf kendiliğinden gönderilir; sonuç ekranı 16 sn kalır. Herkes cevap verince beklemeden geçilir, kaptan "Devam" ile hızlandırabilir. Sonuç ekranında her seçeneğin altında onu seçenlerin fotoğrafı ve adı görünür.
+
+**Çizim aracı:** Kalem, silgi (fotoğrafa dokunmadan yalnızca çizimi siler), boya kovası, geri al / ileri al, temizle; 4 fırça boyutu, 20 renk ve özel renk seçici.
 
 **Ses:** TV'de arka plan müziği (lobi, oyun ve kutlama için ayrı), ses efektleri, son 5 saniye geri sayımı ve soruları okuyan sesli anlatım vardır. Müzik ve efektler dosya kullanmadan tarayıcıda üretilir (telif sorunu yok). Üst çubuktaki 🎵 / 🔊 / 🗣️ ile açılıp kapanır; tarayıcılar sesi ekrana ilk tıklamadan sonra başlatır. Süre dolunca oyun kendiliğinden ilerler.
 

@@ -22,7 +22,7 @@ globalThis.MasaText = {
     phase: {
       who: 'Bu Sensin!', guess: 'Onu Ne Kadar Tanıyorsun?', rather: 'İkilem', picture: 'Resim Seç', truth: 'Doğru mu, Yalan mı?', scale: 'Kaç Puan?',
       word: 'Kelime Oyunu', caption: 'Altyazı Yarışması', write: 'Kim Yazdı?', author: 'Kim Yazdı?', draw: 'Çizim Zamanı', selfie: 'Selfie Yarışı',
-      mimic: 'Taklitçi', vote: 'Oylama', final: 'Büyük Final: Sırayla Portre', standings: 'Puan Durumu'
+      mimic: 'Taklitçi', sketch: 'Boş Tuval', vote: 'Oylama', final: 'Büyük Final: Sırayla Portre', standings: 'Puan Durumu'
     },
     roundOf: (a, b) => `Tur ${a}/${b}`, finalHead: '🏁 Büyük Final', relayHead: (a, b) => `🖌️ Sırayla Çiz ${a}/${b}`,
     star: 'Bu turun yıldızı', begin: 'Başla ▶', youStar: '! Sorular senin hakkında 😏', starIs: n => `Bu turun yıldızı: <b>${n}</b>`,
@@ -31,7 +31,10 @@ globalThis.MasaText = {
     wroteBy: n => `Yazan: ${n}`, customBy: n => `${n} sordu`,
     roundEnd: n => `${n}. tur bitti!`, standingsSub: 'Puan durumu', yourRank: (r, n) => `${n} oyuncu arasında ${r}. sıradasın`,
     gameOver: 'Oyun bitti', won: n => `🏆 ${n} kazandı!`, again: 'Tekrar Oyna ↻', rank: n => `${n}. oldun`, youWon: 'Kazandın!',
-    captainCan: 'Kaptan yeni oyunu başlatabilir.', and: ' & ', yourPick: x => `Senin seçimin: <b>${x}</b>`,
+    captainCan: 'Kaptan yeni oyunu başlatabilir.', and: ' & ',
+    aboutYou: 'Bu soru SENİN hakkında. Kendi cevabını ver!', aboutYouTask: 'Bu görev SENİN hakkında 😏', about: n => `Bu soru <b>${n}</b> hakkında`,
+    ratherOther: n => `Sence ${n} hangisini seçer? Doğru tahmin = 150 puan.`, tvSketch: 'Boş tuvale sıfırdan çizin! Sonra en iyisini oylayacağız.',
+    autoSend: 'Süre bitince çizimin kendiliğinden gönderilir.', pen: 'Kalem', eraser: 'Silgi', fill: 'Boya kovası', redo: '↷ İleri', canvas: 'Çizim alanı', customColor: 'Başka renk seç', yourPick: x => `Senin seçimin: <b>${x}</b>`,
     close: '🗑️ Oyunu bitir ve fotoğrafları sil', closeRoom: 'Odayı kapat ve fotoğrafları sil', closeSure: 'Emin misin? Tekrar dokun', wiped: 'Oda ve tüm fotoğraflar silindi.',
     privacy: 'Fotoğraflar sadece bu oyun için tutulur ve hiçbir yere kaydedilmez. Odayı kapatınca hemen, kapatmazsan 3 saat sonra kendiliğinden silinir.',
     joker: n => `🃏 Joker: puanı ikiye katla <small>(${n} hakkın var)</small>`, sent: 'Cevabın gönderildi!', waitOthers: 'Diğerleri bekleniyor. Gözler TV\'de!',
@@ -80,7 +83,7 @@ globalThis.MasaText = {
     phase: {
       who: 'Who Is It?', guess: 'Read Their Mind', rather: 'Dilemma', picture: 'Picture This', truth: 'True or False?', scale: 'Rate It',
       word: 'Wordplay', caption: 'Caption Contest', write: 'Who Wrote It?', author: 'Who Wrote It?', draw: 'Doodle Time', selfie: 'Selfie Showdown',
-      mimic: 'Copycat', vote: 'Vote', final: 'Grand Finale: Pass the Portrait', standings: 'Scoreboard'
+      mimic: 'Copycat', sketch: 'Blank Canvas', vote: 'Vote', final: 'Grand Finale: Pass the Portrait', standings: 'Scoreboard'
     },
     roundOf: (a, b) => `Round ${a}/${b}`, finalHead: '🏁 Grand Finale', relayHead: (a, b) => `🖌️ Pass the Pen ${a}/${b}`,
     star: 'Star of the round', begin: 'Start ▶', youStar: '! The questions are about you 😏', starIs: n => `Star of the round: <b>${n}</b>`,
@@ -89,7 +92,10 @@ globalThis.MasaText = {
     wroteBy: n => `Written by ${n}`, customBy: n => `Asked by ${n}`,
     roundEnd: n => `Round ${n} is over!`, standingsSub: 'Scoreboard', yourRank: (r, n) => `You're number ${r} of ${n}`,
     gameOver: 'Game over', won: n => `🏆 ${n} wins!`, again: 'Play again ↻', rank: n => `You came ${n}${['th', 'st', 'nd', 'rd'][n % 10 < 4 && (n % 100 < 11 || n % 100 > 13) ? n % 10 : 0]}`, youWon: 'You won!',
-    captainCan: 'The captain can start a new game.', and: ' & ', yourPick: x => `You picked: <b>${x}</b>`,
+    captainCan: 'The captain can start a new game.', and: ' & ',
+    aboutYou: 'This one is about YOU. Give your own answer!', aboutYouTask: 'This one is about YOU 😏', about: n => `This one is about <b>${n}</b>`,
+    ratherOther: n => `Which do you think ${n} picks? Right guess = 150 points.`, tvSketch: 'Draw from scratch on a blank canvas! Then we vote for the best.',
+    autoSend: 'Your drawing is sent automatically when time runs out.', pen: 'Pen', eraser: 'Eraser', fill: 'Paint bucket', redo: '↷ Redo', canvas: 'Drawing area', customColor: 'Pick another colour', yourPick: x => `You picked: <b>${x}</b>`,
     close: '🗑️ End the game and delete photos', closeRoom: 'Close the room and delete photos', closeSure: 'Sure? Tap again', wiped: 'The room and all photos were deleted.',
     privacy: 'Photos are only kept for this game and are not saved anywhere. They are deleted as soon as you close the room, or automatically after 3 hours.',
     joker: n => `🃏 Joker: double your points <small>(${n} left)</small>`, sent: 'Answer sent!', waitOthers: 'Waiting for the others. Eyes on the TV!',
