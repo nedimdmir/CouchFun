@@ -1,4 +1,4 @@
-import { bank, zones as ZONES, cards as CARDS } from './content.mjs';
+import { bank, ZONE_LIST, CARD_LIST } from './content.mjs';
 import { prepareMedia, MediaError } from './media.mjs';
 
 // Room state machine. Pure functions over a JSON-serialisable room object, so the
@@ -71,7 +71,7 @@ const POOLS = { rather: 'rather', truth: 'truth', scale: 'scale', caption: 'capt
 const ZONES_BY_PLAYERS = { 2: 3, 3: 3, 4: 4, 5: 5, 6: 6, 7: 6, 8: 6 };
 export function zoneCount(players, length = 'normal') {
   const base = ZONES_BY_PLAYERS[Math.max(2, Math.min(8, players))];
-  return Math.max(2, Math.min(ZONES.length, base + (length === 'long' ? 1 : length === 'short' ? -1 : 0)));
+  return Math.max(2, Math.min(ZONE_LIST.length, base + (length === 'long' ? 1 : length === 'short' ? -1 : 0)));
 }
 // Cards per zone: fewer when more people make each round longer.
 export const slotsPerZone = players => (players <= 4 ? 6 : players <= 6 ? 5 : 4);
@@ -206,14 +206,14 @@ function begin(r, now) {
   }
   const n = r.players.length;
   // Zones this room has seen least recently come first; ties are shuffled.
-  const order = shuffle(ZONES.map(z => z.id)).sort((a, b) => (r.zoneHistory[a] || 0) - (r.zoneHistory[b] || 0));
+  const order = shuffle(ZONE_LIST.map(z => z.id)).sort((a, b) => (r.zoneHistory[a] || 0) - (r.zoneHistory[b] || 0));
   const zones = order.slice(0, zoneCount(n, r.length));
   for (const z of zones) r.zoneHistory[z] = r.matchNo;
   r.match = { zones, zi: -1, slot: 0, slots: slotsPerZone(n), stage: 'start', used: [], types: {}, prev: null, focus: shuffle(r.players.map(p => p.id)), uploaders: [] };
   next(r, now);
 }
 
-const zoneCard = (r, id) => { const z = ZONES.find(x => x.id === id); return z && { id: z.id, emoji: z.emoji, color: z.color, ...text(r, z) }; };
+const zoneCard = (r, id) => { const z = ZONE_LIST.find(x => x.id === id); return z && { id: z.id, emoji: z.emoji, color: z.color, ...text(r, z) }; };
 
 function next(r, now) {
   // "Who wrote it?" plays one answer per phase until its queue is empty.
@@ -278,7 +278,7 @@ function eligibleTypes(r) {
 
 // Prepared cards, contributions and shared pools for one type, as { id, zone, card }.
 function pool(r, type) {
-  const list = CARDS.filter(c => c.type === type).map(c => ({ id: c.id, zone: c.zone, card: c }));
+  const list = CARD_LIST.filter(c => c.type === type).map(c => ({ id: c.id, zone: c.zone, card: c }));
   for (const c of r.custom) if (c.type === type) list.push({ id: c.id, zone: c.zone, card: c, custom: true });
   if (POOLS[type]) lang(r)[POOLS[type]].forEach((c, i) => list.push({ id: POOLS[type] + ':' + i, zone: null, card: c, shared: true }));
   return list.filter(x => !r.match.used.includes(x.id));
@@ -706,7 +706,7 @@ function removePlayer(r, id, now) {
   if (r.leader === id) r.leader = active(r)[0]?.id || null;
 }
 
-const ZONE_IDS = ZONES.map(z => z.id);
+const ZONE_IDS = ZONE_LIST.map(z => z.id);
 
 // Players' own questions: a "who" question, a question with options, or a drawing with a question.
 function contribute(r, who, a) {
@@ -882,7 +882,7 @@ export function view(r, token) {
     length: r.length, mode: r.mode, lang: r.lang, langs: LANGS, leader: r.leader, me: who,
     role: who === 'host' ? 'tv' : 'player', canControl: who === 'host' || who === r.leader,
     customCount: r.custom.length, myCustom: r.custom.filter(c => c.by === who).map(c => c.text),
-    zones: ZONES.map(z => ({ id: z.id, emoji: z.emoji, name: text(r, z).name })),
+    zones: ZONE_LIST.map(z => ({ id: z.id, emoji: z.emoji, name: text(r, z).name })),
     match: r.match ? { zones: r.match.zones.length, zone: r.match.zi + 1 } : null,
     players: r.players.map(({ token: _t, stats: _s, ...rest }) => rest),
     answered,
