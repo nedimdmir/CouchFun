@@ -5,19 +5,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { api, BODY_LIMIT } from './api.mjs';
+import { sqliteStore } from './store.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 await mkdir(path.join(root, '.data'), { recursive: true });
 const db = new DatabaseSync(path.join(root, '.data', 'rooms.sqlite'));
-// secure_delete zero-fills deleted rows so closed rooms leave no photo bytes on disk.
-db.exec('PRAGMA secure_delete=ON; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,rev INTEGER,expires INTEGER,data TEXT);');
-
-const store = {
-  prune: now => db.prepare('DELETE FROM rooms WHERE expires<?').run(now),
-  insert: (code, r, e) => db.prepare('INSERT OR IGNORE INTO rooms VALUES (?,1,?,?)').run(code, e, JSON.stringify(r)).changes > 0,
-  get: code => db.prepare('SELECT * FROM rooms WHERE code=?').get(code),
-  update: (code, rev, r, e) => db.prepare('UPDATE rooms SET data=?,expires=?,rev=rev+1 WHERE code=? AND rev=?').run(JSON.stringify(r), e, code, rev).changes > 0
-};
+// secure_delete zero-fills deleted rows so closed rooms leave no photo or audio bytes on disk.
+const store = sqliteStore(db);
+// Expired rooms, their files and half-finished uploads are swept every few minutes, not only on new rooms.
+setInterval(() => store.prune(Date.now()), 5 * 60 * 1000).unref();
 
 const mime = {
   '.html': 'text/html; charset=utf-8',
