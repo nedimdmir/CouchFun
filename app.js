@@ -12,7 +12,8 @@
 
   const AV = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐵', '🐧', '🐯', '🐨', '🦉', '🐝'];
   const COL = ['#ff7a59', '#7bd389', '#4cc9f0', '#ffbe0b', '#f15bb5', '#9b5de5', '#00bbf9', '#fb5607', '#06d6a0', '#ef476f', '#8ac926', '#ffca3a'];
-  const FOCUS = ['guess', 'truth', 'scale'];
+  const FOCUS = ['guess', 'rather', 'truth', 'scale'];
+  const ABOUT = [...FOCUS, 'picture', 'draw', 'word', 'caption', 'sketch'];
   const GALLERY = ['word', 'caption', 'write', 'draw', 'selfie', 'mimic', 'final'];
 
   // ---------- storage, language ----------
@@ -159,11 +160,25 @@
       el.querySelector('i').style.width = Math.min(100, (ms / (R.timer * 1000)) * 100) + '%';
       el.classList.toggle('low', ms < 5500);
     }
+    autoSend(ms);
     const sec = Math.ceil(ms / 1000);
     if (S.tv && sec !== lastSec && sec > 0 && sec <= 5 && R.needed.length) sfx('tick');
     lastSec = sec;
   }
   setInterval(updateTimers, 250);
+
+  // When time is nearly up, hand in whatever the player has made instead of losing it.
+  let autoSentTurn = -1;
+  function autoSend(ms) {
+    if (S.tv || !R || R.mine || ms > 2500 || autoSentTurn === R.turn || !R.needed.includes(R.me)) return;
+    let value = null;
+    if (canvasApi?.dirty()) value = canvasApi.export();
+    else if (['word', 'caption', 'write'].includes(R.phase)) value = $('#text')?.value.trim() || null;
+    else if (['selfie', 'mimic'].includes(R.phase)) value = photo || null;
+    if (value == null) return;
+    autoSentTurn = R.turn;
+    submit(value);
+  }
 
   // Avatar as a picture, so people without a selfie still get drawn on.
   function avatarImage(p) {
@@ -317,9 +332,11 @@
     const focus = pl(d.focus);
     let body = '';
     if (k === 'who' || k === 'author') body = `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
-    if (k === 'guess' || k === 'picture' || k === 'truth') body = `<div class="focus-row">${face(focus, 'lg')}${optionGrid(d.options)}</div>`;
-    if (k === 'rather') body = optionGrid(d.options, () => '', 'two');
-    if (k === 'scale') body = `<div class="focus-row">${face(focus, 'lg')}<div class="scale">${Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div></div>`;
+    const card = `<div class="focus-card">${face(focus, 'lg')}<b>${nm(d.focus)}</b></div>`;
+    if (k === 'guess' || k === 'picture' || k === 'truth') body = `<div class="focus-row">${card}${optionGrid(d.options)}</div>`;
+    if (k === 'rather') body = `<div class="focus-row">${card}${optionGrid(d.options, () => '', 'two')}</div>`;
+    if (k === 'sketch') body = `<div class="focus-row">${card}<p class="hint">${T.tvSketch}</p></div>`;
+    if (k === 'scale') body = `<div class="focus-row">${card}<div class="scale">${Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div></div>`;
     if (k === 'draw') body = `<div class="center">${face(focus, 'xl')}<p class="hint">${T.tvDraw(nm(d.focus))}</p></div>`;
     if (k === 'caption') body = `<div class="center"><img class="photo-big" src="${picture(focus)}" alt=""><p class="hint">${T.tvCaption}</p></div>`;
     if (k === 'word') body = `<p class="hint">${T.tvWord}</p>`;
@@ -487,8 +504,11 @@
     if (!R.needed.includes(R.me)) return `${top}<section class="phone">${header()}${done(T.noneToVote)}</section>`;
     if (R.mine) return `${top}<section class="phone">${header()}${done()}</section>`;
 
-    const head = `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p><h2 class="prompt">${esc(d.prompt)}</h2>`;
     const selfFocus = isMe(d.focus);
+    // Questions about one player say clearly who they are about; the star gets told it's about them.
+    const about = d.focus && ABOUT.includes(k)
+      ? `<div class="about ${selfFocus ? 'me' : ''}">${face(pl(d.focus), 'sm')}<span>${selfFocus ? (FOCUS.includes(k) ? T.aboutYou : T.aboutYouTask) : T.about(nm(d.focus))}</span></div>` : '';
+    const head = `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p>${about}<h2 class="prompt">${esc(d.prompt)}</h2>`;
     const options = (cls = 'list') => `<div class="grid ${cls}">${d.options.map((o, i) => `<button class="pick opt c${i % 6} ${isEmoji(o) ? 'emoji' : ''}" data-act="ans" data-v="${i}" data-int>${esc(o)}</button>`).join('')}</div>`;
     const focusHint = other => `<p class="hint">${selfFocus ? T.guessSelf : other}</p>`;
     const textForm = (extra = '') => `${extra}<form class="stack" data-form="text"><input id="text" maxlength="80" autocomplete="off" placeholder="${T.wordPh}" required>
@@ -507,18 +527,14 @@
     if (k === 'scale') {
       return head + focusHint(T.scaleOther(focusName())) + `<div class="grid nums">${Array.from({ length: 10 }, (_, i) => `<button class="pick" data-act="ans" data-v="${i + 1}" data-int>${i + 1}</button>`).join('')}</div>` + (selfFocus ? '' : jokerButton()) + '</section>';
     }
-    if (k === 'rather') return head + `<p class="hint">${T.consensus}</p>` + options() + jokerButton() + '</section>';
+    if (k === 'rather') return head + focusHint(T.ratherOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
     if (k === 'picture') return head + `<p class="hint">${T.consensus}</p>` + options('emojis') + jokerButton() + '</section>';
     if (k === 'word') return head + textForm();
     if (k === 'write') return head + textForm(`<p class="hint">${T.writeHint}</p>`);
     if (k === 'caption') return head + textForm(`<img class="photo-big" src="${picture(pl(d.focus))}" alt="">`);
-    if (k === 'draw' || k === 'final') {
-      return head + `${k === 'final' ? `<p class="hint">${T.portrait(nm(d.subject), d.leg, d.legs)}</p>` : ''}
-        <canvas id="cv" width="360" height="360"></canvas>
-        <div class="tools">${['#111111', '#ffffff', '#ef476f', '#ffbe0b', '#06d6a0', '#118ab2', '#9b5de5', '#8d5524'].map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
-        <div class="tools"><button class="btn sm" data-act="size" data-v="4">${T.thin}</button><button class="btn sm on" data-act="size" data-v="9">${T.medium}</button><button class="btn sm" data-act="size" data-v="20">${T.thick}</button>
-        <button class="btn sm" data-act="undo">${T.undo}</button><button class="btn sm" data-act="clear">${T.clear}</button></div>
-        <button class="btn primary" data-act="send-canvas">${T.send}</button></section>`;
+    if (k === 'draw' || k === 'final' || k === 'sketch') {
+      return head + `${k === 'final' ? `<p class="hint">${T.portrait(nm(d.subject), d.leg, d.legs)}</p>` : ''}${painterHtml()}
+        <button class="btn primary" data-act="send-canvas">${T.send}</button><p class="tiny center-t">${T.autoSend}</p></section>`;
     }
     if (k === 'selfie') return head + camera('');
     if (k === 'mimic') return head + camera(`<p class="giant center-t">${esc(d.target)}</p><p class="hint">${T.mimicHint}</p>`);
@@ -531,8 +547,11 @@
 
   function setupPhone() {
     canvasApi = null;
-    if ((R.phase === 'draw' || R.phase === 'final') && !R.mine && R.needed.includes(R.me)) {
-      canvasApi = paint($('#cv'), R.phase === 'final' ? R.data.base || picture(pl(R.data.subject)) : picture(pl(R.data.focus)));
+    if (['draw', 'final', 'sketch'].includes(R.phase) && !R.mine && R.needed.includes(R.me)) {
+      const base = R.phase === 'final' ? R.data.base || picture(pl(R.data.subject)) : R.phase === 'draw' ? picture(pl(R.data.focus)) : '';
+      canvasApi = paint($('.painter'), base);
+      const custom = $('#custom-color');
+      if (custom) custom.oninput = () => { canvasApi.color(custom.value); markOn('.palette .sw', custom.parentNode); };
     }
     const cam = $('#cam');
     if (cam) cam.onchange = async () => {
@@ -541,33 +560,102 @@
     };
   }
 
-  function paint(cv, baseSrc) {
-    const ctx = cv.getContext('2d');
-    let color = '#111111';
-    let size = 9;
-    let last = null;
-    const stack = [];
-    const save = () => { stack.push(ctx.getImageData(0, 0, 360, 360)); if (stack.length > 25) stack.splice(1, 1); };
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 360, 360);
-    const img = new Image();
-    img.onload = () => { ctx.drawImage(img, 0, 0, 360, 360); stack.length = 0; save(); };
-    if (baseSrc) img.src = baseSrc;
-    save();
-    const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * 360 / b.width, (e.clientY - b.top) * 360 / b.height]; };
-    const line = (a, b) => {
-      ctx.strokeStyle = color; ctx.lineWidth = size; ctx.lineCap = ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+  const PALETTE = ['#000000', '#ffffff', '#7f7f7f', '#c3c3c3', '#8d5524', '#f1c27d', '#880015', '#ed1c24', '#ff7f27', '#ffc90e',
+    '#fff200', '#b5e61d', '#22b14c', '#99d9ea', '#00a2e8', '#3f48cc', '#7092be', '#a349a4', '#c8bfe7', '#ffaec9'];
+  const SIZES = [4, 9, 18, 32];
+
+  function painterHtml() {
+    const T = t();
+    const tool = (v, icon, label, on) => `<button class="tl ${on ? 'on' : ''}" data-act="tool" data-v="${v}" title="${label}" aria-label="${label}">${icon}</button>`;
+    return `<div class="painter">
+      <div class="toolbar">
+        ${tool('pen', '✏️', T.pen, true)}${tool('eraser', '🧽', T.eraser)}${tool('fill', '🪣', T.fill)}
+        <button class="tl" data-act="undo" title="${T.undo}" aria-label="${T.undo}">↶</button>
+        <button class="tl" data-act="redo" title="${T.redo}" aria-label="${T.redo}">↷</button>
+        <button class="tl" data-act="clear" title="${T.clear}" aria-label="${T.clear}">🗑️</button>
+      </div>
+      <div class="canvas-box"><canvas class="bg" width="360" height="360"></canvas><canvas class="ink" width="360" height="360" aria-label="${T.canvas}"></canvas></div>
+    </div>
+    <div class="sizes">${SIZES.map((s, i) => `<button class="size-dot ${i === 1 ? 'on' : ''}" data-act="size" data-v="${s}" aria-label="${s}px"><i style="width:${Math.max(6, s * 0.7)}px;height:${Math.max(6, s * 0.7)}px"></i></button>`).join('')}</div>
+    <div class="palette">${PALETTE.map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}
+      <label class="sw custom" title="${T.customColor}">🎨<input id="custom-color" type="color" value="#ff5d8f"></label></div>`;
+  }
+
+  const markOn = (sel, el) => document.querySelectorAll(sel).forEach(x => x.classList.toggle('on', x === el));
+
+  // Two stacked canvases: the photo (or blank paper) below, the player's ink above.
+  // The eraser only removes ink, and the bucket fills the area the player sees.
+  function paint(box, baseSrc) {
+    const N = 360;
+    const bg = box.querySelector('.bg'), cv = box.querySelector('.ink');
+    const b = bg.getContext('2d'), x = cv.getContext('2d', { willReadFrequently: true });
+    b.fillStyle = '#fff';
+    b.fillRect(0, 0, N, N);
+    if (baseSrc) { const img = new Image(); img.onload = () => b.drawImage(img, 0, 0, N, N); img.src = baseSrc; }
+    let tool = 'pen', color = '#000000', size = 9, last = null, dirty = false;
+    const undos = [], redos = [];
+    const snap = () => { undos.push(x.getImageData(0, 0, N, N)); if (undos.length > 30) undos.shift(); redos.length = 0; };
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * N / r.width, (e.clientY - r.top) * N / r.height]; };
+    const line = (a, c) => {
+      x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+      x.strokeStyle = color;
+      x.lineWidth = tool === 'eraser' ? size * 2 : size;
+      x.lineCap = x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(...a); x.lineTo(...c); x.stroke();
+      dirty = true;
     };
-    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = pos(e); line(last, last); };
+    function fill([px, py]) {
+      const seen = document.createElement('canvas');
+      seen.width = seen.height = N;
+      const s = seen.getContext('2d');
+      s.drawImage(bg, 0, 0); s.drawImage(cv, 0, 0);
+      const src = s.getImageData(0, 0, N, N).data;
+      const ink = x.getImageData(0, 0, N, N), d = ink.data;
+      const start = (py | 0) * N + (px | 0), i0 = start * 4;
+      const [r0, g0, b0] = [src[i0], src[i0 + 1], src[i0 + 2]];
+      const [fr, fg, fb] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+      const done = new Uint8Array(N * N), stack = [start];
+      while (stack.length) {
+        const p = stack.pop();
+        if (done[p]) continue;
+        done[p] = 1;
+        const i = p * 4;
+        if (Math.abs(src[i] - r0) + Math.abs(src[i + 1] - g0) + Math.abs(src[i + 2] - b0) > 60) continue;
+        d[i] = fr; d[i + 1] = fg; d[i + 2] = fb; d[i + 3] = 255;
+        const px2 = p % N;
+        if (px2 > 0) stack.push(p - 1);
+        if (px2 < N - 1) stack.push(p + 1);
+        if (p >= N) stack.push(p - N);
+        if (p < N * N - N) stack.push(p + N);
+      }
+      x.putImageData(ink, 0, 0);
+      dirty = true;
+    }
+    cv.onpointerdown = e => {
+      cv.setPointerCapture(e.pointerId);
+      snap();
+      const p = pos(e);
+      if (tool === 'fill') return fill(p);
+      last = p;
+      line(p, p);
+    };
     cv.onpointermove = e => { if (!last) return; const p = pos(e); line(last, p); last = p; };
-    cv.onpointerup = cv.onpointercancel = () => { if (last) save(); last = null; };
+    cv.onpointerup = cv.onpointercancel = () => { last = null; };
     return {
-      color: c => { color = c; },
+      tool: v => { tool = v; },
+      color: c => { color = c; if (tool === 'eraser') { tool = 'pen'; markOn('.toolbar [data-act=tool]', $('.toolbar [data-v=pen]')); } },
       size: s => { size = s; },
-      undo: () => { if (stack.length > 1) stack.pop(); ctx.putImageData(stack[stack.length - 1], 0, 0); },
-      clear: () => { stack.length = 1; ctx.putImageData(stack[0], 0, 0); },
-      export: () => exportCanvas(cv)
+      undo: () => { if (!undos.length) return; redos.push(x.getImageData(0, 0, N, N)); x.putImageData(undos.pop(), 0, 0); },
+      redo: () => { if (!redos.length) return; undos.push(x.getImageData(0, 0, N, N)); x.putImageData(redos.pop(), 0, 0); },
+      clear: () => { snap(); x.clearRect(0, 0, N, N); },
+      dirty: () => dirty,
+      export: () => {
+        const out = document.createElement('canvas');
+        out.width = out.height = N;
+        const o = out.getContext('2d');
+        o.drawImage(bg, 0, 0); o.drawImage(cv, 0, 0);
+        return exportCanvas(out);
+      }
     };
   }
 
@@ -707,9 +795,11 @@
     leave: () => leave(),
     joker: b => { jokerOn = !jokerOn; b.classList.toggle('on', jokerOn); b.setAttribute('aria-pressed', jokerOn); },
     ans: b => submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v),
-    color: b => { canvasApi?.color(b.dataset.v); b.parentNode.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); },
-    size: b => { canvasApi?.size(Number(b.dataset.v)); b.parentNode.querySelectorAll('[data-act=size]').forEach(x => x.classList.toggle('on', x === b)); },
+    color: b => { canvasApi?.color(b.dataset.v); markOn('.palette .sw', b); },
+    size: b => { canvasApi?.size(Number(b.dataset.v)); markOn('.sizes .size-dot', b); },
+    tool: b => { canvasApi?.tool(b.dataset.v); markOn('.toolbar [data-act=tool]', b); },
     undo: () => canvasApi?.undo(),
+    redo: () => canvasApi?.redo(),
     clear: () => canvasApi?.clear(),
     'send-canvas': () => canvasApi && submit(canvasApi.export()),
     'send-photo': () => photo && submit(photo)
