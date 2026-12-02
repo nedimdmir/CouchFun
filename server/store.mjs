@@ -20,6 +20,7 @@ export function sqliteStore(db) {
     syncMedia: code => { q(MEDIA_SQL.commit).run(code); return q(MEDIA_SQL.sweep).run(code).changes; },
     getMedia: (code, id) => q(MEDIA_SQL.get).get(id, code),
     dropMedia: code => q(MEDIA_SQL.drop).run(code).changes,
+    unputMedia: (code, ids) => q(MEDIA_SQL.unput).run(code, JSON.stringify(ids)).changes,
     countMedia: code => q('SELECT COUNT(*) AS n FROM media WHERE room=?').get(code).n
   };
 }

@@ -30,6 +30,8 @@ export const MEDIA_SQL = {
   sweep: `DELETE FROM media WHERE room = ?1 AND expires = 0 AND id NOT IN ${ROOM_MEDIA}`,
   get: 'SELECT mime, data FROM media WHERE id = ?1 AND room = ?2 AND expires = 0',
   drop: 'DELETE FROM media WHERE room = ?1',
+  // A request that lost the race to save its room removes the uploads it stored before retrying.
+  unput: 'DELETE FROM media WHERE room = ?1 AND expires > 0 AND id IN (SELECT value FROM json_each(?2))',
   prune: 'DELETE FROM media WHERE (expires > 0 AND expires < ?1) OR room NOT IN (SELECT code FROM rooms)'
 };
 
@@ -133,7 +135,11 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
         const fresh = room._new || [];
         delete room._new;
         if (fresh.length) await store.putMedia(room.code, fresh, Date.now() + PENDING_LIFETIME);
-        if (!(await store.update(room.code, row.rev, room, Date.now() + ROOM_LIFETIME))) continue;
+        if (!(await store.update(room.code, row.rev, room, Date.now() + ROOM_LIFETIME))) {
+          // Someone else saved first: drop this attempt's copies now; the retry stores its own.
+          if (fresh.length) await store.unputMedia(room.code, fresh.map(m => m.id));
+          continue;
+        }
         // Attach new files and delete the ones the room no longer references (safe to repeat).
         await store.syncMedia(room.code);
       }

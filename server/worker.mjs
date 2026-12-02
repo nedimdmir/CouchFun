@@ -14,7 +14,8 @@ function d1Store(db) {
     putMedia: (c, rows, e) => db.batch(rows.map(m => db.prepare(MEDIA_SQL.put).bind(m.id, c, m.mime, m.data, e))),
     syncMedia: c => db.batch([db.prepare(MEDIA_SQL.commit).bind(c), db.prepare(MEDIA_SQL.sweep).bind(c)]),
     getMedia: (c, id) => db.prepare(MEDIA_SQL.get).bind(id, c).first(),
-    dropMedia: c => db.prepare(MEDIA_SQL.drop).bind(c).run()
+    dropMedia: c => db.prepare(MEDIA_SQL.drop).bind(c).run(),
+    unputMedia: (c, ids) => db.prepare(MEDIA_SQL.unput).bind(c, JSON.stringify(ids)).run()
   };
 }
 
