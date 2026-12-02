@@ -240,6 +240,7 @@ function next(r, now) {
         return finish(r, now);
       }
       m.slot = 0;
+      m.ownPlayed = false;
       m.stage = 'intro';
       m.focusId = m.focus.filter(id => !member(r, id)?.left)[m.zi % Math.max(1, active(r).length)] || active(r)[0]?.id;
       return phase(r, 'intro', base(r), now);
@@ -313,6 +314,11 @@ export function chooseRound(r) {
   };
   // Zone cards; for shared-pool types their general cards; players' "any zone" questions fit everywhere.
   const inZone = (k, list) => list.filter(x => TYPES[k].general ? x.zone === null : x.zone === zone || (x.custom && x.zone === null));
+  // A player's question waiting for this zone is guaranteed a slot before the zone ends.
+  if (!m.ownPlayed && m.slot >= m.slots - 1) {
+    const waiting = types.flatMap(k => pool(r, k).filter(x => x.custom && (x.zone === zone || x.zone === null)).map(x => ({ type: k, ...x })));
+    if (waiting.length) return pick(waiting);
+  }
   // Must-have rounds (drawing, guided selfie) are forced once the match is running out of room.
   if (missing.length && slotsLeft <= missing.length + 1) {
     for (const k of weighted(missing)) {
@@ -336,6 +342,7 @@ function startRound(r, now) {
   m.used.push(choice.id);
   m.types[choice.type] = (m.types[choice.type] || 0) + 1;
   m.prev = choice.type;
+  if (choice.custom) m.ownPlayed = true;
   r.history[choice.id] = r.matchNo;
   r.cardId = choice.id;
   return open(r, choice, now) !== false;
