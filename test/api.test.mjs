@@ -128,6 +128,23 @@ test('leaving deletes the player\'s photo; interrupted cleanups and abandoned up
   assert.equal(store.countMedia(code), 0);
 });
 
+test('a request that loses the save race leaves no copy of its upload behind', async () => {
+  const store = memoryStore();
+  const { code, host, players } = await makeRoom(store);
+  const s = await state(store, code, host);
+  await action(store, code, host, s.turn, { type: 'start' });
+  await patchRoom(store, code, r => { while (r.phase === 'intro') tick(r, r.deadline); playCard(r, 'selfie-gen-2'); });
+  const before = store.countMedia(code);
+  // Two phones answer at once: the first save attempt loses to the other phone, then retries.
+  let lost = 0;
+  const racing = { ...store, update: (...a) => (lost++ === 0 ? false : store.update(...a)) };
+  const turn = (await state(store, code, host)).turn;
+  const res = await action(racing, code, players[0].token, turn, { type: 'answer', value: jpeg('race') });
+  assert.equal(res.status, 200);
+  assert.equal(lost, 2, 'one lost attempt, one successful retry');
+  assert.equal(store.countMedia(code), before + 1, 'only the retry\'s copy is stored');
+});
+
 test('bad input is refused before anything is stored', async () => {
   const store = memoryStore();
   const { code, host, players } = await makeRoom(store, ['Ada', 'Can']);
