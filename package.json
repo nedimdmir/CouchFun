@@ -10,7 +10,6 @@
     "start": "node server/local.mjs",
     "build": "node scripts/build.mjs",
     "build:tv": "node scripts/build-tv.mjs",
-    "test": "node --test test/*.test.mjs",
-    "lint": "node scripts/lint.mjs"
+    "test": "node --test test/*.test.mjs"
   }
 }
