@@ -1,6 +1,6 @@
 # MASA! — Yeniden tasarım ve geliştirme planı
 
-Durum: Faz 0–4 tamamlandı; sırada Faz 5.
+Durum: Faz 0–4 ve Faz 6 tamamlandı. Faz 5'in kod tarafı (sahne motoru, animasyonlar, bölüm seçimi ve rota, önyükleme, zayıf cihaz modu) hazır; logo, 13 sahnenin görselleri, kutu, kupa ve şövale çerçeve ile selfie bozma efektleri de eklendi. Kalan: uygulama ikonları (TV, mobil, Steam boyutları).
 
 ## Hedef
 
@@ -96,7 +96,7 @@ Görseller Gemini ile üretilir (`gemini-3-pro-image` / `gemini-3.1-flash-image`
 ### Faz 6 — Diller ve dublaj
 
 - Diller: Türkçe, İngilizce, **Almanca, İspanyolca, Fransızca, Arapça**. Arayüz, kartlar, soru havuzları ve sesler her dilde tutarlı olur. Arapça için sağdan sola (RTL) düzen ve Arapça rakam/ondalık biçimleri desteklenir.
-- **Dublaj (karar):** önce anlatıcının **sabit cümleleri** (karşılama, tur geçişleri, mini oyun tanıtımları, sonuç ve kutlama cümleleri) her dilde ElevenLabs ile seslendirilir ve uygulamaya gömülür. Kartlar şimdilik tarayıcı sesiyle okunur; kart seslendirmeleri aylık kotaya göre sonraki aylarda eklenir. Oyuncu adları önceden seslendirilemeyeceği için anlatıcı adı söylemeden konuşur ya da adlar için tarayıcının sesi kullanılır.
+- **Dublaj (karar):** önce anlatıcının **sabit cümleleri** (karşılama, tur geçişleri, mini oyun tanıtımları, sonuç ve kutlama cümleleri) her dilde ElevenLabs ile seslendirilir ve uygulamaya gömülür. En sık çıkan kartların seslendirmesi eklendi (Aralık 2026: TR 67, EN 37 kart; anlatıcı oyuncu adı yerine "yıldızımız" der). Kalanlar aylık kotaya göre sonraki aylarda eklenir; sesi olmayan kart cihazın kendi sesiyle okunur. Oyuncu adları önceden seslendirilemeyeceği için anlatıcı adı söylemeden konuşur ya da adlar için tarayıcının sesi kullanılır.
 - Ayarlarda: dil, dublaj dili ve anlatıcı aç/kapa.
 
 ### Faz 7 — Gelecek sürümlere hazırlık (şimdi yapılmayacak, sadece önü açılacak)

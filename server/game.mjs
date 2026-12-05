@@ -115,6 +115,8 @@ function configure(r, o) {
   if (ROUNDS[o.length]) r.length = o.length;
   if (MODES.includes(o.mode)) r.mode = o.mode;
   if (LANGS.includes(o.lang)) r.lang = o.lang;
+  // the captain's episode picks, in the order picked; an empty list means random
+  if (Array.isArray(o.themes)) r.themes = [...new Set(o.themes.filter(id => THEMES.some(t => t.id === id)))];
 }
 
 export function join(r, data) {
@@ -178,6 +180,7 @@ function begin(r, now) {
   // r.used is kept across "play again" so the same room doesn't get the same questions twice.
   r.queue = [];
   r.plan = [];
+  r.map = [];
   if (r.mode === 'relay') {
     for (let i = 0; i < RELAY_ROUNDS; i++) r.plan.push({ k: 'final', round: i + 1 }, { k: 'standings', round: i + 1 });
     r.plan.pop();
@@ -186,7 +189,9 @@ function begin(r, now) {
     // Mini-game order is reshuffled every game so no two games feel the same.
     const mixA = shuffle(MIX_A), others = shuffle(OTHER_CREATIVE);
     const n = ROUNDS[r.length];
-    const themes = shuffle(THEMES.map((_, i) => i));
+    const chosen = (r.themes || []).map(id => THEMES.findIndex(t => t.id === id));
+    const themes = [...chosen, ...shuffle(THEMES.map((_, i) => i).filter(i => !chosen.includes(i)))];
+    r.map = themes.slice(0, n).map(i => THEMES[i].id);
     // Drawing on a photo and guided selfies come up most: two rounds in three, alternating, so a game of
     // three or more rounds has both. Every third round takes one of the other creative games.
     const photoGames = shuffle(['draw', 'selfie']);
@@ -259,6 +264,7 @@ function next(r, now) {
     return phase(r, 'zoom', { ...base, prompt: L.ui.zoom, image: subject.image, cx: 0.25 + Math.random() * 0.5, cy: 0.2 + Math.random() * 0.45 }, now);
   }
   const c = card(r, s.k, theme);
+  base.card = c.id; // lets the TV play a recorded clip of this card when one exists
   const t = say(r, c);
   if (s.k === 'fast') {
     r.secret = { category: t };
@@ -675,6 +681,10 @@ export function view(r, token) {
     role: who === 'host' ? 'tv' : 'player',
     canControl: who === 'host' || who === r.leader,
     customCount: r.custom.length,
+    themes: r.themes || [],
+    // every episode with its look: the lobby picker lists them all, the game shows its own route
+    themeList: THEMES.map(t => ({ id: t.id, emoji: t.emoji, color: t.color, name: (t[r.lang] || t.en).name })),
+    map: r.map || [],
     myCustom: r.custom.filter(c => c.by === who).map(c => ({ text: c.text, options: c.options || null, image: c.image || '' })),
     players: r.players.map(({ token: _t, stats: _s, ...rest }) => rest),
     answered: Object.keys(r.entries),

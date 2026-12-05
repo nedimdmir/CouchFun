@@ -1,5 +1,5 @@
 const BASE = new URL('./', self.location.href);
-const CACHE = 'masa-shell-7';
+const CACHE = 'masa-shell-10';
 const shell = ['index.html', 'style.css', 'config.js', 'app.js', 'stage.js', 'i18n.js', 'sfx.js', 'qr.js', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'].map(p => new URL(p, BASE).href);
 
 self.addEventListener('install', e =>

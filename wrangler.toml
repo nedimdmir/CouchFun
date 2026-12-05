@@ -2,6 +2,10 @@ name = "couchfun-rooms"
 main = "dist/server/index.js"
 compatibility_date = "2026-12-01"
 
+# scene art and voice clips (scripts/build.mjs copies them here); every other path goes to the Worker
+[assets]
+directory = "dist/public"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "couchfun-rooms"

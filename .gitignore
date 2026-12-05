@@ -15,3 +15,6 @@ tv/android-tv/app/src/main/assets/public/
 .env
 .env.*
 .claude/settings.local.json
+
+# images dropped in by hand before they are processed into public/scenes/
+art/inbox/

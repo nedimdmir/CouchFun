@@ -430,3 +430,17 @@ test('every interface language has the same keys as Turkish', async () => {
   assert.deepEqual(Object.keys(globalThis.MasaText).sort(), [...LANGS].sort());
   for (const l of LANGS) assert.deepEqual(keys(globalThis.MasaText[l]), want, l);
 });
+
+test('captain picks episodes in order; the rest of the route is random, unknown ids are dropped', () => {
+  const { r } = room(3, 'normal');
+  send(r, r.host, { type: 'settings', themes: ['space', 'nope', 'camp', 'space', 7] });
+  assert.deepEqual(r.themes, ['space', 'camp']);
+  assert.deepEqual(view(r, r.host).themes, ['space', 'camp']);
+  assert.equal(view(r, r.host).themeList.length, 12);
+  send(r, r.host, { type: 'start' });
+  assert.equal(r.map.length, 6);
+  assert.deepEqual(r.map.slice(0, 2), ['space', 'camp']);
+  assert.equal(new Set(r.map).size, 6, 'no episode twice');
+  assert.equal(r.data.theme.id, 'space');
+  assert.deepEqual(view(r, r.host).map, r.map);
+});

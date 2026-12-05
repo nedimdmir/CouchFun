@@ -9,7 +9,8 @@
   'use strict';
 
   // Themes that have real artwork, and which layers they have. Add a line when art lands in public/scenes/.
-  const ART = {};
+  const ALL = { bg: 1, mid: 1, fg: 1 };
+  const ART = Object.fromEntries('lobby space party holiday camp office wedding haunted dinner school roadtrip gym concert'.split(' ').map(id => [id, ALL]));
 
   // Painted fallback per theme: sky top, sky bottom / table glow, light colour, accent.
   const PALETTE = {
@@ -39,7 +40,26 @@
   const lowPower = /Tizen|Web0S|SMART-TV|SmartTV|HbbTV|AFT/i.test(ua) || (navigator.hardwareConcurrency || 8) <= 2
     || (navigator.deviceMemory || 8) <= 2 || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let root = null, current = '', shotN = 0;
+  let root = null, current = '', shotN = 0, low = lowPower;
+
+  // A TV that can't keep up (under ~30 fps over the first seconds) drops to the still, lighter set.
+  function watchFps() {
+    let frames = 0; const t0 = performance.now();
+    const tick = now => {
+      frames++;
+      if (now - t0 < 3000) return requestAnimationFrame(tick);
+      if (frames / ((now - t0) / 1000) < 30) { low = true; root.classList.add('low'); root.querySelectorAll('.dust i, .grain').forEach(el => el.remove()); }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // Load the art of every episode on the game's route up front, so a cut never shows an empty set.
+  let preloaded = '';
+  function preload(route) {
+    if (!route?.length || route.join() === preloaded) return;
+    preloaded = route.join();
+    for (const id of route) for (const layer of ['bg', 'mid', 'fg']) if (ART[id]?.[layer]) new Image().src = `scenes/${id}/${layer}.webp`;
+  }
 
   function build() {
     root = document.createElement('div');
@@ -59,6 +79,7 @@
       <div class="layer vignette"></div>
       ${lowPower ? '' : '<div class="layer grain"></div>'}`;
     document.body.prepend(root);
+    if (!lowPower) watchFps();
   }
 
   function setTheme(id) {
@@ -91,8 +112,9 @@
 
   // Called by app.js on every TV render; only acts when the theme or the moment changes.
   let lastKey = '';
-  function update({ theme, phase, turn }) {
+  function update({ theme, phase, turn, route }) {
     if (!root) build();
+    preload(route);
     root.hidden = false;
     if (theme || !current) setTheme(theme || 'lobby');
     const key = phase + ':' + turn;
@@ -106,5 +128,5 @@
 
   function hide() { if (root) root.hidden = true; }
 
-  globalThis.MasaStage = { update, hide, lowPower };
+  globalThis.MasaStage = { update, hide, get lowPower() { return low; } };
 })();

@@ -218,6 +218,10 @@
   const focusName = () => isMe(R.data.focus) ? t().you : nm(R.data.focus);
   const remaining = () => Math.max(0, (R?.deadline || 0) - (Date.now() + offset));
   const isEmoji = s => !/[a-zA-ZğüşöçıİĞÜŞÖÇ]/.test(s);
+  // Funhouse-mirror effects for selfies on the TV reveal; each photo gets one, picked from its key so re-renders keep it.
+  // The wave needs an SVG filter, which weak TVs can't afford, so low-power mode only gets the stretches.
+  const FX_DEFS = '<svg class="fx-defs" aria-hidden="true" width="0" height="0"><filter id="fx-wave"><feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+  const fxOf = key => { const list = globalThis.MasaStage?.lowPower ? ['tall', 'wide', 'squish'] : ['wave', 'tall', 'wide', 'squish']; return list[[...String(key)].reduce((a, c) => a + c.charCodeAt(0), 0) % list.length]; };
   const media = g => g.img ? `<img ${srcOf(g.img)} alt="">` : `<blockquote>${esc(g.text)}</blockquote>`;
 
   let lastSec = -1;
@@ -289,18 +293,43 @@
     }
   }
 
-  // ---------- narrator (TV only, browser speech) ----------
+  // ---------- narrator (TV only) ----------
+  // A part is plain text (browser speech) or { clip, text }: a recorded line in public/voice/<lang>/, spoken by the browser if it won't play.
   const speakOn = () => store.get('masa.speak') !== false;
-  function say(text) {
-    if (!S.tv || !speakOn() || !globalThis.speechSynthesis || !text) return;
+  let sayRun = 0;
+  let sayClip = null;
+  function speak(text, done) {
+    if (!globalThis.speechSynthesis || !text) return done();
+    // Only on-device voices: network voices (e.g. Chrome's "Google …") send the text, player names included, to a server.
+    const voice = speechSynthesis.getVoices().find(v => v.localService && v.lang?.startsWith(lang()));
+    if (!voice) return done();
     try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ''));
+      const u = new SpeechSynthesisUtterance(text.replace(/[🌀-🫿☀-➿]/gu, ''));
       u.lang = t().voice;
-      u.voice = speechSynthesis.getVoices().find(v => v.lang?.startsWith(lang())) || null;
+      u.voice = voice;
       u.rate = 1.02;
+      u.onend = u.onerror = done;
       speechSynthesis.speak(u);
-    } catch {}
+    } catch { done(); }
+  }
+  function say(...parts) {
+    const run = ++sayRun;
+    sayClip?.pause();
+    try { globalThis.speechSynthesis?.cancel(); } catch {}
+    if (!S.tv || !speakOn()) return;
+    const step = i => {
+      if (run !== sayRun || i >= parts.length) return;
+      const p = parts[i], done = () => step(i + 1);
+      if (!p) return done();
+      if (typeof p === 'string') return speak(p, done);
+      let fell = false;
+      const fallback = () => { if (!fell && run === sayRun) { fell = true; speak(p.text, done); } };
+      sayClip = new Audio('voice/' + lang() + '/' + p.clip + '.mp3');
+      sayClip.onended = done;
+      sayClip.onerror = fallback;
+      sayClip.play().catch(fallback);
+    };
+    step(0);
   }
 
   let lastTurn = -1;
@@ -319,14 +348,46 @@
     if (k === 'reveal') sfx(S.tv ? 'reveal' : (d.points?.[R.me] ? 'points' : 'sad'));
     else if (k === 'end') sfx('win');
     else if (k !== 'lobby') sfx('whoosh');
-    if (k === 'intro') say(T.sayIntro(d.round, d.theme.name, d.theme.blurb, pl(d.focus)?.name));
-    else if (k === 'vote') say(d.story ? d.story.join(' ') + ' ' + T.sayVote : T.sayVote);
+    const fixed = { fastready: 'ui-fastReady', buyer: 'ui-buyer', zoom: 'ui-zoom', impostor: 'ui-impostor', mimic: 'ui-mimic' };
+    const star = pl(d.focus)?.name;
+    if (k === 'intro') say({ clip: 'theme-' + d.theme.id, text: d.theme.name + '. ' + d.theme.blurb }, star && T.sayStar(star));
+    else if (k === 'vote') say(d.story?.join(' '), { clip: 'vote', text: T.sayVote });
     else if (k === 'fast' || k === 'fastcheck') { /* eight seconds: no time to read anything out */ }
-    else if (k === 'author') say(T.sayAuthor(d.text));
-    else if (k === 'standings') say(T.sayStandings(d.round));
-    else if (k === 'end') say(T.sayEnd(d.winners.map(id => pl(id)?.name).join(T.and)));
-    else if (d.prompt && k !== 'lobby' && k !== 'reveal') say(d.prompt);
+    else if (k === 'author') say({ clip: 'who', text: T.sayWho }, d.text);
+    else if (k === 'standings') say({ clip: 'scores', text: T.sayScores });
+    else if (k === 'end') say({ clip: 'over', text: T.sayOver }, T.sayWinner(d.winners.map(id => pl(id)?.name).join(T.and)));
+    else if (d.prompt && k !== 'lobby' && k !== 'reveal') say(fixed[k] ? { clip: fixed[k], text: d.prompt } : d.card ? { clip: 'c/' + d.card, text: d.prompt } : d.prompt);
   }
+
+  // Last line of defence against overflow on the shared screen: a TV page never scrolls, so if a moment is
+  // taller than the screen (many players, long answers, a small 720p set) it is scaled down to fit, not cut off.
+  function fitTv() {
+    const sec = S.tv && A.querySelector('section.tv');
+    if (!sec) return;
+    sec.style.zoom = '';
+    const avail = innerHeight - A.offsetTop - parseFloat(getComputedStyle(A).paddingBottom) - 4;
+    if (sec.scrollHeight > avail) sec.style.zoom = Math.max(0.68, avail / sec.scrollHeight).toFixed(3);
+    if (scrollY) scrollTo(0, 0);
+  }
+  // Phones: shrink the drawing canvas until the whole screen (tools, colours, Send) fits without scrolling.
+  // Other answer screens get a compact style, then a light zoom, so no option or button hides below the fold.
+  function fitPhone() {
+    const sec = !S.tv && R && !['lobby', 'end'].includes(R.phase) && A.querySelector('section.phone');
+    if (!sec) return;
+    const over = () => document.documentElement.scrollHeight - innerHeight;
+    const box = sec.querySelector('.canvas-box');
+    if (box) {
+      box.style.width = '';
+      if (over() > 0 && box.offsetHeight) box.style.width = Math.max(180, (box.offsetHeight - over()) * box.offsetWidth / box.offsetHeight) + 'px';
+      return;
+    }
+    sec.classList.remove('tight'); sec.style.zoom = '';
+    if (over() <= 0) return;
+    sec.classList.add('tight');
+    if (over() > 0) sec.style.zoom = Math.max(0.8, 1 - over() / sec.offsetHeight).toFixed(3);
+  }
+  addEventListener('resize', () => { fitTv(); fitPhone(); });
+  A.addEventListener('load', () => fitTv(), true); // photos arrive after the render and change the height
 
   // ---------- render dispatch ----------
   let lastKey = '';
@@ -336,7 +397,7 @@
     setDocLang(lang());
     document.body.classList.toggle('is-tv', !!S.tv);
     // The TV gets the cinematic set; it keeps the last theme through phases that have none (final, end).
-    if (S.tv) globalThis.MasaStage?.update({ theme: R.data.theme?.id || (['lobby', 'end'].includes(R.phase) ? 'lobby' : null), phase: R.phase, turn: R.turn });
+    if (S.tv) globalThis.MasaStage?.update({ theme: R.data.theme?.id || (['lobby', 'end'].includes(R.phase) ? 'lobby' : null), phase: R.phase, turn: R.turn, route: R.map });
     else globalThis.MasaStage?.hide();
     $('#room-mark').textContent = R.code ? t().room(R.code) : '';
     paintHeader();
@@ -356,11 +417,13 @@
         if (live) live.textContent = liveText();
       }
     }
-    // Phones get a floating "add a question" button during the game (the lobby has its own).
+    // Phones get a floating "add a question" button while they wait (the lobby has its own).
     const fabEl = $('#sheet-open');
-    if (fabEl) { fabEl.textContent = t().cOpen; fabEl.classList.toggle('hidden', !!S.tv || ['lobby', 'end'].includes(R.phase)); }
+    if (fabEl) { fabEl.textContent = t().cOpen; fabEl.classList.toggle('hidden', !!S.tv || ['lobby', 'end'].includes(R.phase) || (R.needed?.includes(R.me) && !R.mine)); } // never over an open question
     hydrate();
     fitNames();
+    fitTv();
+    fitPhone();
     updateTimers();
   }
 
@@ -369,10 +432,30 @@
     const d = R.data;
     const T = t();
     // theme name, round number and a pip per round, so everyone sees how far the game has come
-    const pips = d.rounds ? `<div class="progress">${Array.from({ length: d.rounds }, (_, i) => `<b class="${i + 1 < d.round ? 'done' : i + 1 === d.round ? 'now' : ''}"></b>`).join('')}</div>` : '';
-    if (d.theme) return `<div style="--theme:${d.theme.color}"><div class="stage-head"><span>${d.theme.emoji} ${esc(d.theme.name)}</span><span>${T.roundOf(d.round, d.rounds)}</span></div>${pips}</div>`;
+    const pips = d.rounds ? route(d.round, d.rounds) : '';
+    if (d.theme) return `<div class="ep-head" style="--theme:${d.theme.color}"><div class="stage-head"><span>${d.theme.emoji} ${esc(d.theme.name)}</span><span>${T.roundOf(d.round, d.rounds)}</span></div>${pips}</div>`;
     if (R.mode === 'relay' && d.round) return `<div class="stage-head final"><span>${T.relayHead(d.round, d.rounds)}</span></div>`;
     return d.round ? `<div class="stage-head final"><span>${T.finalHead}</span></div>` : '';
+  }
+
+  // The game's route: one stop per round, the episode's emoji where the room has one (relay mode has none).
+  const themeOf = id => R.themeList?.find(x => x.id === id);
+  function route(round, rounds, big = false) {
+    return `<div class="progress ${R.map?.length ? 'route' : ''} ${big ? 'big' : ''}">${Array.from({ length: rounds }, (_, i) => {
+      const th = themeOf(R.map?.[i]);
+      return `<b class="${i + 1 < round ? 'done' : i + 1 === round ? 'now' : ''}" ${th ? `style="--c:${th.color};--img:url(scenes/${th.id}/thumb.webp)" title="${esc(th.name)}"` : ''}></b>`;
+    }).join('')}</div>`;
+  }
+
+  // Episode picker for the captain: tap episodes in the order to play them; none picked means random.
+  function themePicker() {
+    if (R.mode !== 'classic' || !R.themeList) return '';
+    const T = t();
+    const on = R.themes || [];
+    return `<div class="episodes"><p class="eyebrow">${T.episodes}</p><div class="ep-grid">
+      <button class="btn ep ${on.length ? '' : 'on'}" data-act="eprandom" data-k="ep-any"><span class="ep-pic dice" aria-hidden="true">${icon('dice')}</span><small>${T.epRandom}</small></button>
+      ${R.themeList.map(x => { const n = on.indexOf(x.id) + 1; return `<button class="btn ep ${n ? 'on' : ''}" style="--c:${x.color}" data-act="ep" data-v="${x.id}" data-k="ep-${x.id}" aria-pressed="${!!n}"><span class="ep-pic" style="--img:url(scenes/${x.id}/thumb.webp)" aria-hidden="true"></span><small>${esc(x.name)}</small>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}
+    </div></div>`;
   }
 
   // ================= TV =================
@@ -398,9 +481,9 @@
     if (k === 'intro') {
       const f = pl(d.focus);
       return `<section class="tv intro" style="--theme:${d.theme.color}">
-        <div class="intro-card"><div class="big-emoji">${d.theme.emoji}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
+        ${R.map?.length ? route(d.round, d.rounds, true) : ''}<div class="intro-card box"><div class="lid" aria-hidden="true"></div><div class="big-emoji">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
         <h1>${esc(d.theme.name)}</h1><p class="lead">${esc(d.theme.blurb)}</p></div>
-        <div class="spot">${face(f, 'xl')}<p>${T.star}</p><h2 class="nm">${esc(f?.name)}</h2></div>
+        <div class="spot"><div class="easel">${face(f, 'xl')}</div><p>${T.star}</p><h2 class="nm">${esc(f?.name)}</h2></div>
         ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}${timer()}</section>`;
     }
     if (k === 'standings') {
@@ -425,12 +508,12 @@
     if (k === 'draw') body = `<div class="center">${face(focus, 'xl')}<p class="hint">${T.tvDraw(nm(d.focus))}</p></div>`;
     if (k === 'caption') body = `<div class="center"><img class="photo-big" ${srcOf(picture(focus))} alt=""><p class="hint">${T.tvCaption}</p></div>`;
     if (k === 'word') body = `<p class="hint">${T.tvWord}</p>`;
-    if (k === 'write') body = `<p class="hint big-emoji">🤫</p><p class="hint">${T.tvWrite}</p>`;
-    if (k === 'selfie') body = `<p class="hint big-emoji">📸</p><p class="hint">${T.tvSelfie}</p>`;
-    if (k === 'mimic') body = `<p class="hint giant">${esc(d.target)}</p><p class="hint">${T.tvMimic}</p>`;
-    if (k === 'final') body = `<p class="hint big-emoji">🖌️</p><p class="hint">${T.tvFinal(d.leg, d.legs)}</p>`;
+    if (k === 'write') body = `<p class="hint big-emoji">${icon('secret')}</p><p class="hint">${T.tvWrite}</p>`;
+    if (k === 'selfie') body = `<p class="hint big-emoji">${icon('poser')}</p><p class="hint">${T.tvSelfie}</p>`;
+    if (k === 'mimic') body = `<div class="mimic-wrap">${mimicPic(d.target)}</div><p class="hint">${T.tvMimic}</p>`;
+    if (k === 'final') body = `<p class="hint big-emoji">${icon('brush')}</p><p class="hint">${T.tvFinal(d.leg, d.legs)}</p>`;
     if (k === 'vote') body = `<div class="grid gallery">${d.gallery.map((g, i) => `<figure>${media(g)}<figcaption>${String.fromCharCode(65 + i)}${g.subject ? ' · ' + nm(g.subject) : ''}</figcaption></figure>`).join('')}</div>`;
-    if (k === 'fastready') body = `<p class="hint big-emoji">⏱️</p><p class="hint">${T.tvFastReady}</p>`;
+    if (k === 'fastready') body = `<p class="hint big-emoji">${icon('timer')}</p><p class="hint">${T.tvFastReady}</p>`;
     if (k === 'fast') body = `<p class="hint">${T.tvFast}</p>`;
     if (k === 'fastcheck') body = `<div class="answers">${d.answers.map(g => `<${R.canControl ? 'button' : 'div'} class="ans ${d.rejected.includes(g.key) ? 'struck' : ''}" ${R.canControl ? `data-act="reject" data-v="${g.key}" data-k="rej-${g.key}"` : ''}><b>${esc(g.text)}</b><span class="voters">${g.ids.map(id => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}</span>`).join('')}</span></${R.canControl ? 'button' : 'div'}>`).join('')}</div>${R.canControl ? `<p class="hint">${T.fastCheck}</p><button class="btn primary" data-act="next" data-k="next">${T.next}</button>` : ''}`;
     if (k === 'buyer') body = `${product(d.product)}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'md')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
@@ -448,7 +531,7 @@
 
   // Who picked what: a photo + name chip per voter, so the room can read it from the sofa.
   const pickers = (picks, match) => Object.entries(picks || {}).filter(([, v]) => v === match)
-    .map(([id]) => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}${R.data.jokers?.includes(id) ? ' 🃏' : ''}</span>`).join('');
+    .map(([id], i) => `<span class="token" style="--i:${i}" title="${nm(id)}">${face(pl(id), 'sm')}<b class="tag">${nm(id)}</b>${R.data.jokers?.includes(id) ? '<i class="joker">🃏</i>' : ''}</span>`).join('');
 
   function revealBody() {
     const d = R.data;
@@ -476,8 +559,9 @@
     if (d.kind === 'who' || d.kind === 'buyer') {
       const ranked = R.players.map(p => ({ p, n: d.counts[p.id] || 0 })).sort((a, b) => b.n - a.n);
       const max = Math.max(1, ...ranked.map(x => x.n));
-      return `<div class="bars">${ranked.map(({ p, n }) => `<div class="bar">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span>
-        <div class="track"><i style="width:${(n / max) * 100}%"></i></div><b>${n}</b><span class="voters">${pickers(d.picks, p.id)}</span></div>`).join('')}</div>`;
+      return `<div class="vote-board ${ranked.length > 4 ? 'many' : ''}">${ranked.map(({ p, n }, i) => `<div class="vcard ${n && n === max ? 'win' : ''} ${n ? '' : 'none'}" style="--i:${i}">
+        <div class="vwho">${face(p, 'lg')}<b class="vcount">${n}</b><span class="vname">${esc(p.name)}</span></div>
+        <div class="vtray voters">${pickers(d.picks, p.id)}</div></div>`).join('')}</div>`;
     }
     if (d.kind === 'scale') {
       const others = Object.entries(d.picks).filter(([id]) => id !== d.focus).sort((a, b) => Math.abs(a[1] - d.truth) - Math.abs(b[1] - d.truth));
@@ -501,8 +585,9 @@
       return note + optionGrid(d.options, extra, d.kind === 'rather' ? 'two' : '');
     }
     const top = Math.max(0, ...d.gallery.map(g => g.votes));
-    return (d.story ? story(d.story) : '') + `<div class="grid gallery">${d.gallery.map(g => `<figure class="${g.votes && g.votes === top ? 'win' : ''}">${media(g)}
-      <figcaption>${g.authors.map(a => nm(a)).join(' + ')} · ${'❤️'.repeat(Math.min(g.votes, 8)) || '—'}</figcaption><div class="voters">${pickers(d.picks, g.key)}</div></figure>`).join('')}</div>`;
+    const funny = S.tv && ['selfie', 'mimic'].includes(d.kind);
+    return (d.story ? story(d.story) : '') + (funny ? FX_DEFS : '') + `<div class="grid gallery">${d.gallery.map((g, i) => `<figure class="${g.votes && g.votes === top ? 'win' : ''}${funny && g.img ? ' fx fx-' + fxOf(g.key) : ''}" style="--i:${i}">${media(g)}
+      <figcaption class="vname">${g.authors.map(a => nm(a)).join(' + ')}</figcaption><b class="vcount">${g.votes}</b><div class="vtray voters">${pickers(d.picks, g.key)}</div></figure>`).join('')}</div>`;
   }
 
   function langButtons(on) {
@@ -515,7 +600,7 @@
     const enough = R.players.length >= 2;
     return `<section class="tv lobby">
       <div class="join-box">
-        <h1 class="logo">${LOGO}</h1>
+        <h1 class="logo"><img class="art-logo" src="scenes/logo.webp" alt="MASA!"></h1>
         <p class="lead">${T.scan(esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
         <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div>
         <div class="code" aria-label="${T.room(R.code)}">${esc(R.code)}</div>
@@ -527,6 +612,7 @@
         ${langButtons(true)}
         <div class="seg">${Object.entries(T.modes).map(([v, [n, s]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}" data-k="mode-${v}">${n}<small>${s}</small></button>`).join('')}</div>
         ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n, s]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}" data-k="len-${v}">${n}<small>${s}</small></button>`).join('')}</div>` : ''}
+        ${themePicker()}
         <button class="btn primary" data-act="start" data-k="start" ${enough ? 'data-auto' : 'disabled'}>${enough ? T.start : T.needTwo}</button>
         <p class="tiny">${T.tiny}${R.customCount ? ' · ' + T.customs(R.customCount) : ''}${!navigator.userActivation?.hasBeenActive ? T.clickForSound : ''}</p>
       </div></section>`;
@@ -536,13 +622,19 @@
     const T = t();
     const d = R.data;
     const ranked = d.ranking.map(x => pl(x.id)).filter(Boolean);
-    const podium = [ranked[1], ranked[0], ranked[2]].map((p, i) => p ? `<div class="pod p${[2, 1, 3][i]}">${face(p, i === 1 ? 'xl' : 'lg')}<span class="nm">${esc(p.name)}</span><b>${p.score}</b><div class="step">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('');
+    const podium = [ranked[1], ranked[0], ranked[2]].map((p, i) => p ? `<div class="pod p${[2, 1, 3][i]}">${i === 1 ? '<img class="trophy" src="scenes/props/trophy.webp" alt="">' : ''}${face(p, i === 1 ? 'xl' : 'lg')}<span class="plate"><span class="nm">${esc(p.name)}</span><b>${p.score}</b></span><div class="step">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('');
     return `<section class="tv end"><div class="confetti" aria-hidden="true">${'<i></i>'.repeat(40)}</div><p class="eyebrow">${T.gameOver}</p>
       <h1>${T.won(d.winners.map(id => nm(id)).join(T.and))}</h1>
       <div class="podium">${podium}</div>
-      <div class="awards">${d.awards.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] || '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div>${chip(pl(a.id))}</div>`).join('')}</div>
+      <div class="awards">${d.awards.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] ? icon(a.key) : '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div><span class="token" style="--i:${0}">${face(pl(a.id), 'sm')}<b class="tag">${nm(a.id)}</b></span></div>`).join('')}</div>
       ${R.canControl ? `<button class="btn primary" data-act="again" data-k="again" data-auto>${T.again}</button><button class="btn" data-act="close" data-k="close">${T.close}</button>` : ''}<p class="tiny">${T.privacy}</p></section>`;
   }
+  // Painted icons (public/scenes/icons) in place of emoji where the picture carries the moment
+  const icon = name => `<img class="icon-pic" src="scenes/icons/${name}.webp" alt="">`;
+  const themePic = th => `<img class="theme-pic" src="scenes/${th.id}/thumb.webp" alt="" style="--c:${th.color}">`;
+  // The faces to copy in "mimic", painted (public/scenes/faces/<n>.webp), in the server's MIMIC order
+  const MIMIC_FACES = '😱 😍 🤔 😤 🥺 😎 🤪 😴 🤢 🤯 😇 🥶 🥳 😬 🤨 😭'.split(' ');
+  const mimicPic = e => MIMIC_FACES.includes(e) ? `<img class="mimic-face" src="scenes/faces/${MIMIC_FACES.indexOf(e)}.webp" alt="">` : `<p class="giant center-t">${esc(e)}</p>`;
   const awardEmoji = { star: '⭐', mind: '🔮', artist: '🎨', writer: '✍️', poser: '📸', sly: '🦊', sync: '🤝' };
 
   // ================= PHONE =================
@@ -553,7 +645,7 @@
 
   function phoneKey() {
     const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang, selfDraw === R.turn, R.phase === 'fastcheck' ? R.data.rejected.join() : ''].join(':');
-    return R.phase === 'lobby' ? base + R.players.map(p => p.id).join() + R.length + R.mode + R.leader + R.myCustom.length : base;
+    return R.phase === 'lobby' ? base + R.players.map(p => p.id).join() + R.length + R.mode + R.leader + (R.themes || []).join() + R.myCustom.length : base;
   }
 
   const me = () => pl(R.me);
@@ -565,17 +657,18 @@
   }
 
   function done(text = t().sent, emoji = '✅') {
-    return `<div class="done"><div class="big-emoji">${emoji}</div><h2>${text}</h2><p>${t().waitOthers}</p><p class="live">${liveText()}</p></div>`;
+    return `<div class="sent-card"><div class="big-emoji">${emoji}</div><h2>${text}</h2><p>${t().waitOthers}</p><p class="live">${liveText()}</p></div>`;
   }
 
   function phoneLobby(top) {
     const T = t();
-    return `${top}<section class="phone center"><div class="big-emoji">🛋️</div><h1>${T.inside}</h1><p>${T.onTv}</p>
+    return `${top}<section class="phone center"><div class="big-emoji">${icon('sofa')}</div><h1>${T.inside}</h1><p>${T.onTv}</p>
       <div class="waiting">${R.players.map(x => `<div class="w done">${face(x, 'sm')}<span class="nm">${esc(x.name)}</span></div>`).join('')}</div>
       ${R.canControl
         ? `<p class="eyebrow">${T.captain}</p>${langButtons(true)}
            <div class="seg">${Object.entries(T.modes).map(([v, [n]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}">${n}</button>`).join('')}</div>
            ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}">${n}</button>`).join('')}</div>` : ''}
+           ${themePicker()}
            <button class="btn primary" data-act="start" ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwoP : T.startNow}</button>`
         : `<p class="hint">${T.willStart(chip(pl(R.leader)))}</p>`}
       <button class="btn" data-act="contrib-open">✍️ ${T.addQ}</button>
@@ -591,20 +684,20 @@
     const top = `<div class="me-bar">${face(p, 'sm')}<b class="nm">${esc(p?.name)}</b><span>${p?.score ?? 0} ${T.pts}</span></div>`;
     if (k === 'lobby') return phoneLobby(top);
     if (k === 'intro') {
-      return `${top}<section class="phone center" style="--theme:${d.theme.color}"><div class="big-emoji">${d.theme.emoji}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p><h1>${esc(d.theme.name)}</h1>
+      return `${top}<section class="phone center" style="--theme:${d.theme.color}"><div class="big-emoji">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p><h1>${esc(d.theme.name)}</h1>
         <p>${T.starIs(focusName())}${isMe(d.focus) ? T.youStar : ''}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.begin}</button>` : ''}</section>`;
     }
     if (k === 'standings') {
       const rank = [...R.players].sort((a, b) => b.score - a.score).findIndex(x => x.id === R.me) + 1;
-      return `${top}<section class="phone center"><div class="big-emoji">📊</div><h1>${T.roundEnd(d.round)}</h1><p>${T.yourRank(rank, R.players.length)}</p>
+      return `${top}<section class="phone center"><div class="score-coin rank r${rank}">${rank}</div><h1>${T.roundEnd(d.round)}</h1><p>${T.yourRank(rank, R.players.length)}</p>
         ${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
     }
     if (k === 'reveal') {
       const got = d.points[R.me] || 0;
       const mine = d.picks?.[R.me];
-      const pickLabel = mine === undefined ? '' : PICK_PLAYER.includes(d.kind) ? nm(mine) : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
-        : (() => { const i = (d.gallery || []).findIndex(g => g.key === mine); return i < 0 ? '' : String.fromCharCode(65 + i); })();
-      return `${top}<section class="phone center"><div class="big-emoji">${got ? '🎉' : '🙈'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
+      const pickLabel = mine === undefined ? '' : PICK_PLAYER.includes(d.kind) ? `${face(pl(mine), 'sm')}${nm(mine)}` : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
+        : (() => { const g = (d.gallery || []).find(g => g.key === mine); return !g ? (typeof mine === 'object' || String(mine).length > 60 ? '' : esc(String(mine))) : g.img ? `<img class="pick-thumb" ${srcOf(g.img)} alt="">` : esc(g.text); })();
+      return `${top}<section class="phone center"><div class="score-coin ${got ? 'hit' : 'miss'}">${got ? '+' + got : '0'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
         ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
     }
     if (k === 'end') {
@@ -612,7 +705,7 @@
       const mine = d.awards.filter(a => a.id === R.me);
       return `${top}<section class="phone center"><div class="big-emoji">${d.winners.includes(R.me) ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎈'}</div>
         <h1>${d.winners.includes(R.me) ? T.youWon : T.rank(rank)}</h1>
-        ${mine.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] || '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div></div>`).join('')}
+        ${mine.map(a => `<div class="award"><span class="ae">${awardEmoji[a.key] ? icon(a.key) : '🏅'}</span><div><b>${esc(a.title)}</b><small>${esc(a.why)}</small></div></div>`).join('')}
         ${R.canControl ? `<button class="btn primary" data-act="again">${T.again}</button><button class="btn" data-act="close">${T.close}</button>` : `<p class="hint">${T.captainCan}</p>`}
         <button class="link" data-act="leave">${T.leave}</button></section>`;
     }
@@ -682,7 +775,7 @@
     if (k === 'write') return head + textForm(`<p class="hint">${T.writeHint}</p>`);
     if (k === 'caption') return head + textForm(`<img class="photo-big" ${srcOf(picture(pl(d.focus)))} alt="">`);
     if (CAMERA.includes(k) && selfDraw === R.turn) {
-      return head + `<p class="hint">${T.drawYourself}</p>${k === 'mimic' ? `<p class="giant center-t">${esc(d.target)}</p>` : ''}${painterHtml()}
+      return head + `<p class="hint">${T.drawYourself}</p>${k === 'mimic' ? `<div class="mimic-wrap">${mimicPic(d.target)}</div>` : ''}${painterHtml()}
         <button class="btn primary" data-act="send-canvas">${T.send}</button></section>`;
     }
     if (k === 'draw' || k === 'final' || k === 'sketch') {
@@ -690,7 +783,7 @@
         <button class="btn primary" data-act="send-canvas">${T.send}</button><p class="tiny center-t">${T.autoSend}</p></section>`;
     }
     if (k === 'selfie') return head + camera('');
-    if (k === 'mimic') return head + camera(`<p class="giant center-t">${esc(d.target)}</p><p class="hint">${T.mimicHint}</p>`);
+    if (k === 'mimic') return head + camera(`<div class="mimic-wrap">${mimicPic(d.target)}</div><p class="hint">${T.mimicHint}</p>`);
     if (k === 'vote') {
       return head + `<p class="hint">${T.pickBest}</p><div class="grid gallery choose">${d.gallery.filter(g => !d.mine.includes(g.key)).map(g =>
         `<button class="pick" data-act="ans" data-v="${g.key}">${media(g)}${g.subject ? `<span>${nm(g.subject)}</span>` : ''}</button>`).join('')}</div>${jokerButton()}</section>`;
@@ -921,10 +1014,25 @@
     const T = t();
     $('#room-mark').textContent = '';
     paintHeader();
+    // Where the room lives: online (Cloudflare) or a computer at home on the same Wi-Fi, where nothing leaves the house.
+    const onLan = location.protocol === 'http:' && isLan(location.hostname);
+    const where = store.get('masa.where') || (onLan ? 'local' : 'online');
+    if (innerWidth >= 900) globalThis.MasaStage?.update({ theme: 'lobby', phase: 'home', turn: 0, route: [] });
+    else globalThis.MasaStage?.hide();
+    const playable = (where === 'local') === onLan;
+    const note = where === 'local'
+      ? (onLan ? `<p class="where-note ok">🔒 ${T.localOn(esc(location.host))}</p>`
+        : `<div class="where-note"><p>${T.localHow}</p><form data-form="lan" class="row"><input id="lan" inputmode="url" autocomplete="off" placeholder="192.168.1.20" value="${esc(store.get('masa.lan') || '')}" aria-label="${T.lanPh}"><button class="btn primary sm">${T.connect}</button></form></div>`)
+      : (onLan ? `<div class="where-note"><p>${T.onlineFromLan}</p><a class="btn primary" href="${esc(globalThis.COUCHFUN_WEB_URL || '')}">${T.openOnline}</a></div>` : `<p class="where-note">${T.onlineNote}</p>`);
     A.innerHTML = `<section class="home">
-      <h1 class="logo">${LOGO}</h1>
+      <h1 class="logo"><img class="art-logo" src="scenes/logo.webp" alt="MASA!"></h1>
       <p class="lead">${T.tagline}</p>
-      <div class="cards">
+      <div class="seg where" role="group" aria-label="${T.whereLabel}">
+        <button class="btn ${where === 'online' ? 'on' : ''}" data-act="where" data-v="online" aria-pressed="${where === 'online'}">🌐 ${T.whereOnline}<small>${T.whereOnlineSub}</small></button>
+        <button class="btn ${where === 'local' ? 'on' : ''}" data-act="where" data-v="local" aria-pressed="${where === 'local'}">🏠 ${T.whereLocal}<small>${T.whereLocalSub}</small></button>
+      </div>
+      ${note}
+      <div class="cards" ${playable ? '' : 'hidden'}>
         <button class="card-btn" data-act="tv" data-auto>📺<b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
         <form class="card-btn" data-form="code">📱<b>${T.joinBtn}</b>
           <input id="code" maxlength="5" placeholder="${T.codePh}" autocomplete="off" autocapitalize="characters" value="${esc(params.get('room') || '')}" aria-label="${T.codePh}">
@@ -939,6 +1047,7 @@
 
   function joinForm(code) {
     screen = () => { const n = $('#name')?.value; joinForm(code); if (n) $('#name').value = n; };
+    globalThis.MasaStage?.hide();
     const T = t();
     paintHeader();
     A.innerHTML = `<section class="phone join">
@@ -1025,13 +1134,14 @@
   $('#music-button').onclick = () => { audio?.setMusicEnabled(!audio.musicEnabled()); paintHeader(); };
   $('#speak-button').onclick = () => {
     store.set('masa.speak', !speakOn());
-    if (!speakOn()) globalThis.speechSynthesis?.cancel();
+    if (!speakOn()) say();
     paintHeader();
   };
 
   // ---------- events ----------
   const handlers = {
     tv: () => { store.set('masa.session', null); S = {}; createRoom(); },
+    where: b => { store.set('masa.where', b.dataset.v); home(); },
     retry: () => createRoom(),
     home: () => { history.replaceState(null, '', location.pathname); home(); },
     photo: () => $('#jcam')?.click(),
@@ -1042,6 +1152,8 @@
     len: b => act('settings', { length: b.dataset.v }),
     mode: b => act('settings', { mode: b.dataset.v }),
     lang: b => act('settings', { lang: b.dataset.v }),
+    ep: b => { const on = R.themes || [], id = b.dataset.v; act('settings', { themes: on.includes(id) ? on.filter(x => x !== id) : [...on, id] }); },
+    eprandom: () => act('settings', { themes: [] }),
     kick: b => act('remove', { id: b.dataset.id }),
     leave: () => leave(),
     joker: b => { jokerOn = !jokerOn; b.classList.toggle('on', jokerOn); b.setAttribute('aria-pressed', jokerOn); },
@@ -1087,6 +1199,13 @@
       if (!/^[A-Z2-9]{5}$/.test(code)) return toast(T.codeLen);
       history.replaceState(null, '', location.pathname + '?room=' + code);
       joinForm(code);
+    } else if (f.dataset.form === 'lan') {
+      // Accepts "192.168.1.20", "192.168.1.20:4173" or a full http:// address; only home-network addresses.
+      const raw = $('#lan').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      const host = raw.includes(':') ? raw : raw + ':4173';
+      if (!raw || !isLan(host.split(':')[0])) return toast(T.lanBad);
+      store.set('masa.lan', raw);
+      location.href = 'http://' + host + '/';
     } else if (f.dataset.form === 'api') {
       store.set('masa.api', $('#api').value.trim() || null);
       toast(T.saved);

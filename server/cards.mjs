@@ -16,6 +16,7 @@ import { CARDS_AR } from './cards.ar.mjs';
 const cardHash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0; return h.toString(36); };
 const cardDef = (kind, theme, text, extra = {}) => ({ id: kind + '-' + cardHash(JSON.stringify(text.tr)), kind, theme, text, ...extra });
 
+// Order matters: public/scenes/faces/<index>.webp and MIMIC_FACES in public/app.js follow it
 export const MIMIC = ['😱', '😍', '🤔', '😤', '🥺', '😎', '🤪', '😴', '🤢', '🤯', '😇', '🥶', '🥳', '😬', '🤨', '😭'];
 
 export const THEMES = [
