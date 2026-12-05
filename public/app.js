@@ -378,6 +378,7 @@
     const box = sec.querySelector('.canvas-box');
     if (box) {
       box.style.width = '';
+      if (box.closest('.full')) return;
       if (over() > 0 && box.offsetHeight) box.style.width = Math.max(180, (box.offsetHeight - over()) * box.offsetWidth / box.offsetHeight) + 'px';
       return;
     }
@@ -815,12 +816,14 @@
     const tool = (v, icon, label, on) => `<button class="tl ${on ? 'on' : ''}" data-act="tool" data-v="${v}" title="${label}" aria-label="${label}">${icon}</button>`;
     return `<div class="paint-area"><div class="painter">
       <div class="toolbar">
-        ${tool('pen', '✏️', T.pen, true)}${tool('eraser', '🧽', T.eraser)}${tool('fill', '🪣', T.fill)}
+        ${tool('pen', '✏️', T.pen, true)}${tool('eraser', '🧽', T.eraser)}${tool('fill', '🪣', T.fill)}${tool('hand', '✋', T.hand)}
         <button class="tl" data-act="undo" title="${T.undo}" aria-label="${T.undo}">↶</button>
         <button class="tl" data-act="redo" title="${T.redo}" aria-label="${T.redo}">↷</button>
         <button class="tl" data-act="clear" title="${T.clear}" aria-label="${T.clear}">🗑️</button>
+        <button class="tl big-btn" data-act="big" title="${T.bigCanvas}" aria-label="${T.bigCanvas}" aria-pressed="false">⛶</button>
       </div>
-      <div class="canvas-box"><canvas class="bg"></canvas><canvas class="ink" aria-label="${T.canvas}"></canvas></div>
+      <div class="canvas-box"><canvas class="bg"></canvas><canvas class="ink" aria-label="${T.canvas}"></canvas><button class="unzoom hidden" data-act="unzoom" aria-label="${T.fitView}">1×</button></div>
+      <p class="tiny paint-hint">${T.zoomHint}</p>
     </div>
     <div class="paint-side"><div class="sizes">${SIZES.map((s, i) => `<button class="size-dot ${i === 1 ? 'on' : ''}" data-act="size" data-v="${s}" aria-label="${s}px"><i style="width:${Math.max(6, s * 0.7)}px;height:${Math.max(6, s * 0.7)}px"></i></button>`).join('')}</div>
     <div class="palette">${PALETTE.map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}
@@ -849,7 +852,7 @@
       if (img) b.drawImage(img, 0, 0, W, H);
       ready = true;
     };
-    setup(360, 360);
+    setup(512, 512); // same as the photo size limit, so zoomed-in ink stays sharp enough
     if (baseSrc) {
       ready = false; // no ink until the photo has set the canvas size
       pic(baseSrc).then(u => {
@@ -901,17 +904,44 @@
       x.putImageData(ink, 0, 0);
       dirty = true;
     }
+    // One finger draws; two fingers (or the hand tool) zoom up to 6× and move the picture. Ink positions come from the live rect, so they stay right.
+    const fingers = new Map(), unzoomBtn = frame.querySelector('.unzoom');
+    let z = 1, tx = 0, ty = 0, pinch = null, pan = null;
+    const view = () => {
+      const bw = frame.clientWidth, bh = frame.clientHeight;
+      z = Math.min(6, Math.max(1, z));
+      tx = Math.min(0, Math.max(bw - bw * z, tx)); ty = Math.min(0, Math.max(bh - bh * z, ty));
+      for (const c of [bg, cv]) c.style.transform = z === 1 ? '' : `translate(${tx}px, ${ty}px) scale(${z})`;
+      unzoomBtn?.classList.toggle('hidden', z === 1);
+    };
+    const mid = () => { const [a, c] = [...fingers.values()], r = frame.getBoundingClientRect(); return { x: (a.x + c.x) / 2 - r.left, y: (a.y + c.y) / 2 - r.top, d: Math.hypot(a.x - c.x, a.y - c.y) || 1 }; };
     cv.onpointerdown = e => {
       if (!ready) return;
       cv.setPointerCapture(e.pointerId);
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) { // a second finger: drop the dot the first one just made and start zooming
+        if (last && undos.length) { x.putImageData(undos.pop(), 0, 0); }
+        last = null;
+        const m = mid(); pinch = { ...m, z, cx: (m.x - tx) / z, cy: (m.y - ty) / z };
+        return;
+      }
+      if (pinch || fingers.size > 2) return;
+      if (tool === 'hand') { pan = { x: e.clientX, y: e.clientY, tx, ty }; return; }
       snap();
       const p = pos(e);
       if (tool === 'fill') return fill(p);
       last = p;
       line(p, p);
     };
-    cv.onpointermove = e => { if (!last) return; const p = pos(e); line(last, p); last = p; };
-    cv.onpointerup = cv.onpointercancel = () => { last = null; };
+    cv.onpointermove = e => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && fingers.size === 2) { const m = mid(); z = pinch.z * m.d / pinch.d; tx = m.x - pinch.cx * Math.min(6, Math.max(1, z)); ty = m.y - pinch.cy * Math.min(6, Math.max(1, z)); view(); return; }
+      if (pan) { tx = pan.tx + e.clientX - pan.x; ty = pan.ty + e.clientY - pan.y; view(); return; }
+      if (!last) return; const p = pos(e); line(last, p); last = p;
+    };
+    cv.onpointerup = cv.onpointercancel = e => { fingers.delete(e.pointerId); if (!fingers.size) pinch = null; last = pan = null; };
+    // mouse wheel / trackpad pinch zooms around the pointer on computers
+    cv.onwheel = e => { e.preventDefault(); const r = frame.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, cx = (mx - tx) / z, cy = (my - ty) / z; z *= Math.exp(-e.deltaY / 300); z = Math.min(6, Math.max(1, z)); tx = mx - cx * z; ty = my - cy * z; view(); };
     return {
       tool: v => { tool = v; },
       color: c => { color = c; if (tool === 'eraser') { tool = 'pen'; markOn('.toolbar [data-act=tool]', $('.toolbar [data-v=pen]', box)); } },
@@ -919,6 +949,7 @@
       undo: () => { if (!undos.length) return; redos.push(x.getImageData(0, 0, W, H)); x.putImageData(undos.pop(), 0, 0); },
       redo: () => { if (!redos.length) return; undos.push(x.getImageData(0, 0, W, H)); x.putImageData(redos.pop(), 0, 0); },
       clear: () => { snap(); x.clearRect(0, 0, W, H); },
+      unzoom: () => { z = 1; tx = ty = 0; view(); },
       dirty: () => dirty,
       export: () => {
         const out = document.createElement('canvas');
@@ -1164,6 +1195,8 @@
     undo: b => pen(b)?.undo(),
     redo: b => pen(b)?.redo(),
     clear: b => pen(b)?.clear(),
+    unzoom: b => pen(b)?.unzoom(),
+    big: b => { const on = b.closest('.paint-area').classList.toggle('full'); b.setAttribute('aria-pressed', on); pen(b)?.unzoom(); fitPhone(); },
     'send-canvas': () => canvasApi && submit(canvasApi.export()),
     'send-photo': () => photo && submit(photo),
     'self-draw': () => { selfDraw = R.turn; lastKey = ''; draw(); },
