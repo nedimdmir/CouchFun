@@ -7,7 +7,7 @@
 1. Ortak ekranda oyunu aç: **Bu ekranda oyun kur** (ya da doğrudan `…/?tv=1`). Ekranda QR kod ve 5 harfli oda kodu çıkar.
 2. Herkes telefonuyla QR'ı okutur ya da adresi açıp kodu yazar; **fotoğrafını çeker ya da galeriden seçer** ve adını yazar. Fotoğraf önerilir (çizim ve altyazı görevleri onun üzerine yapılır) ama zorunlu değildir; "Fotoğrafsız katıl" diyen oyuncuya renkli bir hayvan simgesi verilir.
 3. İlk katılan 👑 **kaptan** olur; oyunu telefonundan (veya TV kumandasıyla ekrandan) başlatır. Lobide **dil** (Türkçe / English), **mod** (Klasik / Sırayla Çiz) ve **uzunluk** (Kısa 3, Normal 6, Uzun 9 tur) seçilir. Oyuncular lobide ve oyun sırasında telefondan **kendi sorularını** ekleyebilir: yazılı soru ("Bu Sensin!" turunda çıkar), seçenekli soru ("Tek Kelime" turunda çıkar) ya da bir çizim ve kısa sorusu. Eklenen soru açık olan turu değiştirmez, yalnızca o odanın sonraki turlarında çıkar.
-4. Klasik modda her tur bir **tema** (12 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası, Spor Salonu, Konser Gecesi) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Fotoğraf üzerine çizim ve yönlendirmeli selfie turları en sık gelir; üç ve daha uzun turlu oyunlarda ikisi de oynanır. Mini oyunların sırası her oyunda karışır ve aynı odada sorulan kartlar tekrar gelmez. Kamerası olmayan oyuncu selfie turunda galeriden seçebilir, kendini çizebilir ya da turu geçebilir. Normal oyun yaklaşık 40–60 dakika sürer.
+4. Klasik modda her tur bir **tema** (12 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası, Spor Salonu, Konser Gecesi) ve bir **turun yıldızı** ile açılır, 7 soru sorulur (her turun sonuncusu aşağıdaki yedi parti oyunundan biridir) ve **puan durumu** ile kapanır. Fotoğraf üzerine çizim ve yönlendirmeli selfie turları en sık gelir; üç ve daha uzun turlu oyunlarda ikisi de oynanır. Mini oyunların sırası her oyunda karışır ve aynı odada sorulan kartlar tekrar gelmez. Kamerası olmayan oyuncu selfie turunda galeriden seçebilir, kendini çizebilir ya da turu geçebilir. Normal oyun yaklaşık 40–60 dakika sürer.
 
 | Mini oyun | Nasıl oynanır | Puan |
 |---|---|---|
@@ -25,6 +25,13 @@
 | **Selfie Yarışı** | Konuya uygun selfie çek, sonra oylama | Aldığın oy başına +100 |
 | **Taklitçi** | Ekrandaki emoji yüzünü taklit eden selfie çek, sonra oylama | Aldığın oy başına +100 |
 | **Kim Yazdı?** | Herkes gizlice bir cevap yazar; cevaplar tek tek gösterilir, yazanı tahmin edersin | Doğru tahmin +150, yazana yanılan her kişi için +75 |
+| **Sekiz Saniyede Yaz** | Kategoriye uyan bir şeyi 8 saniyede yaz; cevaplar birlikte açılır, kaptan uymayanları eler | Geçerli cevap +100, kimsenin yazmadığı cevap ayrıca +50 |
+| **Bunu Kim Satın Alırdı?** | Kurgusal bir ürünü aranızdan en çok kimin alacağını oyla | Seninle aynı kişiyi seçen her oyuncu için +100 |
+| **En Yakın Tahmin** | Sayısal bir genel kültür sorusuna tahminini yaz (kaynaklı, doğrulanmış sorular) | En yakın tahmin(ler) +300 |
+| **Bilgi Masası** | Dört seçenekli genel kültür sorusu | Doğru cevap: kolay +100, orta +150, zor +200 |
+| **Sahtekâr Ressam** | Herkes gizli kelimeyi çizer; biri yalnızca kategoriyi bilir. Sonra sahtekârı oylayın | Yakalanırsa doğru oy veren +150, kaçarsa sahtekâr +300 |
+| **Yakın Plan** | Yavaşça uzaklaşan bir fotoğrafın kime ait olduğunu bil | Ne kadar erken o kadar çok: +50 ile +300 arası |
+| **Hikâye Zinciri** | Sırayla birer cümle ekleyin, herkes yalnızca bir öncekini görür; sonra en komik cümleyi oylayın | Aldığın oy başına +100 |
 | **Büyük Final: Sırayla Portre** | Portreler aşama aşama el değiştirir, herkes başkasınınkine çizer | Çift puan oylama |
 
 Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca +50 alır. **🃏 Joker** (oyuncu başına 2) seçmeli sorularda puanını ikiye katlar.

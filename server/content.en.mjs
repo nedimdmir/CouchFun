@@ -1,6 +1,11 @@
 // English game-side texts (cards live in cards.mjs; screen texts in public/i18n.js).
 export const EN = {
   ui: {
+    "fastReady": "Get ready! The category is coming…",
+    "buyer": "Who here would buy this first?",
+    "zoom": "Whose photo is this?",
+    "impostor": "Draw the secret word! The impostor only knows the category.",
+    "storyVote": "Which line of the story is the funniest?",
     "rather": "Which would {name} pick?",
     "yes": "👍 Yes",
     "no": "👎 No",

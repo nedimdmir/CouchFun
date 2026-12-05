@@ -40,17 +40,18 @@ test('full game plays through every phase to the podium', () => {
   while (r.phase !== 'end' && guard++ < 200) {
     seenPhases.add(r.phase);
     const k = r.phase;
-    if (['intro', 'reveal', 'standings'].includes(k)) { send(r, r.host, { type: 'next' }); continue; }
+    if (['intro', 'reveal', 'standings', 'fastready', 'fastcheck'].includes(k)) { send(r, r.host, { type: 'next' }); continue; }
     for (const p of ps) {
       if (!r.players.length || r.phase !== k) break;
       const v = view(r, p.token);
       if (!v.needed.includes(p.id) || v.answered.includes(p.id)) continue;
       const value = {
         who: ps[0].id,
+        fast: 'çadır', buyer: ps[0].id, estimate: 5, quiz: 0, impostor: img, impostorvote: ps.find(x => x.id !== p.id).id, zoom: ps[0].id, story: 'Sonra herkes güldü.',
         guess: 1, label: 2, rather: 0, picture: 2, truth: 0, scale: 5, author: ps[0].id,
         word: 'kelime ' + p.id.slice(0, 4), caption: 'altyazı ' + p.id.slice(0, 4), write: 'yazı ' + p.id.slice(0, 4),
         draw: img, sketch: img, selfie: img, mimic: img, final: img,
-        vote: v.data.gallery?.find(g => !v.data.mine.includes(g.key))?.key
+        vote: v.data.gallery?.find(g => !v.data.mine?.includes(g.key))?.key
       }[k];
       send(r, p.token, { type: 'answer', value });
     }
@@ -285,4 +286,136 @@ test('a drawing is linked to the photo it was drawn on', () => {
   while (r.phase !== 'draw' && r.phase !== 'end') send(r, r.host, { type: 'next' });
   assert.equal(r.phase, 'draw');
   assert.equal(photoUnder(r, ps[1].id), r.players.find(p => p.id === r.data.focus).image);
+});
+
+// Puts the next step of the plan on a given game, so a test can play it straight away.
+function playNext(r, k) {
+  const i = r.plan.findIndex((s, j) => j > r.step && s.t !== undefined && s.k !== 'intro' && s.k !== 'standings');
+  r.plan[i] = { ...r.plan[i], k };
+  while (r.step < i - 1 || !['intro', 'reveal', 'standings'].includes(r.phase)) send(r, r.host, { type: 'next' });
+  send(r, r.host, { type: 'next' });
+}
+
+test('every classic round ends with one of the seven party games, as players and photos allow', () => {
+  const { r } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  const party = r.plan.filter((s, i) => i % 9 === 7).map(s => s.k);
+  assert.deepEqual([...new Set(party)].sort(), ['buyer', 'estimate', 'fast', 'impostor', 'quiz', 'story', 'zoom']);
+  const two = create('AB23C', { length: 'long' });
+  join(two, { name: 'A' }); join(two, { name: 'B' });
+  send(two, two.host, { type: 'start' });
+  const p2 = two.plan.filter((s, i) => i % 9 === 7).map(s => s.k);
+  assert.ok(!p2.includes('impostor') && !p2.includes('zoom'), 'no impostor with two players, no zoom without photos');
+});
+
+test('8 seconds: get ready, type, answers grouped in the room language, captain strikes one, unique answers +50', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  playNext(r, 'fast');
+  assert.equal(r.phase, 'fastready');
+  const category = r.secret.category;
+  assert.ok(!JSON.stringify(view(r, ps[0].token)).includes(category), 'category hidden while getting ready');
+  tick(r, r.deadline);
+  assert.equal(r.phase, 'fast');
+  assert.equal(r.data.prompt, category);
+  send(r, ps[0].token, { type: 'answer', value: '  İstanbul ' });
+  send(r, ps[1].token, { type: 'answer', value: 'istanbul' });
+  tick(r, r.deadline); // time is up: the third player is locked out
+  assert.equal(r.phase, 'fastcheck');
+  assert.equal(r.data.answers.length, 1, 'İstanbul and istanbul are the same answer in Turkish');
+  assert.deepEqual(r.data.answers[0].ids.sort(), [ps[0].id, ps[1].id].sort());
+  send(r, r.host, { type: 'next' });
+  assert.deepEqual([r.data.points[ps[0].id], r.data.points[ps[1].id], r.data.points[ps[2].id]], [100, 100, undefined]);
+
+  playNext(r, 'fast');
+  tick(r, r.deadline);
+  send(r, ps[0].token, { type: 'answer', value: 'çadır' });
+  send(r, ps[1].token, { type: 'answer', value: 'uyku tulumu' });
+  send(r, ps[2].token, { type: 'answer', value: 'kek' });
+  const wrong = r.data.answers.find(g => g.text === 'kek').key;
+  assert.throws(() => send(r, ps[1].token, { type: 'reject', key: wrong }), /auth/, 'only the captain or the TV can strike answers');
+  send(r, r.host, { type: 'reject', key: wrong });
+  send(r, r.host, { type: 'next' });
+  assert.deepEqual(ps.map(p => r.data.points[p.id] || 0), [150, 150, 0]);
+});
+
+test('closest guess wins: ties share, decimals follow the card, the answer stays hidden', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  playNext(r, 'estimate');
+  assert.equal(r.phase, 'estimate');
+  const answer = r.secret.answer;
+  assert.ok(!JSON.stringify(view(r, ps[0].token)).includes(String(answer)) || String(answer).length < 3, 'answer not sent to phones');
+  if (r.data.decimals === 0) assert.throws(() => send(r, ps[0].token, { type: 'answer', value: answer + 0.5 }), /badNumber/);
+  assert.throws(() => send(r, ps[0].token, { type: 'answer', value: '12' }), /badNumber/);
+  send(r, ps[0].token, { type: 'answer', value: answer - 3 });
+  send(r, ps[1].token, { type: 'answer', value: answer + 3 });
+  send(r, ps[2].token, { type: 'answer', value: answer + 10 });
+  assert.equal(r.phase, 'reveal');
+  assert.deepEqual(r.data.winners.sort(), [ps[0].id, ps[1].id].sort());
+  assert.equal(r.data.points[ps[0].id], 300);
+  assert.equal(r.data.points[ps[2].id], undefined);
+  assert.equal(r.data.answer, answer);
+  assert.match(r.data.source, /^https:\/\//);
+  assert.deepEqual(r.data.guesses.map(g => g.diff), [3, 3, 10]);
+});
+
+test('quiz: one right option, harder questions pay more, the right answer stays on the server', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  playNext(r, 'quiz');
+  const right = r.secret.correct;
+  assert.equal(view(r, ps[0].token).data.correct, undefined);
+  send(r, ps[0].token, { type: 'answer', value: right });
+  send(r, ps[1].token, { type: 'answer', value: (right + 1) % 4 });
+  send(r, ps[2].token, { type: 'answer', value: right, joker: true });
+  assert.equal(r.data.points[ps[0].id], [100, 150, 200][r.data.level - 1]);
+  assert.equal(r.data.points[ps[2].id], 2 * [100, 150, 200][r.data.level - 1]);
+  assert.equal(r.data.points[ps[1].id], undefined);
+  assert.ok(r.data.explain);
+});
+
+test('impostor: only the impostor misses the word, the TV never shows it, and votes decide the points', () => {
+  const { r, ps } = room(4, 'long');
+  send(r, r.host, { type: 'start' });
+  playNext(r, 'impostor');
+  const imp = r.secret.impostor, word = r.secret.word;
+  for (const p of ps) assert.equal(view(r, p.token).data.word, p.id === imp ? null : word);
+  assert.ok(!JSON.stringify(view(r, r.host)).includes(word), 'the TV shows the category only');
+  for (const p of ps) send(r, p.token, { type: 'answer', value: img });
+  assert.equal(r.phase, 'impostorvote');
+  assert.throws(() => send(r, ps[0].token, { type: 'answer', value: ps[0].id }), /own/);
+  for (const p of ps) send(r, p.token, { type: 'answer', value: p.id === imp ? ps.find(x => x.id !== imp).id : imp });
+  assert.equal(r.data.caught, true);
+  for (const p of ps) assert.equal(r.data.points[p.id] || 0, p.id === imp ? 0 : 150);
+});
+
+test('zoom: the person in the photo sits it out and an earlier right guess earns more', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  playNext(r, 'zoom');
+  const subject = r.secret.subject;
+  assert.equal(view(r, ps.find(p => p.id === subject).token).needed.includes(subject), false);
+  const [a, b] = ps.filter(p => p.id !== subject);
+  act(r, a.token, { op: 'z1', turn: r.turn, type: 'answer', value: subject }, r.deadline - 19000);
+  act(r, b.token, { op: 'z2', turn: r.turn, type: 'answer', value: subject }, r.deadline - 4000);
+  assert.ok(r.data.points[a.id] > r.data.points[b.id] && r.data.points[b.id] >= 50);
+});
+
+test('story chain: one writer at a time sees only the line before, then the room votes', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  playNext(r, 'story');
+  const opener = r.data.prompt;
+  const lines = [];
+  while (r.phase === 'story') {
+    const w = ps.find(p => p.id === r.data.writer);
+    for (const p of ps) assert.equal(view(r, p.token).data.prev, p === w ? (lines.at(-1) || opener) : undefined);
+    const line = 'Satır ' + lines.length;
+    lines.push(line);
+    send(r, w.token, { type: 'answer', value: line });
+  }
+  assert.equal(r.phase, 'vote');
+  assert.deepEqual(r.data.story, [opener, ...lines]);
+  assert.equal(r.data.gallery.length, 3);
 });

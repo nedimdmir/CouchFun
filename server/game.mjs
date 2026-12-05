@@ -25,29 +25,35 @@ const shuffle = items => {
 };
 
 export const LANGS = Object.keys(bank);
-export const VERSION = 4; // bump when the room shape changes; older saved rooms are treated as gone
+export const VERSION = 5; // bump when the room shape changes; older saved rooms are treated as gone
 export const MAX_PLAYERS = 8;
 export const AVATARS = 12;
 export const TIMERS = {
   intro: 10, who: 35, guess: 35, label: 30, rather: 30, picture: 35, truth: 30, scale: 35,
   word: 75, caption: 75, write: 75, author: 35, draw: 120, sketch: 120, selfie: 60, mimic: 60,
-  vote: 40, final: 75, reveal: 16, standings: 14
+  vote: 40, final: 75, reveal: 16, standings: 14,
+  // party games: fastready is the 3 s "get ready", fast gives ~8 s to type plus a second for the phones to catch up
+  fastready: 3, fast: 9, fastcheck: 15, buyer: 30, estimate: 35, quiz: 25, impostor: 90, impostorvote: 40, zoom: 20, story: 35
 };
 const ROUNDS = { short: 3, normal: 6, long: 9 };
 const MODES = ['classic', 'relay'];
 const RELAY_ROUNDS = 4;
 const OTHER_CREATIVE = ['word', 'sketch', 'caption', 'mimic', 'write'];
 const MIX_A = ['rather', 'truth', 'picture', 'scale'];
-const ANSWER = ['who', 'guess', 'label', 'rather', 'picture', 'truth', 'scale', 'word', 'caption', 'write', 'author', 'draw', 'sketch', 'selfie', 'mimic', 'vote', 'final'];
-const JOKER = ['who', 'guess', 'label', 'rather', 'picture', 'truth', 'scale', 'vote', 'author'];
-const CHOICE = ['guess', 'label', 'rather', 'picture', 'truth'];
+const ANSWER = ['fast', 'buyer', 'estimate', 'quiz', 'impostor', 'impostorvote', 'zoom', 'story', 'who', 'guess', 'label', 'rather', 'picture', 'truth', 'scale', 'word', 'caption', 'write', 'author', 'draw', 'sketch', 'selfie', 'mimic', 'vote', 'final'];
+const JOKER = ['buyer', 'estimate', 'quiz', 'impostorvote', 'zoom', 'who', 'guess', 'label', 'rather', 'picture', 'truth', 'scale', 'vote', 'author'];
+const CHOICE = ['quiz', 'guess', 'label', 'rather', 'picture', 'truth'];
 const CAMERA = ['selfie', 'mimic']; // a player without a camera may skip these (or draw themselves instead)
-const TEXT = ['word', 'caption', 'write'];
+const TEXT = ['word', 'caption', 'write', 'fast', 'story'];
+const PICK_PLAYER = ['who', 'author', 'buyer', 'impostorvote', 'zoom']; // answers that name a player
 const VOTED = ['word', 'caption', 'draw', 'sketch', 'selfie', 'mimic'];
 const FOCUS = ['guess', 'rather', 'truth', 'scale']; // the round's star answers, everyone else predicts
 // A "label" card is either a focus question or a consensus one, set per card.
 const isFocus = r => FOCUS.includes(r.phase) || (r.phase === 'label' && r.data.mode === 'focus');
 const CUSTOM_MAX = 30, CUSTOM_PER_PLAYER = 8;
+// The seven party games; one of them closes each classic round (see begin()).
+const PARTY = ['fast', 'buyer', 'estimate', 'quiz', 'impostor', 'zoom', 'story'];
+const STORY_WRITERS = 5; // keeps the sequential story to a few minutes
 const AUTHOR_ROUNDS = 3;
 
 // Pictures are stored apart from the room (api.mjs); the room only holds their ids.
@@ -184,12 +190,14 @@ function begin(r, now) {
     // Drawing on a photo and guided selfies come up most: two rounds in three, alternating, so a game of
     // three or more rounds has both. Every third round takes one of the other creative games.
     const photoGames = shuffle(['draw', 'selfie']);
+    // Sahtekâr Ressam needs three players, Yakın Plan a photo to zoom into.
+    const party = shuffle(PARTY.filter(g => (g !== 'impostor' || r.players.length >= 3) && (g !== 'zoom' || r.players.some(p => p.image))));
     let photoTurn = 0;
     for (let i = 0; i < n; i++) {
       const t = themes[i % themes.length];
       const f = focus[i % focus.length];
       const creative = i % 3 === 1 ? others[Math.floor(i / 3) % others.length] : photoGames[photoTurn++ % 2];
-      const seq = ['intro', 'who', 'guess', mixA[i % 4], 'label', creative, mixA[(i + 1) % 4], 'who', 'standings'];
+      const seq = ['intro', 'who', 'guess', mixA[i % 4], 'label', creative, mixA[(i + 1) % 4], party[i % party.length], 'standings'];
       for (const k of seq) r.plan.push({ k, t, f, round: i + 1 });
     }
     r.plan.push({ k: 'final', round: n + 1 });
@@ -240,8 +248,42 @@ function next(r, now) {
     return phase(r, 'label', { ...base, prompt: c.text, options: c.options, mode: 'crowd', by: c.by }, now);
   }
   if (s.k === 'mimic') return phase(r, 'mimic', { ...base, prompt: L.ui.mimic, target: mimicFace(r) }, now);
+  if (s.k === 'zoom') {
+    const withPhoto = r.players.filter(p => p.image);
+    const seen = r.used.zoom || [];
+    const left = withPhoto.filter(p => !seen.includes(p.id));
+    const subject = pick(left.length ? left : withPhoto);
+    r.used.zoom = left.length ? [...seen, subject.id] : [subject.id];
+    r.secret = { subject: subject.id };
+    // The TV zooms out from (cx, cy) of the photo; the answer stays on the server until the reveal.
+    return phase(r, 'zoom', { ...base, prompt: L.ui.zoom, image: subject.image, cx: 0.25 + Math.random() * 0.5, cy: 0.2 + Math.random() * 0.45 }, now);
+  }
   const c = card(r, s.k, theme);
   const t = say(r, c);
+  if (s.k === 'fast') {
+    r.secret = { category: t };
+    return phase(r, 'fastready', { ...base, prompt: L.ui.fastReady }, now);
+  }
+  if (s.k === 'buyer') return phase(r, 'buyer', { ...base, prompt: L.ui.buyer, product: { name: t[0], desc: t[1], price: t[2], emoji: c.emoji } }, now);
+  if (s.k === 'estimate') {
+    r.secret = { answer: c.answer, source: c.source, asOf: c.asOf || '' };
+    return phase(r, 'estimate', { ...base, prompt: t[0], unit: t[1], decimals: c.decimals }, now);
+  }
+  if (s.k === 'quiz') {
+    const order = shuffle([0, 1, 2, 3]);
+    r.secret = { correct: order.indexOf(c.correct), explain: t[5], level: c.level };
+    return phase(r, 'quiz', { ...base, prompt: t[0], options: order.map(i => t[1 + i]), level: c.level }, now);
+  }
+  if (s.k === 'impostor') {
+    // One secret impostor gets only the category; everyone else also gets the thing to draw.
+    r.secret = { impostor: pick(r.players).id, word: t[1] };
+    return phase(r, 'impostor', { ...base, prompt: L.ui.impostor, category: t[0] }, now);
+  }
+  if (s.k === 'story') {
+    const writers = shuffle(r.players.map(p => p.id)).slice(0, STORY_WRITERS);
+    r.story = { opener: t, writers, lines: [] };
+    return phase(r, 'story', { ...base, prompt: t, writer: writers[0], step: 1, steps: writers.length }, now);
+  }
   if (s.k === 'rather') return phase(r, 'rather', { ...base, prompt: named(L.ui.rather), options: t }, now);
   if (s.k === 'truth') return phase(r, 'truth', { ...base, prompt: named(t), options: [L.ui.yes, L.ui.no] }, now);
   if (Array.isArray(t)) return phase(r, s.k, { ...base, prompt: named(t[0]), options: t.slice(1), ...(c.mode ? { mode: c.mode } : {}) }, now);
@@ -286,7 +328,7 @@ function settle(r, now) {
   const x2 = e => (e.joker ? 2 : 1);
 
   // Consensus questions: points for every other player who answered the same.
-  if (k === 'who' || k === 'picture' || (k === 'label' && !isFocus(r))) {
+  if (k === 'who' || k === 'buyer' || k === 'picture' || (k === 'label' && !isFocus(r))) {
     const counts = tally(entries);
     const per = 100;
     for (const [id, e] of entries) {
@@ -295,7 +337,102 @@ function settle(r, now) {
       if (agree > 0) stat(member(r, id), 'sync');
     }
     if (k === 'who') for (const [target, n] of Object.entries(counts)) stat(member(r, target), 'star', n);
-    return reveal(r, { kind: k, prompt: r.data.prompt, options: r.data.options, counts, picks, points, jokers, by: r.data.by }, now);
+    return reveal(r, { kind: k, prompt: r.data.prompt, options: r.data.options, counts, picks, points, jokers, by: r.data.by, product: r.data.product }, now);
+  }
+
+  // Sekiz Saniyede Yaz: answers are locked, grouped (spaces and case ignored, by the room's language) and shown
+  // together; the captain can strike out any that don't fit, then every remaining answer scores.
+  if (k === 'fastready') return phase(r, 'fast', { ...r.data, prompt: r.secret.category }, now);
+  if (k === 'fast') {
+    const groups = new Map();
+    for (const [id, e] of entries) {
+      const key = e.value.toLocaleLowerCase(r.lang).replace(/\s+/g, ' ').trim();
+      if (!groups.has(key)) groups.set(key, { key: 'a' + groups.size, text: e.value, ids: [] });
+      groups.get(key).ids.push(id);
+    }
+    const answers = [...groups.values()];
+    if (!answers.length) return reveal(r, { kind: 'fast', prompt: r.data.prompt, answers, rejected: [], points }, now);
+    return phase(r, 'fastcheck', { ...r.data, answers, rejected: [] }, now);
+  }
+  if (k === 'fastcheck') {
+    for (const g of r.data.answers) {
+      if (r.data.rejected.includes(g.key)) continue;
+      for (const id of g.ids) points[id] = 100 + (g.ids.length === 1 ? 50 : 0); // +50 when nobody else thought of it
+    }
+    return reveal(r, { kind: 'fast', prompt: r.data.prompt, answers: r.data.answers, rejected: r.data.rejected, points }, now);
+  }
+
+  // En Yakın Tahmin: the closest guess (or every guess tied for closest) wins; no valid guess, no points.
+  if (k === 'estimate') {
+    const { answer, source, asOf } = r.secret;
+    const guesses = entries.map(([id, e]) => ({ id, value: e.value, diff: Math.round(Math.abs(e.value - answer) * 1e6) / 1e6 }));
+    const best = Math.min(...guesses.map(g => g.diff));
+    const winners = guesses.filter(g => g.diff === best).map(g => g.id);
+    for (const id of winners) {
+      points[id] = 300 * x2(r.entries[id]);
+      stat(member(r, id), 'mind');
+    }
+    guesses.sort((a, b) => a.diff - b.diff);
+    return reveal(r, { kind: 'estimate', prompt: r.data.prompt, unit: r.data.unit, answer, source, asOf, guesses, winners, points, jokers }, now);
+  }
+
+  // Bilgi Masası: one right answer; harder questions pay more.
+  if (k === 'quiz') {
+    const { correct, explain, level } = r.secret;
+    for (const [id, e] of entries) {
+      if (e.value !== correct) continue;
+      points[id] = [100, 150, 200][level - 1] * x2(e);
+      stat(member(r, id), 'mind');
+    }
+    return reveal(r, { kind: 'quiz', prompt: r.data.prompt, options: r.data.options, truth: correct, explain, level, picks, points, jokers }, now);
+  }
+
+  // Sahtekâr Ressam: everyone's drawing goes up with its author, then the room votes for the impostor.
+  if (k === 'impostor') {
+    const items = entries.filter(([, e]) => e.value != null).map(([id, e]) => ({ img: e.value, by: id }));
+    return phase(r, 'impostorvote', { ...r.data, gallery: shuffle(items).map((it, i) => ({ ...it, key: 'g' + i })) }, now);
+  }
+  if (k === 'impostorvote') {
+    const { impostor, word } = r.secret;
+    const counts = tally(entries);
+    const top = Math.max(0, ...Object.values(counts));
+    // Caught only when the impostor alone has the most votes; otherwise they slipped away.
+    const caught = top > 0 && counts[impostor] === top && Object.values(counts).filter(n => n === top).length === 1;
+    if (caught) {
+      for (const [id, e] of entries) if (e.value === impostor) { points[id] = 150 * x2(e); stat(member(r, id), 'mind'); }
+    } else {
+      points[impostor] = 300;
+      stat(member(r, impostor), 'sly');
+    }
+    return reveal(r, { kind: 'impostor', prompt: r.data.prompt, category: r.data.category, word, impostor, caught, counts, picks, gallery: r.data.gallery, points, jokers }, now);
+  }
+
+  // Yakın Plan: a right guess earns more the earlier it came in.
+  if (k === 'zoom') {
+    const subject = r.secret.subject;
+    const total = TIMERS.zoom * 1000;
+    for (const [id, e] of entries) {
+      if (e.value !== subject) continue;
+      const left = Math.max(0, Math.min(1, (r.deadline - e.at) / total));
+      points[id] = Math.max(50, Math.round(30 * left) * 10) * x2(e);
+      stat(member(r, id), 'mind');
+    }
+    return reveal(r, { kind: 'zoom', prompt: r.data.prompt, image: r.data.image, subject, picks, points, jokers }, now);
+  }
+
+  // Hikâye Zinciri: one writer at a time, each sees only the line before; then the room votes the funniest line.
+  if (k === 'story') {
+    const z = r.story;
+    const line = r.entries[r.data.writer]?.value;
+    if (line) z.lines.push({ id: r.data.writer, text: line });
+    if (r.data.step < z.writers.length) return phase(r, 'story', { ...r.data, writer: z.writers[r.data.step], step: r.data.step + 1 }, now);
+    r.story = null;
+    const story = [z.opener, ...z.lines.map(l => l.text)];
+    const items = z.lines.map(l => ({ text: l.text, authors: [l.id] }));
+    r.data = { ...r.data, story };
+    if (items.length >= 2) return startVote(r, now, items, 'story', lang(r).ui.storyVote);
+    for (const l of z.lines) points[l.id] = 100;
+    return reveal(r, { kind: 'story', prompt: r.data.prompt, story, gallery: items.map(it => ({ ...it, votes: 0 })), points, jokers: [] }, now);
   }
 
   // Focus questions: the round's star answers honestly, everyone else predicts them.
@@ -375,7 +512,7 @@ function settle(r, now) {
     const counts = tally(entries);
     const top = Math.max(0, ...Object.values(counts));
     const per = r.secret.double ? 200 : 100;
-    const statKey = { draw: 'artist', sketch: 'artist', final: 'artist', word: 'writer', caption: 'writer', selfie: 'poser', mimic: 'poser' }[r.secret.source];
+    const statKey = { draw: 'artist', sketch: 'artist', final: 'artist', word: 'writer', caption: 'writer', story: 'writer', selfie: 'poser', mimic: 'poser' }[r.secret.source];
     for (const [key, n] of Object.entries(counts)) {
       for (const a of r.secret.authors[key] || []) {
         points[a] = (points[a] || 0) + n * per;
@@ -386,7 +523,7 @@ function settle(r, now) {
       if (counts[e.value] === top && top > 1) points[id] = (points[id] || 0) + 50 * x2(e);
     }
     const gallery = r.data.gallery.map(g => ({ ...g, votes: counts[g.key] || 0, authors: r.secret.authors[g.key] || [] }));
-    return reveal(r, { kind: r.secret.source, prompt: r.data.prompt, gallery, picks, points, jokers }, now);
+    return reveal(r, { kind: r.secret.source, prompt: r.data.prompt, gallery, picks, points, jokers, story: r.data.story }, now);
   }
 }
 
@@ -429,7 +566,7 @@ export function act(r, token, a, now = Date.now()) {
   const k = r.phase;
   const admin = who === 'host' || who === r.leader;
 
-  if (['start', 'next', 'again', 'settings', 'remove', 'close'].includes(a.type)) {
+  if (['start', 'next', 'again', 'settings', 'remove', 'close', 'reject'].includes(a.type)) {
     if (!admin) fail('auth', 403);
     if (a.type === 'close') r.closed = true; // api.mjs wipes the room, photos included
     else if (a.type === 'start' && k === 'lobby') begin(r, now);
@@ -439,7 +576,10 @@ export function act(r, token, a, now = Date.now()) {
       r.custom = r.custom.filter(c => c.by !== a.id && c.base !== a.id); // their questions, and drawings on their photo, go too
       if (r.leader === a.id) r.leader = r.players[0]?.id || null;
     } else if (a.type === 'next' && TIMERS[k]) advance(r, now);
-    else if (a.type === 'again' && k === 'end') {
+    else if (a.type === 'reject' && k === 'fastcheck' && r.data.answers.some(g => g.key === a.key)) {
+      // the captain strikes out (or restores) an answer that doesn't fit the category
+      r.data.rejected = r.data.rejected.includes(a.key) ? r.data.rejected.filter(x => x !== a.key) : [...r.data.rejected, a.key];
+    } else if (a.type === 'again' && k === 'end') {
       r.players.forEach(reset);
       phase(r, 'lobby', {}, now);
     } else fail('stale', 409);
@@ -471,10 +611,16 @@ export function act(r, token, a, now = Date.now()) {
     if (!voters(r).some(x => x.id === who)) fail('invalid');
     let v = a.value;
     if (a.skip === true) { if (!CAMERA.includes(k)) fail('invalid'); v = null; }
-    else if (k === 'who' || k === 'author') { if (!member(r, v)) fail('invalid'); }
+    else if (PICK_PLAYER.includes(k)) {
+      if (!member(r, v)) fail('invalid');
+      if (k === 'impostorvote' && v === who) fail('own');
+    } else if (k === 'estimate') {
+      // the phone parses the number in the room's language; here it must be a finite number (whole when asked)
+      if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1e12 || (r.data.decimals === 0 && !Number.isInteger(v))) fail('badNumber');
+    }
     else if (CHOICE.includes(k)) { if (!Number.isInteger(v) || v < 0 || v >= r.data.options.length) fail('invalid'); }
     else if (k === 'scale') { if (!Number.isInteger(v) || v < 1 || v > 10) fail('invalid'); }
-    else if (TEXT.includes(k)) { v = clean(v, 80); if (!v) fail('invalid'); }
+    else if (TEXT.includes(k)) { v = clean(v, k === 'story' ? 120 : k === 'fast' ? 40 : 80); if (!v) fail('invalid'); }
     else if (k === 'vote') {
       if (!r.data.gallery.some(g => g.key === v)) fail('invalid');
       if (r.secret.authors[v]?.includes(who)) fail('own');
@@ -484,7 +630,7 @@ export function act(r, token, a, now = Date.now()) {
       if (p.jokers < 1) fail('noJoker');
       p.jokers--;
     }
-    r.entries[who] = { value: v, joker };
+    r.entries[who] = { value: v, joker, at: now };
     if (Object.keys(r.entries).length >= voters(r).length) settle(r, now);
   } else fail('stale', 409);
   r.seen[who] = [...(r.seen[who] || []).slice(-24), a.op];
@@ -494,6 +640,8 @@ export function act(r, token, a, now = Date.now()) {
 function voters(r) {
   if (r.phase === 'vote') return r.players.filter(p => r.data.gallery.some(g => !r.secret.authors[g.key]?.includes(p.id)));
   if (r.phase === 'author') return r.players.filter(p => p.id !== r.secret.author);
+  if (r.phase === 'zoom') return r.players.filter(p => p.id !== r.secret.subject);
+  if (r.phase === 'story') return r.players.filter(p => p.id === r.data.writer);
   return r.players;
 }
 
@@ -506,6 +654,9 @@ export function view(r, token) {
     data.base = r.relay.images[i];
     data.subject = r.relay.ids[i];
   }
+  // Secrets per player: the impostor doesn't get the word; a story writer sees only the line before.
+  if (r.phase === 'impostor' && who !== 'host') data.word = who === r.secret.impostor ? null : r.secret.word;
+  if (r.phase === 'story' && who === r.data.writer) data.prev = r.story.lines.at(-1)?.text || r.story.opener;
   if (r.phase === 'vote' && who !== 'host') data.mine = Object.keys(r.secret.authors).filter(key => r.secret.authors[key].includes(who));
   const mine = who !== 'host' && r.entries[who];
   return {

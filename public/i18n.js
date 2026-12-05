@@ -25,7 +25,18 @@ globalThis.MasaText = {
     cMine: n => `Eklediğin sorular (${n})`, cLeft: n => `${n} karakter kaldı`, cOpen: '➕ Soru ekle', cClose: 'Kapat',
     cameraAlt: 'Kameran yok ya da çalışmıyor mu?', fromGallery: '🖼️ Galeriden seç', drawInstead: '✏️ Kendini çiz', skipRound: '⏭️ Bu turu geç',
     drawYourself: 'Kamerasız oynuyorsun: kendini bu görevdeki gibi çiz!', skipped: 'Bu turu geçtin.',
+    tvFastReady: 'Kategori gelince 8 saniyeniz var. Parmaklar hazır!', tvFast: 'Hızlı! Kategoriye uyan bir şey yaz.', fastPh: 'Aklına ilk geleni yaz…',
+    fastCheck: 'Kategoriye uymayan cevabın üstüne dokunup ele, sonra devam et.', fastCheckWait: 'Kaptan cevapları kontrol ediyor…', onlyYou: '⭐ bir tek o',
+    estimatePh: 'Tahminin', unitIs: u => `Birim: ${u}`, numWhole: 'Bu soru tam sayı istiyor.', numSep: 'Ondalık için virgül kullan, binlik ayırıcı yazma (ör. 1234,5).',
+    numBad: 'Sadece bir sayı yaz.', answerIs: 'Doğru cevap', diffIs: d => `fark ${d}`, source: 'Kaynak', closest: '🏆 En yakın', noGuess: 'Geçerli tahmin yok, bu tur puansız.',
+    levels: ['Kolay', 'Orta', 'Zor'], tvEstimate: u => `Tahmininizi telefonunuza yazın (${u}). En yakın olan kazanır!`,
+    impostorYou: 'Sen sahtekârsın! 🤫 Kelimeyi bilmiyorsun, kategori:', impostorDraw: w => `Çiz: ${w}`, tvImpostor: 'Herkes gizli kelimeyi çiziyor, biri hariç…',
+    impostorWho: 'Sahtekâr kim?', caught: n => `${n} yakalandı! 🕵️`, escaped: n => `${n} kaçmayı başardı! 😈`, wordWas: w => `Gizli kelime: ${w}`,
+    zoomHint: 'Fotoğraf yavaş yavaş açılıyor. Ne kadar erken bilirsen o kadar çok puan!', zoomYou: 'Bu senin fotoğrafın! Bu turu izle 😄', zoomWas: n => `Bu fotoğraf ${n}!`,
+    storyWriting: n => `${n} yazıyor…`, storyStep: (a, b) => `${a}/${b}. cümle`, storyPrev: 'Önceki cümle:', storyPh: 'Hikâyeye tek bir cümle ekle…', tvStory: 'Sırayla birer cümle ekliyorsunuz; herkes yalnızca bir önceki cümleyi görüyor.', storyTitle: 'Hikâyemiz',
     phase: {
+      fastready: 'Sekiz Saniyede Yaz', fast: 'Sekiz Saniyede Yaz', fastcheck: 'Sekiz Saniyede Yaz', buyer: 'Bunu Kim Satın Alırdı?', estimate: 'En Yakın Tahmin',
+      quiz: 'Bilgi Masası', impostor: 'Sahtekâr Ressam', impostorvote: 'Sahtekâr Ressam', zoom: 'Yakın Plan', story: 'Hikâye Zinciri',
       who: 'Bu Sensin!', guess: 'Onu Ne Kadar Tanıyorsun?', label: 'Tek Kelime', rather: 'İkilem', picture: 'Resim Seç', truth: 'Doğru mu, Yalan mı?', scale: 'Kaç Puan?',
       word: 'Kelime Oyunu', caption: 'Altyazı Yarışması', write: 'Kim Yazdı?', author: 'Kim Yazdı?', draw: 'Çizim Zamanı', selfie: 'Selfie Yarışı',
       mimic: 'Taklitçi', sketch: 'Boş Tuval', vote: 'Oylama', final: 'Büyük Final: Sırayla Portre', standings: 'Puan Durumu'
@@ -63,7 +74,7 @@ globalThis.MasaText = {
       noRoom: 'Oda bulunamadı. Kodu kontrol et.', started: 'Oyun başlamış. Bir sonraki oyunu bekle.', full: 'Oda dolu.',
       duplicate: 'Bu isim alınmış, başka bir isim seç.', name: 'Bir isim yaz.', needPlayers: 'Başlamak için en az 2 oyuncu gerekli.',
       invalidMedia: 'Görsel geçersiz ya da çok büyük.', tooLarge: 'Görsel çok büyük.', stale: 'Ekran güncellendi, tekrar dene.',
-      emptyQuestion: 'Önce sorunu yaz.', tooLong: 'Çok uzun: en fazla 120 karakter.', badOptions: 'En az 2 farklı seçenek yaz (her biri en fazla 40 karakter).', emptyDrawing: 'Önce bir şey çiz.',
+      badNumber: 'Geçerli bir sayı yaz.', emptyQuestion: 'Önce sorunu yaz.', tooLong: 'Çok uzun: en fazla 120 karakter.', badOptions: 'En az 2 farklı seçenek yaz (her biri en fazla 40 karakter).', emptyDrawing: 'Önce bir şey çiz.',
       own: 'Kendine oy veremezsin.', noJoker: 'Jokerin kalmadı.', submitted: 'Zaten cevapladın.', auth: 'Oturumun sona erdi.',
       origin: 'Sunucu bağlantıyı reddetti.', network: 'Sunucuya ulaşılamıyor. Aynı Wi-Fi\'da mısın?', other: c => `Bir şeyler ters gitti (${c}).`
     }
@@ -93,7 +104,18 @@ globalThis.MasaText = {
     cMine: n => `Your questions (${n})`, cLeft: n => `${n} characters left`, cOpen: '➕ Add a question', cClose: 'Close',
     cameraAlt: 'No camera, or it won\'t work?', fromGallery: '🖼️ Choose from gallery', drawInstead: '✏️ Draw yourself', skipRound: '⏭️ Skip this round',
     drawYourself: 'Playing without a camera: draw yourself doing the task!', skipped: 'You skipped this round.',
+    tvFastReady: 'When the category appears you have 8 seconds. Fingers ready!', tvFast: 'Quick! Type something that fits the category.', fastPh: 'Type the first thing you think of…',
+    fastCheck: 'Tap any answer that doesn\'t fit to strike it out, then carry on.', fastCheckWait: 'The captain is checking the answers…', onlyYou: '⭐ only one',
+    estimatePh: 'Your guess', unitIs: u => `Unit: ${u}`, numWhole: 'This question wants a whole number.', numSep: 'Use a dot for decimals and no thousands separators (e.g. 1234.5).',
+    numBad: 'Type just a number.', answerIs: 'The answer', diffIs: d => `off by ${d}`, source: 'Source', closest: '🏆 Closest', noGuess: 'No valid guesses, no points this time.',
+    levels: ['Easy', 'Medium', 'Hard'], tvEstimate: u => `Type your guess on your phone (${u}). Closest wins!`,
+    impostorYou: 'You\'re the impostor! 🤫 You don\'t know the word, only the category:', impostorDraw: w => `Draw: ${w}`, tvImpostor: 'Everyone is drawing the secret word, except one of you…',
+    impostorWho: 'Who is the impostor?', caught: n => `${n} got caught! 🕵️`, escaped: n => `${n} got away with it! 😈`, wordWas: w => `The secret word: ${w}`,
+    zoomHint: 'The photo slowly zooms out. The earlier you know, the more you score!', zoomYou: 'It\'s your photo! Sit back and watch 😄', zoomWas: n => `It was ${n}!`,
+    storyWriting: n => `${n} is writing…`, storyStep: (a, b) => `Line ${a} of ${b}`, storyPrev: 'The line before:', storyPh: 'Add one sentence to the story…', tvStory: 'You take turns adding a line; each of you sees only the one before.', storyTitle: 'Our story',
     phase: {
+      fastready: 'Eight Seconds', fast: 'Eight Seconds', fastcheck: 'Eight Seconds', buyer: 'Who Would Buy This?', estimate: 'Closest Guess',
+      quiz: 'Quiz Table', impostor: 'The Impostor Artist', impostorvote: 'The Impostor Artist', zoom: 'Close-Up', story: 'Story Chain',
       who: 'Who Is It?', guess: 'Read Their Mind', label: 'One Word', rather: 'Dilemma', picture: 'Picture This', truth: 'True or False?', scale: 'Rate It',
       word: 'Wordplay', caption: 'Caption Contest', write: 'Who Wrote It?', author: 'Who Wrote It?', draw: 'Doodle Time', selfie: 'Selfie Showdown',
       mimic: 'Copycat', sketch: 'Blank Canvas', vote: 'Vote', final: 'Grand Finale: Pass the Portrait', standings: 'Scoreboard'
@@ -131,7 +153,7 @@ globalThis.MasaText = {
       noRoom: 'Room not found. Check the code.', started: 'The game has started. Wait for the next one.', full: 'The room is full.',
       duplicate: 'That name is taken, pick another.', name: 'Type a name.', needPlayers: 'At least 2 players are needed.',
       invalidMedia: 'The image is invalid or too large.', tooLarge: 'The image is too large.', stale: 'The screen moved on, try again.',
-      emptyQuestion: 'Write your question first.', tooLong: 'Too long: 120 characters at most.', badOptions: 'Write at least 2 different options (40 characters each at most).', emptyDrawing: 'Draw something first.',
+      badNumber: 'Type a valid number.', emptyQuestion: 'Write your question first.', tooLong: 'Too long: 120 characters at most.', badOptions: 'Write at least 2 different options (40 characters each at most).', emptyDrawing: 'Draw something first.',
       own: 'You can\'t vote for yourself.', noJoker: 'No jokers left.', submitted: 'You already answered.', auth: 'Your session has ended.',
       origin: 'The server refused the connection.', network: 'Can\'t reach the server. Are you on the same Wi-Fi?', other: c => `Something went wrong (${c}).`
     }

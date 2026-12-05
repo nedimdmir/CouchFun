@@ -1,6 +1,11 @@
 // Turkish game-side texts (cards live in cards.mjs; screen texts in public/i18n.js).
 export const TR = {
   ui: {
+    "fastReady": "Hazır ol! Kategori geliyor…",
+    "buyer": "Aramızda bunu ilk kim satın alır?",
+    "zoom": "Bu fotoğraf kimin?",
+    "impostor": "Gizli kelimeyi çiz! Sahtekâr sadece kategoriyi biliyor.",
+    "storyVote": "Hikâyenin en komik cümlesi hangisi?",
     "rather": "{name} hangisini seçerdi?",
     "yes": "👍 Evet",
     "no": "👎 Hayır",

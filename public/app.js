@@ -15,6 +15,22 @@
   const FOCUS = ['guess', 'rather', 'truth', 'scale'];
   const ABOUT = [...FOCUS, 'label', 'picture', 'draw', 'word', 'caption', 'sketch'];
   // A "label" card is a focus question or a consensus one; the card decides.
+  const PICK_PLAYER = ['who', 'author', 'buyer', 'zoom', 'impostor'];
+  const num = n => Number(n).toLocaleString(lang(), { maximumFractionDigits: 3 });
+  const story = lines => `<div class="story"><b>${t().storyTitle}</b>${lines.map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
+  const product = p => `<div class="product"><div class="p-emoji">${p.emoji}</div><div><h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><span class="price">🏷️ ${esc(p.price)}</span></div></div>`;
+  const elapsed = () => Math.max(0, R.timer - remaining() / 1000);
+  // Reads a typed number the way the room's language writes it: "1234,5" in Turkish, "1234.5" in English.
+  function parseGuess(raw, decimals) {
+    const T = t(), comma = ['tr', 'de', 'es', 'fr'].includes(lang());
+    const s = String(raw).replace(/\s/g, ''), sep = comma ? ',' : '.', other = comma ? '.' : ',';
+    if (!s) return { error: T.numBad };
+    if (s.includes(other)) return { error: T.numSep };
+    if (!(comma ? /^-?\d+(,\d+)?$/ : /^-?\d+(\.\d+)?$/).test(s)) return { error: T.numBad };
+    const n = Number(s.replace(sep, '.'));
+    if (decimals === 0 && !Number.isInteger(n)) return { error: T.numWhole };
+    return { value: n };
+  }
   const isFocusQ = (k, d) => FOCUS.includes(k) || (k === 'label' && d?.mode === 'focus');
   const CAMERA = ['selfie', 'mimic'];
   const GALLERY = ['word', 'caption', 'write', 'draw', 'selfie', 'mimic', 'final'];
@@ -205,10 +221,11 @@
   // When time is nearly up, hand in whatever the player has made instead of losing it.
   let autoSentTurn = -1;
   function autoSend(ms) {
-    if (S.tv || !R || R.mine || ms > 2500 || autoSentTurn === R.turn || !R.needed.includes(R.me)) return;
+    if (S.tv || !R || R.mine || ms > (R.phase === 'fast' ? 1200 : 2500) || autoSentTurn === R.turn || !R.needed.includes(R.me)) return;
     let value = null;
     if (canvasApi?.dirty()) value = canvasApi.export();
-    else if (['word', 'caption', 'write'].includes(R.phase)) value = $('#text')?.value.trim() || null;
+    else if (['word', 'caption', 'write', 'fast', 'story'].includes(R.phase)) value = $('#text')?.value.trim() || null;
+    else if (R.phase === 'estimate') value = parseGuess($('#num')?.value || '', R.data.decimals).value ?? null;
     else if (['selfie', 'mimic'].includes(R.phase)) value = photo || null;
     if (value == null) return;
     autoSentTurn = R.turn;
@@ -285,7 +302,8 @@
     else if (k === 'end') sfx('win');
     else if (k !== 'lobby') sfx('whoosh');
     if (k === 'intro') say(T.sayIntro(d.round, d.theme.name, d.theme.blurb, pl(d.focus)?.name));
-    else if (k === 'vote') say(T.sayVote);
+    else if (k === 'vote') say(d.story ? d.story.join(' ') + ' ' + T.sayVote : T.sayVote);
+    else if (k === 'fast' || k === 'fastcheck') { /* eight seconds: no time to read anything out */ }
     else if (k === 'author') say(T.sayAuthor(d.text));
     else if (k === 'standings') say(T.sayStandings(d.round));
     else if (k === 'end') say(T.sayEnd(d.winners.map(id => pl(id)?.name).join(T.and)));
@@ -389,6 +407,17 @@
     if (k === 'mimic') body = `<p class="hint giant">${esc(d.target)}</p><p class="hint">${T.tvMimic}</p>`;
     if (k === 'final') body = `<p class="hint big-emoji">🖌️</p><p class="hint">${T.tvFinal(d.leg, d.legs)}</p>`;
     if (k === 'vote') body = `<div class="grid gallery">${d.gallery.map((g, i) => `<figure>${media(g)}<figcaption>${String.fromCharCode(65 + i)}${g.subject ? ' · ' + nm(g.subject) : ''}</figcaption></figure>`).join('')}</div>`;
+    if (k === 'fastready') body = `<p class="hint big-emoji">⏱️</p><p class="hint">${T.tvFastReady}</p>`;
+    if (k === 'fast') body = `<p class="hint">${T.tvFast}</p>`;
+    if (k === 'fastcheck') body = `<div class="answers">${d.answers.map(g => `<${R.canControl ? 'button' : 'div'} class="ans ${d.rejected.includes(g.key) ? 'struck' : ''}" ${R.canControl ? `data-act="reject" data-v="${g.key}" data-k="rej-${g.key}"` : ''}><b>${esc(g.text)}</b><span class="voters">${g.ids.map(id => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}</span>`).join('')}</span></${R.canControl ? 'button' : 'div'}>`).join('')}</div>${R.canControl ? `<p class="hint">${T.fastCheck}</p><button class="btn primary" data-act="next" data-k="next">${T.next}</button>` : ''}`;
+    if (k === 'buyer') body = `${product(d.product)}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'md')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
+    if (k === 'estimate') body = `<p class="hint">${T.tvEstimate(esc(d.unit))}</p>`;
+    if (k === 'quiz') body = `<p class="eyebrow">${T.levels[d.level - 1]}</p>${optionGrid(d.options)}`;
+    if (k === 'impostor') body = `<div class="giant-word">${esc(d.category)}</div><p class="hint">${T.tvImpostor}</p>`;
+    if (k === 'impostorvote') body = `<h2>${T.impostorWho}</h2><div class="grid gallery">${d.gallery.map(g => `<figure>${media(g)}<figcaption>${nm(g.by)}</figcaption></figure>`).join('')}</div>`;
+    if (k === 'zoom') body = `<div class="zoom-box"><img ${srcOf(d.image)} alt="" style="--cx:${d.cx * 100}%;--cy:${d.cy * 100}%;animation-duration:${R.timer}s;animation-delay:-${elapsed()}s"></div><p class="hint">${T.zoomHint}</p>`;
+    if (k === 'story') body = `<p class="hint">${T.tvStory}</p><div class="center">${face(pl(d.writer), 'lg')}<h2>${T.storyWriting(nm(d.writer))}</h2><p class="tiny">${T.storyStep(d.step, d.steps)}</p></div>`;
+    if (k === 'vote' && d.story) body = story(d.story) + body;
     const by = d.by ? `<p class="tiny center-t">${T.customBy(nm(d.by))}</p>` : '';
     return `<section class="tv play">${header()}<p class="eyebrow">${T.phase[k]}</p><h1 class="prompt">${esc(d.prompt)}</h1>${by}
       ${body}${k === 'author' && d.left ? `<p class="tiny center-t">${T.left(d.left)}</p>` : ''}${waiting()}${timer()}</section>`;
@@ -401,7 +430,27 @@
   function revealBody() {
     const d = R.data;
     const T = t();
-    if (d.kind === 'who') {
+    if (d.kind === 'fast') {
+      return `<div class="answers">${d.answers.map(g => { const out = d.rejected.includes(g.key); return `<div class="ans ${out ? 'struck' : ''}"><b>${esc(g.text)}</b>${g.ids.length === 1 && !out ? ` <small>${T.onlyYou}</small>` : ''}<span class="voters">${g.ids.map(id => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}${d.points[id] ? ' +' + d.points[id] : ''}</span>`).join('')}</span></div>`; }).join('') || `<p class="hint">—</p>`}</div>`;
+    }
+    if (d.kind === 'estimate') {
+      return `<div class="center"><p class="hint">${T.answerIs}</p><div class="giant num answer">${num(d.answer)} <small>${esc(d.unit)}</small></div>
+        ${d.guesses.length ? `<div class="guesses">${d.guesses.map(g => `<span class="chip ${d.winners.includes(g.id) ? 'win' : ''}">${face(pl(g.id), 'xs')}${nm(g.id)} <b>${num(g.value)}</b> <small>${T.diffIs(num(g.diff))}</small>${d.winners.includes(g.id) ? ' 🏆' : ''}</span>`).join('')}</div>` : `<p class="hint">${T.noGuess}</p>`}
+        <p class="tiny">${T.source}: ${esc(d.source.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}${d.asOf ? ' (' + esc(d.asOf) + ')' : ''}</p></div>`;
+    }
+    if (d.kind === 'quiz') {
+      const extra = i => (i === d.truth ? 'win' : 'dim');
+      extra.voters = i => `<span class="voters">${pickers(d.picks, i)}</span>`;
+      return `<p class="hint">${T.levels[d.level - 1]} · ${esc(d.explain)}</p>` + optionGrid(d.options, extra);
+    }
+    if (d.kind === 'impostor') {
+      return `<div class="center">${face(pl(d.impostor), 'lg')}<h2>${d.caught ? T.caught(nm(d.impostor)) : T.escaped(nm(d.impostor))}</h2><p class="hint">${T.wordWas(esc(d.word))}</p></div>
+        <div class="grid gallery">${d.gallery.map(g => `<figure class="${g.by === d.impostor ? 'win' : ''}">${media(g)}<figcaption>${nm(g.by)} · 🗳️ ${d.counts[g.by] || 0}</figcaption><div class="voters">${pickers(d.picks, g.by)}</div></figure>`).join('')}</div>`;
+    }
+    if (d.kind === 'zoom') {
+      return `<div class="center"><img class="photo-big" ${srcOf(d.image)} alt=""><h2>${T.zoomWas(nm(d.subject))}</h2><div class="guesses">${pickers(d.picks, d.subject) || '🙈'}</div></div>`;
+    }
+    if (d.kind === 'who' || d.kind === 'buyer') {
       const ranked = R.players.map(p => ({ p, n: d.counts[p.id] || 0 })).sort((a, b) => b.n - a.n);
       const max = Math.max(1, ...ranked.map(x => x.n));
       return `<div class="bars">${ranked.map(({ p, n }) => `<div class="bar">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span>
@@ -429,7 +478,7 @@
       return note + optionGrid(d.options, extra, d.kind === 'rather' ? 'two' : '');
     }
     const top = Math.max(0, ...d.gallery.map(g => g.votes));
-    return `<div class="grid gallery">${d.gallery.map(g => `<figure class="${g.votes && g.votes === top ? 'win' : ''}">${media(g)}
+    return (d.story ? story(d.story) : '') + `<div class="grid gallery">${d.gallery.map(g => `<figure class="${g.votes && g.votes === top ? 'win' : ''}">${media(g)}
       <figcaption>${g.authors.map(a => nm(a)).join(' + ')} · ${'❤️'.repeat(Math.min(g.votes, 8)) || '—'}</figcaption><div class="voters">${pickers(d.picks, g.key)}</div></figure>`).join('')}</div>`;
   }
 
@@ -480,7 +529,7 @@
   let selfDraw = -1; // the turn in which this player chose to draw themselves instead of a selfie
 
   function phoneKey() {
-    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang, selfDraw === R.turn].join(':');
+    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang, selfDraw === R.turn, R.phase === 'fastcheck' ? R.data.rejected.join() : ''].join(':');
     return R.phase === 'lobby' ? base + R.players.map(p => p.id).join() + R.length + R.mode + R.leader + R.myCustom.length : base;
   }
 
@@ -530,7 +579,7 @@
     if (k === 'reveal') {
       const got = d.points[R.me] || 0;
       const mine = d.picks?.[R.me];
-      const pickLabel = mine === undefined ? '' : ['who', 'author'].includes(d.kind) ? nm(mine) : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
+      const pickLabel = mine === undefined ? '' : PICK_PLAYER.includes(d.kind) ? nm(mine) : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
         : (() => { const i = (d.gallery || []).findIndex(g => g.key === mine); return i < 0 ? '' : String.fromCharCode(65 + i); })();
       return `${top}<section class="phone center"><div class="big-emoji">${got ? '🎉' : '🙈'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
         ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
@@ -544,6 +593,15 @@
         ${R.canControl ? `<button class="btn primary" data-act="again">${T.again}</button><button class="btn" data-act="close">${T.close}</button>` : `<p class="hint">${T.captainCan}</p>`}
         <button class="link" data-act="leave">${T.leave}</button></section>`;
     }
+    if (k === 'fastready') return `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p><h2 class="prompt">${esc(d.prompt)}</h2><input disabled placeholder="${T.fastPh}"></section>`;
+    if (k === 'fastcheck') {
+      if (!R.canControl) return `${top}<section class="phone">${header()}${done(T.fastCheckWait, '🧐')}</section>`;
+      return `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p><h2 class="prompt">${esc(d.prompt)}</h2><p class="hint">${T.fastCheck}</p>
+        <div class="answers">${d.answers.map(g => `<button class="ans ${d.rejected.includes(g.key) ? 'struck' : ''}" data-act="reject" data-v="${g.key}"><b>${esc(g.text)}</b> <small>×${g.ids.length}</small></button>`).join('')}</div>
+        <button class="btn primary" data-act="next">${T.next}</button></section>`;
+    }
+    if (k === 'story' && d.writer !== R.me) return `${top}<section class="phone">${header()}${done(T.storyWriting(nm(d.writer)), '✍️')}<p class="tiny center-t">${T.storyStep(d.step, d.steps)}</p></section>`;
+    if (k === 'zoom' && !R.needed.includes(R.me)) return `${top}<section class="phone">${header()}${done(T.zoomYou, '🔍')}</section>`;
     if (k === 'author' && !R.needed.includes(R.me)) return `${top}<section class="phone">${header()}<blockquote class="quote">“${esc(d.text)}”</blockquote>${done(T.yourAnswer, '🤫')}</section>`;
     if (!R.needed.includes(R.me)) return `${top}<section class="phone">${header()}${done(T.noneToVote)}</section>`;
     if (R.mine) return `${top}<section class="phone">${header()}${done()}</section>`;
@@ -564,9 +622,26 @@
           <label class="btn sm">${T.fromGallery}<input class="pic-in" type="file" accept="image/*" hidden></label>
           <button class="btn sm" data-act="self-draw">${T.drawInstead}</button><button class="btn sm" data-act="skip">${T.skipRound}</button></div></div></section>`;
 
-    if (k === 'who' || k === 'author') {
-      const list = k === 'author' ? R.players.filter(x => x.id !== R.me) : R.players;
-      return head + `${d.image ? `<img class="photo-big" ${srcOf(d.image)} alt="">` : ''}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
+    if (k === 'fast') return head + `<form class="stack" data-form="text"><input id="text" maxlength="40" autocomplete="off" placeholder="${T.fastPh}" required><button class="btn primary">${T.send}</button></form></section>`;
+    if (k === 'estimate') {
+      return head + `<form class="stack" data-form="num" data-dec="${d.decimals}"><input id="num" inputmode="decimal" autocomplete="off" placeholder="${T.estimatePh}" required><p class="tiny">${T.unitIs(esc(d.unit))}</p>
+        <button class="btn primary">${T.send}</button></form>${jokerButton()}</section>`;
+    }
+    if (k === 'quiz') return head + `<p class="eyebrow">${T.levels[d.level - 1]}</p>` + options() + jokerButton() + '</section>';
+    if (k === 'impostor') {
+      const task = d.word === null ? `<p class="impostor-note">${T.impostorYou} <b>${esc(d.category)}</b></p>` : `<p class="hint"><b>${T.impostorDraw(esc(d.word))}</b></p>`;
+      return head + task + painterHtml() + `<button class="btn primary" data-act="send-canvas">${T.send}</button></section>`;
+    }
+    if (k === 'impostorvote') {
+      return head + `<h2>${T.impostorWho}</h2><div class="grid gallery choose">${d.gallery.filter(g => g.by !== R.me).map(g => `<button class="pick" data-act="ans" data-v="${g.by}">${media(g)}<span class="nm">${nm(g.by)}</span></button>`).join('')}</div>${jokerButton()}</section>`;
+    }
+    if (k === 'story') {
+      return head + `<p class="tiny">${T.storyStep(d.step, d.steps)} · ${T.storyPrev}</p><blockquote class="quote">“${esc(d.prev)}”</blockquote>
+        <form class="stack" data-form="text"><input id="text" maxlength="120" autocomplete="off" placeholder="${T.storyPh}" required><button class="btn primary">${T.send}</button></form></section>`;
+    }
+    if (k === 'who' || k === 'author' || k === 'buyer' || k === 'zoom') {
+      const list = k === 'author' || k === 'zoom' ? R.players.filter(x => x.id !== R.me) : R.players;
+      return head + `${k === 'buyer' ? product(d.product) : ''}${d.image && k !== 'zoom' ? `<img class="photo-big" ${srcOf(d.image)} alt="">` : ''}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
         <div class="grid choose">${list.map(x => `<button class="pick" data-act="ans" data-v="${x.id}">${face(x, 'md')}<span class="nm">${esc(x.name)}${x.id === R.me ? T.youTag : ''}</span></button>`).join('')}</div>${jokerButton()}</section>`;
     }
     if (k === 'guess') return head + focusHint(T.guessOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
@@ -602,7 +677,8 @@
 
   function setupPhone() {
     canvasApi = null;
-    const drawing = ['draw', 'final', 'sketch'].includes(R.phase) || (CAMERA.includes(R.phase) && selfDraw === R.turn);
+    if (R.phase === 'fast') $('#text', A)?.focus();
+    const drawing = ['draw', 'final', 'sketch', 'impostor'].includes(R.phase) || (CAMERA.includes(R.phase) && selfDraw === R.turn);
     if (drawing && !R.mine && R.needed.includes(R.me)) {
       const base = R.phase === 'final' ? R.data.base || picture(pl(R.data.subject)) : R.phase === 'draw' ? picture(pl(R.data.focus)) : '';
       canvasApi = paint($('.painter', A), base);
@@ -957,6 +1033,7 @@
     'send-photo': () => photo && submit(photo),
     'self-draw': () => { selfDraw = R.turn; lastKey = ''; draw(); },
     skip: async () => { if (await act('answer', { skip: true })) toast(t().skipped); },
+    reject: b => act('reject', { key: b.dataset.v }),
     'contrib-open': () => openSheet('text'),
     'contrib-close': () => closeSheet(),
     'contrib-kind': b => openSheet(b.dataset.v),
@@ -994,6 +1071,10 @@
     } else if (f.dataset.form === 'text') {
       const v = $('#text').value.trim();
       if (v) submit(v);
+    } else if (f.dataset.form === 'num') {
+      const g = parseGuess($('#num').value, Number(f.dataset.dec));
+      if (g.error) return toast(g.error);
+      submit(g.value);
     } else if (f.dataset.form === 'contrib') {
       sendSheet(f);
     } else if (f.dataset.form === 'join') {
