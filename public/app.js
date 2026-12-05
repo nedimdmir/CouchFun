@@ -37,7 +37,9 @@
   // Reads a typed number the way the room's language writes it: "1234,5" in Turkish, "1234.5" in English.
   function parseGuess(raw, decimals) {
     const T = t(), comma = ['tr', 'de', 'es', 'fr'].includes(lang());
-    const s = String(raw).replace(/\s/g, ''), sep = comma ? ',' : '.', other = comma ? '.' : ',';
+    // Arabic-Indic digits and the Arabic decimal mark (٫) count like 0-9 and the dot.
+    const s = String(raw).replace(/\s/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/٬/g, ',');
+    const sep = comma ? ',' : '.', other = comma ? '.' : ',';
     if (!s) return { error: T.numBad };
     if (s.includes(other)) return { error: T.numSep };
     if (!(comma ? /^-?\d+(,\d+)?$/ : /^-?\d+(\.\d+)?$/).test(s)) return { error: T.numBad };
@@ -55,6 +57,8 @@
     set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
   };
   const browserLang = (navigator.language || 'tr').slice(0, 2);
+  // Arabic reads right to left; everything else here left to right.
+  const setDocLang = l => { document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; };
   const prefLang = () => store.get('masa.lang') || (TEXT[browserLang] ? browserLang : 'tr');
   const lang = () => (R?.lang && TEXT[R.lang] ? R.lang : prefLang());
   const t = () => TEXT[lang()];
@@ -329,7 +333,7 @@
   function draw() {
     if (!R) return;
     onStateChange();
-    document.documentElement.lang = lang();
+    setDocLang(lang());
     document.body.classList.toggle('is-tv', !!S.tv);
     // The TV gets the cinematic set; it keeps the last theme through phases that have none (final, end).
     if (S.tv) globalThis.MasaStage?.update({ theme: R.data.theme?.id || (['lobby', 'end'].includes(R.phase) ? 'lobby' : null), phase: R.phase, turn: R.turn });
@@ -999,7 +1003,7 @@
       return;
     }
     store.set('masa.lang', nextLang);
-    document.documentElement.lang = nextLang;
+    setDocLang(nextLang);
     paintHeader();
     screen?.();
   };

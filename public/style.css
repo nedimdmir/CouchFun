@@ -1,6 +1,8 @@
 /* Baloo 2 (SIL OFL 1.1, fonts/OFL.txt) ships with the app: works offline and asks no third party for fonts. */
 @font-face { font-family: 'Baloo 2'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/baloo2-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Baloo 2'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/baloo2-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Arabic letters come from Baloo Bhaijaan 2, the same design family (SIL OFL 1.1, fonts/OFL-BalooBhaijaan2.txt) */
+@font-face { font-family: 'Baloo 2'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/baloobhaijaan2-arabic.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC, U+200C-200E; }
 :root {
   --bg: #1b1433;
   --bg2: #2a1f4d;
@@ -32,6 +34,7 @@ h2 { font-size: clamp(22px, 3vw, 40px); }
 header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
 .brand { font-weight: 800; font-size: 24px; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
 .brand span, .logo span { color: var(--accent); }
+.brand, .logo, .mark { direction: ltr; unicode-bidi: isolate; } /* the wordmark reads MASA! in every language */
 .head-actions { display: flex; gap: 8px; align-items: center; }
 .room-mark { font-weight: 700; color: var(--muted); letter-spacing: .08em; }
 .icon-button { background: var(--card); border: 0; border-radius: 12px; width: 40px; height: 40px; cursor: pointer; }
@@ -96,7 +99,7 @@ input:focus { border-color: var(--accent); outline: none; }
 .card-btn b { font-size: 24px; }
 .card-btn small { font-size: 15px; color: var(--muted); }
 .card-btn input { text-align: center; letter-spacing: .4em; font-weight: 800; text-transform: uppercase; }
-.adv { color: var(--muted); max-width: 420px; text-align: left; }
+.adv { color: var(--muted); max-width: 420px; text-align: start; }
 .join { max-width: 460px; margin: 0 auto; }
 .avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .av { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; font-size: 26px; cursor: pointer; }
@@ -107,7 +110,7 @@ input:focus { border-color: var(--accent); outline: none; }
 
 /* ---------- phone ---------- */
 .me-bar { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 999px; padding: 4px 16px 4px 4px; max-width: 460px; margin: 0 auto 10px; }
-.me-bar span { margin-left: auto; color: var(--accent); font-weight: 800; }
+.me-bar span { margin-inline-start: auto; color: var(--accent); font-weight: 800; }
 .phone { max-width: 460px; margin: 0 auto; }
 .phone .prompt { font-size: 26px; }
 .phone .btn { width: 100%; margin-top: 10px; }
@@ -154,7 +157,7 @@ blockquote { margin: 0; font-size: 1.15em; font-weight: 700; padding: 10px; }
 .lobby-side { flex: 1 1 460px; display: flex; flex-direction: column; gap: 12px; }
 .lobby-side h2 small { color: var(--muted); font-size: .6em; }
 .players { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.players .hint { grid-column: 1 / -1; text-align: left; }
+.players .hint { grid-column: 1 / -1; text-align: start; }
 .pcard { background: var(--card); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 800; position: relative; }
 .pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
@@ -193,10 +196,10 @@ figcaption { font-weight: 800; margin-top: 6px; }
 .p2 .step { height: 100px; }
 .p3 .step { height: 70px; }
 .awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; width: 100%; max-width: 1200px; }
-.award { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: var(--r); padding: 12px 16px; text-align: left; margin-top: 8px; }
+.award { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: var(--r); padding: 12px 16px; text-align: start; margin-top: 8px; }
 .award .ae { font-size: 40px; }
 .award small { display: block; color: var(--muted); }
-.award .chip { margin-left: auto; }
+.award .chip { margin-inline-start: auto; }
 
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; }
@@ -237,7 +240,7 @@ figcaption { font-weight: 800; margin-top: 6px; }
 .scores.big li { animation: slide .5s both; animation-delay: calc(var(--i) * .08s); }
 .rk { width: 36px; text-align: center; font-weight: 800; color: var(--muted); }
 @keyframes slide { from { transform: translateX(-40px); opacity: 0; } }
-.custom { margin-top: 18px; width: 100%; text-align: left; }
+.custom { margin-top: 18px; width: 100%; text-align: start; }
 .custom summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 .custom .btn { width: auto; }
 .langs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
@@ -376,7 +379,7 @@ h2.nm { display: block; }
 body:not(.is-tv) main { padding-bottom: 84px; }
 
 /* ---------- party games ---------- */
-.product { display: flex; align-items: center; gap: 18px; background: #fff8ec; color: #2a1f4d; border-radius: var(--r); padding: 16px 20px; max-width: 760px; margin: 8px auto; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: rotate(-1deg); }
+.product { display: flex; align-items: center; gap: 18px; background: #fff8ec; color: #2a1f4d; border-radius: var(--r); padding: 16px 20px; max-width: 760px; margin: 8px auto; text-align: start; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: rotate(-1deg); }
 .product h2 { margin: 0; color: #2a1f4d; }
 .product p { margin: 4px 0 8px; }
 .p-emoji { font-size: clamp(56px, 7vw, 110px); line-height: 1; }
@@ -393,7 +396,7 @@ button.ans { cursor: pointer; }
 .zoom-box { width: min(58vh, 520px); aspect-ratio: 1; overflow: hidden; border-radius: var(--r); border: 6px solid #fff; margin: 0 auto; background: #120c26; }
 .zoom-box img { width: 100%; height: 100%; object-fit: cover; transform-origin: var(--cx, 50%) var(--cy, 50%); animation-name: zoomout; animation-timing-function: linear; animation-fill-mode: both; }
 @keyframes zoomout { from { transform: scale(7); } to { transform: scale(1); } }
-.story { background: #fff8ec; color: #2a1f4d; border-radius: var(--r); padding: 14px 20px; max-width: 900px; margin: 0 auto 14px; text-align: left; }
+.story { background: #fff8ec; color: #2a1f4d; border-radius: var(--r); padding: 14px 20px; max-width: 900px; margin: 0 auto 14px; text-align: start; }
 .story p { margin: 4px 0; }
 .chip.win { background: var(--accent); color: #2a1f00; }
 .giant.num small { font-size: .35em; color: var(--muted); }

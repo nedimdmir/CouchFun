@@ -1,10 +1,15 @@
+import { CARDS_DE } from './cards.de.mjs';
+import { CARDS_ES } from './cards.es.mjs';
+import { CARDS_FR } from './cards.fr.mjs';
+import { CARDS_AR } from './cards.ar.mjs';
+
 // The card bank: every card once, with all of its languages side by side.
 //   kind:  who (vote a player) | guess, label (pick an option) | rather | truth | scale (star answers, others predict)
 //          word | caption (write about the star) | write (anonymous "who wrote it?") | picture (emoji choice)
 //          draw (drawn ON the star's photo, so it must be about their face/look) | sketch (blank canvas)
 //          selfie (guided pose) | final (relay portraits)
 //   theme: a THEMES id, or null when the card fits any round.
-//   text:  { tr, en, ... } — a string, or [question, ...options] for choice cards (same option count in every language).
+//   text:  { tr, en } here; de/es/fr/ar come from cards.<lang>.mjs by id — a string, or [question, ...options] for choice cards (same option count in every language).
 // {name} is the round's star. In Turkish write it bare; the only suffix allowed right after it is "{name}'ın",
 // which the game inflects (Ayşe'nin, Mert'in). Picture options use emoji that older TV browsers can show.
 // Ids come from the kind and the Turkish text, so rewording a card gives it a new id.
@@ -686,3 +691,12 @@ export const CARDS = [
   cardDef('story', 'gym', { tr: "Spor salonundaki koşu bandı birden geri geri gitmeye başladı.", en: "Suddenly the treadmill at the gym started running backwards." }),
   cardDef('story', 'concert', { tr: "Konserin ortasında solist mikrofonu bize uzattı ve \"şimdi siz söyleyin\" dedi.", en: "In the middle of the concert the singer held out the mic to us and said, \"Your turn.\"" })
 ];
+
+// Other languages live in cards.<lang>.mjs, keyed by id. Picture cards translate only the question; the emoji stay.
+for (const [lang, map] of Object.entries({ de: CARDS_DE, es: CARDS_ES, fr: CARDS_FR, ar: CARDS_AR })) {
+  for (const t of THEMES) { const v = map['theme-' + t.id]; if (v) t[lang] = { name: v[0], blurb: v[1] }; }
+  for (const c of CARDS) {
+    const v = map[c.id];
+    if (v !== undefined) c.text[lang] = c.kind === 'picture' ? [v, ...c.text.en.slice(1)] : v;
+  }
+}

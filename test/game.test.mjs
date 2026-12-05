@@ -180,6 +180,7 @@ test('cards: every language complete, options line up, ids unique, emoji safe fo
       if (options[c.kind]) assert.equal(t.length - (c.kind === 'rather' ? 0 : 1), options[c.kind], c.id + ' ' + l + ' options');
       const q = Array.isArray(t) ? t[0] : t;
       if (needsName.includes(c.kind)) assert.ok(q.includes('{name}'), c.id + ' ' + l + ' is about the star');
+      if (Array.isArray(t)) assert.equal(t.length, c.text.en.length, c.id + ' ' + l + ' parts');
     }
     if (c.kind === 'label') assert.ok(['crowd', 'focus'].includes(c.mode), c.id + ' mode');
     // In Turkish the only suffix allowed right after {name} is the genitive the game inflects.
@@ -187,6 +188,7 @@ test('cards: every language complete, options line up, ids unique, emoji safe fo
     // Emoji 12+ (U+1FA70-1FAFF) may not render on older TV browsers.
     assert.ok(!/[\u{1FA70}-\u{1FAFF}]/u.test(JSON.stringify(c.text)), c.id + ' emoji');
   }
+  for (const t of THEMES) for (const l of LANGS) assert.ok(t[l]?.name && t[l]?.blurb, t.id + ' theme in ' + l);
   for (const t of THEMES) {
     const n = kind => CARDS.filter(c => c.theme === t.id && c.kind === kind).length;
     assert.ok(n('who') >= 6 && n('guess') >= 3 && n('draw') >= 2 && n('selfie') >= 2 && n('word') >= 2, t.id + ' has enough cards');
@@ -418,4 +420,13 @@ test('story chain: one writer at a time sees only the line before, then the room
   assert.equal(r.phase, 'vote');
   assert.deepEqual(r.data.story, [opener, ...lines]);
   assert.equal(r.data.gallery.length, 3);
+});
+
+test('every interface language has the same keys as Turkish', async () => {
+  await import('../public/i18n.js');
+  const { LANGS } = await import('../server/game.mjs');
+  const keys = o => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map(x => k + '.' + x) : [k]).sort();
+  const want = keys(globalThis.MasaText.tr);
+  assert.deepEqual(Object.keys(globalThis.MasaText).sort(), [...LANGS].sort());
+  for (const l of LANGS) assert.deepEqual(keys(globalThis.MasaText[l]), want, l);
 });
