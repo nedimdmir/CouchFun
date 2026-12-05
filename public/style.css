@@ -356,3 +356,21 @@ h2.nm { display: block; }
   .paint-side .palette { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .photo, .photo-big, .phone .photo-big { width: min(100%, calc(100svh - 140px)); }
 }
+
+/* ---------- players' own questions: a sheet over the game, opened from a floating button ---------- */
+.fab { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40; border: 0; border-radius: 999px; padding: 12px 18px;
+  background: var(--accent); color: #2a1f00; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,.4); cursor: pointer; }
+.sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(10,6,24,.72); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--bg2); width: min(100%, 560px); max-height: 92svh; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 14px 16px 24px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet textarea, .sheet .c-opt { width: 100%; background: #1b1433; color: var(--ink); border: 3px solid #4a3a82; border-radius: 14px; padding: 10px 12px; font: inherit; resize: vertical; }
+.sheet textarea:focus, .sheet .c-opt:focus { border-color: var(--accent); outline: none; }
+.sheet .bases { flex-wrap: wrap; }
+.sheet .bases .btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.own-pic { margin-bottom: 12px; }
+.no-cam { margin-top: 16px; text-align: center; }
+.no-cam .seg { flex-wrap: wrap; justify-content: center; }
+.no-cam .btn { width: auto; margin-top: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .sheet { border-radius: 22px; max-height: 96svh; } .sheet-wrap { align-items: center; } }
+/* room for the floating button below the last answer */
+body:not(.is-tv) main { padding-bottom: 84px; }

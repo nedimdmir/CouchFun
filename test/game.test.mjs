@@ -47,7 +47,7 @@ test('full game plays through every phase to the podium', () => {
       if (!v.needed.includes(p.id) || v.answered.includes(p.id)) continue;
       const value = {
         who: ps[0].id,
-        guess: 1, rather: 0, picture: 2, truth: 0, scale: 5, author: ps[0].id,
+        guess: 1, label: 2, rather: 0, picture: 2, truth: 0, scale: 5, author: ps[0].id,
         word: 'kelime ' + p.id.slice(0, 4), caption: 'altyazı ' + p.id.slice(0, 4), write: 'yazı ' + p.id.slice(0, 4),
         draw: img, sketch: img, selfie: img, mimic: img, final: img,
         vote: v.data.gallery?.find(g => !v.data.mine.includes(g.key))?.key
@@ -121,10 +121,11 @@ test('focus scale scoring, who-wrote-it queue, custom questions, english, relay 
   const { r, ps } = room(3, 'long');
   send(r, r.host, { type: 'settings', lang: 'en', mode: 'classic' });
   send(r, ps[1].token, { type: 'custom', text: 'Who would adopt ten cats?' });
-  assert.throws(() => send(r, ps[1].token, { type: 'custom', text: '   ' }), /invalid/);
+  assert.throws(() => send(r, ps[1].token, { type: 'custom', text: '   ' }), /emptyQuestion/);
   send(r, r.host, { type: 'start' });
   assert.equal(r.plan.length, 9 * 9 + 1);
-  for (const k of ['draw', 'word', 'selfie', 'sketch', 'caption', 'mimic', 'write', 'rather', 'truth', 'picture', 'scale']) assert.ok(r.plan.some(s => s.k === k), 'long game has ' + k);
+  for (const k of ['draw', 'selfie', 'label', 'rather', 'truth', 'picture', 'scale']) assert.ok(r.plan.some(s => s.k === k), 'long game has ' + k);
+  assert.equal(new Set(r.plan.map(s => s.k).filter(k => ['word', 'sketch', 'caption', 'mimic', 'write'].includes(k))).size, 3, 'three different other creative games');
   assert.match(r.data.theme.blurb, /[a-z]/);
 
   while (r.phase !== 'scale') send(r, r.host, { type: 'next' });
@@ -137,6 +138,9 @@ test('focus scale scoring, who-wrote-it queue, custom questions, english, relay 
   assert.equal(r.data.points[b.id], 50);
   assert.equal(r.data.points[focus], 100);
 
+  // Only three of the five other creative games fit in a long game; make the next one "write" for this check.
+  const nextCreative = r.plan.findIndex((s, i) => i > r.step && i % 9 === 5);
+  r.plan[nextCreative] = { ...r.plan[nextCreative], k: 'write' };
   while (r.phase !== 'write') send(r, r.host, { type: 'next' });
   for (const p of ps) send(r, p.token, { type: 'answer', value: 'answer of ' + p.id });
   assert.equal(r.phase, 'author');
@@ -161,21 +165,114 @@ test('turkish genitive suffix follows vowel harmony', async () => {
     ["Ayşe'nin", "Mert'in", "Oğuz'un", "Gül'ün", "Ali'nin", "Irmak'ın", "Umut'un", "Deniz'in"]);
 });
 
-test('content: languages line up, draw tasks target the focus player', async () => {
-  const { bank } = await import('../server/content.mjs');
-  const [tr, en] = [bank.tr, bank.en];
-  assert.deepEqual(tr.themes.map(t => t.id), en.themes.map(t => t.id));
-  for (const key of ['rather', 'picture', 'truth', 'scale', 'write', 'caption', 'mimic', 'finals']) assert.equal(tr[key].length, en[key].length, key);
-  for (const L of [tr, en]) {
-    for (const t of L.themes) {
-      assert.ok(t.who.length >= 6, t.id + ' who');
-      assert.ok(t.guess.every(q => q.o.length === 4 && q.q.includes('{name}')), t.id + ' guess');
-      assert.ok(t.draw.every(d => d.includes('{name}')), t.id + ' draw must be about the focus player');
-      assert.ok([t.word, t.draw, t.selfie].every(list => list.length >= 2), t.id + ' creative');
+test('cards: every language complete, options line up, ids unique, emoji safe for TVs', async () => {
+  const { CARDS, THEMES, MIMIC } = await import('../server/cards.mjs');
+  const { LANGS } = await import('../server/game.mjs');
+  assert.equal(new Set(CARDS.map(c => c.id)).size, CARDS.length, 'unique ids');
+  const options = { guess: 4, label: 6, picture: 6, rather: 2 };
+  const needsName = ['guess', 'label', 'picture', 'truth', 'scale', 'draw', 'word', 'sketch'];
+  for (const c of CARDS) {
+    assert.ok(c.theme === null || THEMES.some(t => t.id === c.theme), c.id + ' theme');
+    for (const l of LANGS) {
+      const t = c.text[l];
+      assert.ok(t && (typeof t === 'string' ? t.trim() : t.every(x => x.trim())), c.id + ' has ' + l);
+      if (options[c.kind]) assert.equal(t.length - (c.kind === 'rather' ? 0 : 1), options[c.kind], c.id + ' ' + l + ' options');
+      const q = Array.isArray(t) ? t[0] : t;
+      if (needsName.includes(c.kind)) assert.ok(q.includes('{name}'), c.id + ' ' + l + ' is about the star');
     }
-    // only the genitive suffix may follow {name} directly in Turkish
-    if (L === tr) for (const s of JSON.stringify(tr).match(/\{name\}'[^\s,.!?"]+/g) || []) assert.equal(s, "{name}'ın");
+    if (c.kind === 'label') assert.ok(['crowd', 'focus'].includes(c.mode), c.id + ' mode');
+    // In Turkish the only suffix allowed right after {name} is the genitive the game inflects.
+    for (const m of JSON.stringify(c.text.tr).match(/\{name\}'[^\s,.!?"]+/g) || []) assert.equal(m, "{name}'ın", c.id);
+    // Emoji 12+ (U+1FA70-1FAFF) may not render on older TV browsers.
+    assert.ok(!/[\u{1FA70}-\u{1FAFF}]/u.test(JSON.stringify(c.text)), c.id + ' emoji');
   }
+  for (const t of THEMES) {
+    const n = kind => CARDS.filter(c => c.theme === t.id && c.kind === kind).length;
+    assert.ok(n('who') >= 6 && n('guess') >= 3 && n('draw') >= 2 && n('selfie') >= 2 && n('word') >= 2, t.id + ' has enough cards');
+  }
+  const count = kind => CARDS.filter(c => c.kind === kind).length;
+  assert.ok(count('label') >= 20 && count('draw') >= 30 && count('selfie') >= 30 && CARDS.length >= 480, 'card bank size');
+  assert.ok(MIMIC.length >= 12);
+});
+
+test('drawing and selfie rounds come up most and together; cards do not repeat in a room', () => {
+  for (const [length, rounds] of [['short', 3], ['normal', 6], ['long', 9]]) {
+    const { r } = room(3, length);
+    send(r, r.host, { type: 'start' });
+    const creative = r.plan.filter((s, i) => i % 9 === 5).map(s => s.k);
+    assert.equal(creative.length, rounds);
+    assert.ok(creative.includes('draw') && creative.includes('selfie'), length + ' has both photo games');
+    assert.ok(creative.filter(k => k === 'draw' || k === 'selfie').length >= Math.ceil(rounds * 2 / 3), length + ' mostly photo games');
+  }
+  const { r } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  const prompts = [];
+  while (r.phase !== 'end') {
+    if (r.phase === 'who') prompts.push(r.data.prompt);
+    send(r, r.host, { type: 'next' });
+  }
+  assert.equal(new Set(prompts).size, prompts.length, 'no "who" card twice in one game');
+});
+
+test('label cards score as consensus or as a guess about the star', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  while (r.phase !== 'label') send(r, r.host, { type: 'next' });
+  r.data.mode = 'focus';
+  const focus = r.data.focus;
+  const [a, b] = ps.filter(p => p.id !== focus);
+  send(r, ps.find(p => p.id === focus).token, { type: 'answer', value: 3 });
+  send(r, a.token, { type: 'answer', value: 3 });
+  send(r, b.token, { type: 'answer', value: 1 });
+  assert.deepEqual([r.data.points[a.id], r.data.points[b.id] || 0, r.data.points[focus]], [200, 0, 50]);
+  while (r.phase !== 'label') send(r, r.host, { type: 'next' });
+  r.data.mode = 'crowd';
+  for (const [p, v] of [[ps[0], 2], [ps[1], 2], [ps[2], 5]]) send(r, p.token, { type: 'answer', value: v });
+  assert.deepEqual(ps.map(p => r.data.points[p.id] || 0), [100, 100, 0]);
+});
+
+test('a player without a camera can skip a selfie round', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, r.host, { type: 'start' });
+  while (r.phase !== 'selfie') send(r, r.host, { type: 'next' });
+  send(r, ps[0].token, { type: 'answer', skip: true });
+  assert.equal(view(r, ps[0].token).mine.value, null);
+  send(r, ps[1].token, { type: 'answer', value: img });
+  send(r, ps[2].token, { type: 'answer', value: img });
+  assert.equal(r.phase, 'vote');
+  assert.equal(r.data.gallery.length, 2, 'only the two real selfies are voted on');
+  assert.throws(() => { const q = room(2); send(q.r, q.r.host, { type: 'start' }); send(q.r, q.ps[0].token, { type: 'answer', skip: true }); }, /invalid|stale/);
+});
+
+test('players add their own questions any time; they wait for a later round and leave with their author', () => {
+  const { r, ps } = room(3, 'long');
+  send(r, ps[0].token, { type: 'custom', text: 'Kim en çok kahve içer?' });
+  send(r, ps[1].token, { type: 'custom', text: 'Tatilde en çok ne yapar?', options: ['Uyur', 'Gezer', 'Yer'] });
+  assert.throws(() => send(r, ps[1].token, { type: 'custom', text: 'x'.repeat(121) }), /tooLong/);
+  assert.throws(() => send(r, ps[1].token, { type: 'custom', text: 'Hangisi?', options: ['Aynı', 'aynı'] }), /badOptions/);
+  assert.throws(() => send(r, ps[1].token, { type: 'custom', text: 'Hangisi?', options: ['Tek'] }), /badOptions/);
+  assert.throws(() => send(r, ps[1].token, { type: 'custom', text: 'Bu kim?', value: 'data:image/png;base64,AAAA' }), /invalidMedia/);
+  send(r, ps[2].token, { type: 'custom', text: 'Bu çizim kimi anlatıyor?', value: img, base: ps[0].id });
+  assert.equal(view(r, ps[1].token).myCustom[0].options.length, 3);
+  send(r, r.host, { type: 'start' });
+  // Added mid-game, with an old turn number: still accepted, and the card on screen stays the same.
+  const before = JSON.stringify(r.data);
+  act(r, ps[2].token, { op: 'late', turn: r.turn - 1, type: 'custom', text: 'Kim en geç uyur?' });
+  assert.equal(JSON.stringify(r.data), before);
+  assert.equal(r.custom.length, 4);
+  const seen = { who: new Set(), label: new Set() };
+  let guard = 0;
+  while (r.phase !== 'end' && guard++ < 400) {
+    if (r.phase === 'who' || r.phase === 'label') seen[r.phase].add(r.data.prompt);
+    send(r, r.host, { type: 'next' });
+  }
+  const used = r.used.custom || [];
+  assert.ok(used.length >= 1, 'some own questions were played');
+  for (const c of r.custom.filter(c => used.includes(c.id))) assert.ok(seen[c.options ? 'label' : 'who'].has(c.text), c.text + ' played in the right round');
+  send(r, ps[0].token, { type: 'again' });
+  send(r, r.host, { type: 'remove', id: ps[0].id });
+  assert.deepEqual(r.custom.map(c => c.by).sort(), [ps[1].id, ps[2].id].sort().slice(0, r.custom.length).sort());
+  assert.ok(!r.custom.some(c => c.base === ps[0].id), 'drawing on the removed player\'s photo is gone');
 });
 
 test('a drawing is linked to the photo it was drawn on', () => {

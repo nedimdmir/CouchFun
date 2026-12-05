@@ -6,8 +6,8 @@
 
 1. Ortak ekranda oyunu aç: **Bu ekranda oyun kur** (ya da doğrudan `…/?tv=1`). Ekranda QR kod ve 5 harfli oda kodu çıkar.
 2. Herkes telefonuyla QR'ı okutur ya da adresi açıp kodu yazar; **fotoğrafını çeker ya da galeriden seçer** ve adını yazar. Fotoğraf önerilir (çizim ve altyazı görevleri onun üzerine yapılır) ama zorunlu değildir; "Fotoğrafsız katıl" diyen oyuncuya renkli bir hayvan simgesi verilir.
-3. İlk katılan 👑 **kaptan** olur; oyunu telefonundan (veya TV kumandasıyla ekrandan) başlatır. Lobide **dil** (Türkçe / English), **mod** (Klasik / Sırayla Çiz) ve **uzunluk** (Kısa 3, Normal 6, Uzun 9 tur) seçilir. Oyuncular lobide telefondan **kendi sorularını** ekleyebilir; bunlar oyunda "Bu Sensin!" sorusu olarak çıkar.
-4. Klasik modda her tur bir **tema** (12 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası, Spor Salonu, Konser Gecesi) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Mini oyunların sırası her oyunda karışır ve aynı odada sorulan sorular tekrar gelmez. Normal oyun yaklaşık 40–60 dakika sürer.
+3. İlk katılan 👑 **kaptan** olur; oyunu telefonundan (veya TV kumandasıyla ekrandan) başlatır. Lobide **dil** (Türkçe / English), **mod** (Klasik / Sırayla Çiz) ve **uzunluk** (Kısa 3, Normal 6, Uzun 9 tur) seçilir. Oyuncular lobide ve oyun sırasında telefondan **kendi sorularını** ekleyebilir: yazılı soru ("Bu Sensin!" turunda çıkar), seçenekli soru ("Tek Kelime" turunda çıkar) ya da bir çizim ve kısa sorusu. Eklenen soru açık olan turu değiştirmez, yalnızca o odanın sonraki turlarında çıkar.
+4. Klasik modda her tur bir **tema** (12 tema: Ev Partisi, Tatil Köyü, Kamp Ateşi, Ofis, Düğün, Perili Konak, Uzay Gemisi, Aile Sofrası, Okul Günleri, Yol Macerası, Spor Salonu, Konser Gecesi) ve bir **turun yıldızı** ile açılır, 7 soru sorulur ve **puan durumu** ile kapanır. Fotoğraf üzerine çizim ve yönlendirmeli selfie turları en sık gelir; üç ve daha uzun turlu oyunlarda ikisi de oynanır. Mini oyunların sırası her oyunda karışır ve aynı odada sorulan kartlar tekrar gelmez. Kamerası olmayan oyuncu selfie turunda galeriden seçebilir, kendini çizebilir ya da turu geçebilir. Normal oyun yaklaşık 40–60 dakika sürer.
 
 | Mini oyun | Nasıl oynanır | Puan |
 |---|---|---|
@@ -19,6 +19,7 @@
 | **Resim Seç** | Yıldızı en iyi anlatan resmi seç | Aynı resmi seçen her oyuncu için +100 |
 | **Çizim Zamanı** | Yıldızın fotoğrafının üzerine çiz, sonra oylama | Aldığın oy başına +100 |
 | **Boş Tuval** | Yıldızla ilgili bir şeyi boş tuvale sıfırdan çiz, sonra oylama | Aldığın oy başına +100 |
+| **Tek Kelime** | Yıldızı en iyi anlatan kelimeyi seç (karta göre ya çoğunluğu ya da yıldızın kendi seçimini tahmin edersin) | Çoğunluk: aynı cevabı veren her oyuncu için +100 · Yıldızı tahmin: doğru +200, yıldıza +50 |
 | **Kelime Oyunu** | Yıldız hakkında bir şey yaz, sonra oylama | Aldığın oy başına +100 |
 | **Altyazı Yarışması** | Yıldızın fotoğrafına altyazı yaz, sonra oylama | Aldığın oy başına +100 |
 | **Selfie Yarışı** | Konuya uygun selfie çek, sonra oylama | Aldığın oy başına +100 |
@@ -39,7 +40,7 @@ Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca
 
 **Ses:** TV'de arka plan müziği (lobi, oyun ve kutlama için ayrı), ses efektleri, son 5 saniye geri sayımı ve soruları okuyan sesli anlatım vardır. Müzik ve efektler dosya kullanmadan tarayıcıda üretilir (telif sorunu yok). Üst çubuktaki 🎵 / 🔊 / 🗣️ ile açılıp kapanır; tarayıcılar sesi ekrana ilk tıklamadan sonra başlatır. Süre dolunca oyun kendiliğinden ilerler.
 
-**Dil:** Arayüz metinleri `public/i18n.js`, sorular `server/content.tr.mjs` ve `server/content.en.mjs` içindedir. Yeni dil eklemek için bu iki yere birer kopya ekleyip `server/content.mjs` içinde listelemek yeterli.
+**Dil:** Arayüz metinleri `public/i18n.js`, kartlar (bütün dilleriyle birlikte) `server/cards.mjs`, oyunun kendi cümleleri `server/content.tr.mjs` ve `server/content.en.mjs` içindedir. Yeni dil eklemek için her karta o dilin metnini ekleyip bu iki yere birer kopya koymak ve `server/content.mjs` içinde listelemek yeterli.
 
 ## Evde aynı Wi-Fi'da çalıştırma
 
@@ -76,11 +77,11 @@ Sıfırdan kurmak için (GitHub Pages yalnızca dosyaları sunar; odalar için `
 
 ## Proje yapısı
 
-- `server/game.mjs` — oyun kuralları (saf durum makinesi), `server/content.*.mjs` — dillere göre sorular/temalar
+- `server/game.mjs` — oyun kuralları (saf durum makinesi), `server/cards.mjs` — temalar ve 495 kart (her kart bütün dilleriyle), `server/content.*.mjs` — oyunun dillere göre cümleleri
 - `server/api.mjs` — HTTP API (Node ve Worker ortak), `server/local.mjs` — yerel sunucu + SQLite
 - `public/app.js` — TV ekranı ve telefon kumandası, `public/i18n.js` — arayüz metinleri, `public/sfx.js` — ses ve müzik, `public/style.css`
 
-Soru eklemek için `server/content.tr.mjs` / `content.en.mjs` dosyalarına satır eklemek yeterli; `{name}` turun yıldızının adıyla değişir (Türkçede `{name}'ın` ünlü uyumuna göre çekimlenir: Ayşe'nin, Mert'in).
+Kart eklemek için `server/cards.mjs` dosyasına bir satır eklemek yeterli (dosyanın başında kart türleri anlatılır, `npm test` her dilin eksiksiz olduğunu kontrol eder); `{name}` turun yıldızının adıyla değişir (Türkçede `{name}'ın` ünlü uyumuna göre çekimlenir: Ayşe'nin, Mert'in).
 
 ## Haklar
 

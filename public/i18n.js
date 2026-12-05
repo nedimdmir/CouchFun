@@ -18,9 +18,15 @@ globalThis.MasaText = {
     customs: n => `${n} özel soru eklendi`, kick: n => `${n} oyuncusunu çıkar`,
     inside: 'İçeridesin!', onTv: 'Adın TV ekranında. Diğer oyuncular katılıyor…', captain: '👑 Kaptan sensin',
     startNow: 'Herkes geldi, başlat! ▶', needTwoP: 'En az 2 oyuncu gerekli', willStart: c => `Oyunu ${c} başlatacak.`, leave: 'Odadan çık',
-    addQ: 'Kendi sorunu ekle', addQPh: 'Kim ... yapar? diye bir soru yaz', addQBtn: 'Ekle', added: 'Sorun eklendi! Oyunda karşına çıkabilir.',
+    addQ: 'Kendi sorunu ekle', addQPh: 'Kim ... yapar? diye bir soru yaz', addQBtn: 'Ekle', added: 'Sorun eklendi! Sonraki turlarda karşına çıkabilir.',
+    cKinds: { text: '✍️ Soru', options: '🔘 Seçenekli', drawing: '🖍️ Çizimli' },
+    cHelp: { text: 'Oyuncular aranızdan birini seçer: "Kim … yapar?"', options: 'Herkes bir seçenek seçer; çoğunlukla aynı cevabı veren puan alır.', drawing: 'Bir çizim yap ve altına kısa bir soru yaz: "Bu çizim kimi anlatıyor?"' },
+    cTextPh: 'Sorunu ya da görevini yaz…', cOptPh: i => `Seçenek ${i}${i > 2 ? ' (isteğe bağlı)' : ''}`, cBase: 'Neyin üzerine çizeceksin?', cBlank: 'Boş kâğıt',
+    cMine: n => `Eklediğin sorular (${n})`, cLeft: n => `${n} karakter kaldı`, cOpen: '➕ Soru ekle', cClose: 'Kapat',
+    cameraAlt: 'Kameran yok ya da çalışmıyor mu?', fromGallery: '🖼️ Galeriden seç', drawInstead: '✏️ Kendini çiz', skipRound: '⏭️ Bu turu geç',
+    drawYourself: 'Kamerasız oynuyorsun: kendini bu görevdeki gibi çiz!', skipped: 'Bu turu geçtin.',
     phase: {
-      who: 'Bu Sensin!', guess: 'Onu Ne Kadar Tanıyorsun?', rather: 'İkilem', picture: 'Resim Seç', truth: 'Doğru mu, Yalan mı?', scale: 'Kaç Puan?',
+      who: 'Bu Sensin!', guess: 'Onu Ne Kadar Tanıyorsun?', label: 'Tek Kelime', rather: 'İkilem', picture: 'Resim Seç', truth: 'Doğru mu, Yalan mı?', scale: 'Kaç Puan?',
       word: 'Kelime Oyunu', caption: 'Altyazı Yarışması', write: 'Kim Yazdı?', author: 'Kim Yazdı?', draw: 'Çizim Zamanı', selfie: 'Selfie Yarışı',
       mimic: 'Taklitçi', sketch: 'Boş Tuval', vote: 'Oylama', final: 'Büyük Final: Sırayla Portre', standings: 'Puan Durumu'
     },
@@ -57,6 +63,7 @@ globalThis.MasaText = {
       noRoom: 'Oda bulunamadı. Kodu kontrol et.', started: 'Oyun başlamış. Bir sonraki oyunu bekle.', full: 'Oda dolu.',
       duplicate: 'Bu isim alınmış, başka bir isim seç.', name: 'Bir isim yaz.', needPlayers: 'Başlamak için en az 2 oyuncu gerekli.',
       invalidMedia: 'Görsel geçersiz ya da çok büyük.', tooLarge: 'Görsel çok büyük.', stale: 'Ekran güncellendi, tekrar dene.',
+      emptyQuestion: 'Önce sorunu yaz.', tooLong: 'Çok uzun: en fazla 120 karakter.', badOptions: 'En az 2 farklı seçenek yaz (her biri en fazla 40 karakter).', emptyDrawing: 'Önce bir şey çiz.',
       own: 'Kendine oy veremezsin.', noJoker: 'Jokerin kalmadı.', submitted: 'Zaten cevapladın.', auth: 'Oturumun sona erdi.',
       origin: 'Sunucu bağlantıyı reddetti.', network: 'Sunucuya ulaşılamıyor. Aynı Wi-Fi\'da mısın?', other: c => `Bir şeyler ters gitti (${c}).`
     }
@@ -79,9 +86,15 @@ globalThis.MasaText = {
     customs: n => `${n} custom questions added`, kick: n => `Remove ${n}`,
     inside: 'You\'re in!', onTv: 'Your name is on the TV. Others are joining…', captain: '👑 You are the captain',
     startNow: 'Everyone\'s here, start! ▶', needTwoP: 'At least 2 players needed', willStart: c => `${c} will start the game.`, leave: 'Leave room',
-    addQ: 'Add your own question', addQPh: 'Write a "Who would…?" question', addQBtn: 'Add', added: 'Question added! It may come up in the game.',
+    addQ: 'Add your own question', addQPh: 'Write a "Who would…?" question', addQBtn: 'Add', added: 'Question added! It may come up in a later round.',
+    cKinds: { text: '✍️ Question', options: '🔘 Options', drawing: '🖍️ Drawing' },
+    cHelp: { text: 'Players pick someone from the group: "Who would…?"', options: 'Everyone picks an option; matching most people scores.', drawing: 'Draw something and add a short question: "Who is this drawing about?"' },
+    cTextPh: 'Write your question or task…', cOptPh: i => `Option ${i}${i > 2 ? ' (optional)' : ''}`, cBase: 'What will you draw on?', cBlank: 'Blank paper',
+    cMine: n => `Your questions (${n})`, cLeft: n => `${n} characters left`, cOpen: '➕ Add a question', cClose: 'Close',
+    cameraAlt: 'No camera, or it won\'t work?', fromGallery: '🖼️ Choose from gallery', drawInstead: '✏️ Draw yourself', skipRound: '⏭️ Skip this round',
+    drawYourself: 'Playing without a camera: draw yourself doing the task!', skipped: 'You skipped this round.',
     phase: {
-      who: 'Who Is It?', guess: 'Read Their Mind', rather: 'Dilemma', picture: 'Picture This', truth: 'True or False?', scale: 'Rate It',
+      who: 'Who Is It?', guess: 'Read Their Mind', label: 'One Word', rather: 'Dilemma', picture: 'Picture This', truth: 'True or False?', scale: 'Rate It',
       word: 'Wordplay', caption: 'Caption Contest', write: 'Who Wrote It?', author: 'Who Wrote It?', draw: 'Doodle Time', selfie: 'Selfie Showdown',
       mimic: 'Copycat', sketch: 'Blank Canvas', vote: 'Vote', final: 'Grand Finale: Pass the Portrait', standings: 'Scoreboard'
     },
@@ -118,6 +131,7 @@ globalThis.MasaText = {
       noRoom: 'Room not found. Check the code.', started: 'The game has started. Wait for the next one.', full: 'The room is full.',
       duplicate: 'That name is taken, pick another.', name: 'Type a name.', needPlayers: 'At least 2 players are needed.',
       invalidMedia: 'The image is invalid or too large.', tooLarge: 'The image is too large.', stale: 'The screen moved on, try again.',
+      emptyQuestion: 'Write your question first.', tooLong: 'Too long: 120 characters at most.', badOptions: 'Write at least 2 different options (40 characters each at most).', emptyDrawing: 'Draw something first.',
       own: 'You can\'t vote for yourself.', noJoker: 'No jokers left.', submitted: 'You already answered.', auth: 'Your session has ended.',
       origin: 'The server refused the connection.', network: 'Can\'t reach the server. Are you on the same Wi-Fi?', other: c => `Something went wrong (${c}).`
     }

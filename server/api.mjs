@@ -103,7 +103,7 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
         if (upload) await store.putMedia(upload.id, room.code, joined.id, '', upload.data);
       } else if (m[2] === 'action') {
         const who = actor(room, token);
-        const parent = upload ? photoUnder(room, who) : '';
+        const parent = upload ? photoUnder(room, who, data) : '';
         try {
           if (act(room, token, data) !== false) {
             dirty = true;

@@ -13,7 +13,10 @@
   const AV = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐵', '🐧', '🐯', '🐨', '🦉', '🐝'];
   const COL = ['#ff7a59', '#7bd389', '#4cc9f0', '#ffbe0b', '#f15bb5', '#9b5de5', '#00bbf9', '#fb5607', '#06d6a0', '#ef476f', '#8ac926', '#ffca3a'];
   const FOCUS = ['guess', 'rather', 'truth', 'scale'];
-  const ABOUT = [...FOCUS, 'picture', 'draw', 'word', 'caption', 'sketch'];
+  const ABOUT = [...FOCUS, 'label', 'picture', 'draw', 'word', 'caption', 'sketch'];
+  // A "label" card is a focus question or a consensus one; the card decides.
+  const isFocusQ = (k, d) => FOCUS.includes(k) || (k === 'label' && d?.mode === 'focus');
+  const CAMERA = ['selfie', 'mimic'];
   const GALLERY = ['word', 'caption', 'write', 'draw', 'selfie', 'mimic', 'final'];
 
   // ---------- storage, language ----------
@@ -150,6 +153,7 @@
     S = {};
     store.set('masa.session', null);
     R = null;
+    closeSheet();
     pics.clear();
     ready.clear();
     lastKey = '';
@@ -313,6 +317,9 @@
         if (live) live.textContent = liveText();
       }
     }
+    // Phones get a floating "add a question" button during the game (the lobby has its own).
+    const fabEl = $('#sheet-open');
+    if (fabEl) { fabEl.textContent = t().cOpen; fabEl.classList.toggle('hidden', !!S.tv || ['lobby', 'end'].includes(R.phase)); }
     hydrate();
     fitNames();
     updateTimers();
@@ -366,10 +373,12 @@
     }
     const focus = pl(d.focus);
     let body = '';
-    if (k === 'who' || k === 'author') body = `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
+    const ownPic = d.image ? `<img class="photo-big own-pic" ${srcOf(d.image)} alt="">` : '';
+    if (k === 'who' || k === 'author') body = `${ownPic}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
     const card = `<div class="focus-card">${face(focus, 'lg')}<b>${nm(d.focus)}</b></div>`;
     if (k === 'guess' || k === 'picture' || k === 'truth') body = `<div class="focus-row">${card}${optionGrid(d.options)}</div>`;
     if (k === 'rather') body = `<div class="focus-row">${card}${optionGrid(d.options, () => '', 'two')}</div>`;
+    if (k === 'label') body = d.mode === 'focus' ? `<div class="focus-row">${card}${optionGrid(d.options)}</div>` : optionGrid(d.options);
     if (k === 'sketch') body = `<div class="focus-row">${card}<p class="hint">${T.tvSketch}</p></div>`;
     if (k === 'scale') body = `<div class="focus-row">${card}<div class="scale">${Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div></div>`;
     if (k === 'draw') body = `<div class="center">${face(focus, 'xl')}<p class="hint">${T.tvDraw(nm(d.focus))}</p></div>`;
@@ -409,7 +418,7 @@
         <div class="guesses">${right || '😈'}</div>${d.left ? `<p class="tiny">${T.left(d.left)}</p>` : ''}</div>`;
     }
     if (d.options) {
-      const focusKind = FOCUS.includes(d.kind);
+      const focusKind = isFocusQ(d.kind, d);
       const counts = {};
       for (const [id, v] of Object.entries(d.picks)) if (!focusKind || id !== d.focus) counts[v] = (counts[v] || 0) + 1;
       const top = Math.max(0, ...Object.values(counts));
@@ -468,9 +477,10 @@
   let jokerOn = false;
   let canvasApi = null;
   let photo = '';
+  let selfDraw = -1; // the turn in which this player chose to draw themselves instead of a selfie
 
   function phoneKey() {
-    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang].join(':');
+    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang, selfDraw === R.turn].join(':');
     return R.phase === 'lobby' ? base + R.players.map(p => p.id).join() + R.length + R.mode + R.leader + R.myCustom.length : base;
   }
 
@@ -496,9 +506,8 @@
            ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}">${n}</button>`).join('')}</div>` : ''}
            <button class="btn primary" data-act="start" ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwoP : T.startNow}</button>`
         : `<p class="hint">${T.willStart(chip(pl(R.leader)))}</p>`}
-      <details class="custom"><summary>✍️ ${T.addQ}</summary>
-        <form class="stack" data-form="custom"><input id="custom" maxlength="100" placeholder="${T.addQPh}" required><button class="btn sm">${T.addQBtn}</button></form>
-        ${R.myCustom.map(q => `<p class="tiny">• ${esc(q)}</p>`).join('')}</details>
+      <button class="btn" data-act="contrib-open">✍️ ${T.addQ}</button>
+      ${R.myCustom.length ? `<p class="tiny">${T.cMine(R.myCustom.length)}: ${R.myCustom.map(q => esc(q.text)).join(' · ')}</p>` : ''}
       <button class="link" data-act="leave">${T.leave}</button></section>`;
   }
 
@@ -542,19 +551,22 @@
     const selfFocus = isMe(d.focus);
     // Questions about one player say clearly who they are about; the star gets told it's about them.
     const about = d.focus && ABOUT.includes(k)
-      ? `<div class="about ${selfFocus ? 'me' : ''}">${face(pl(d.focus), 'sm')}<span>${selfFocus ? (FOCUS.includes(k) ? T.aboutYou : T.aboutYouTask) : T.about(nm(d.focus))}</span></div>` : '';
+      ? `<div class="about ${selfFocus ? 'me' : ''}">${face(pl(d.focus), 'sm')}<span>${selfFocus ? (isFocusQ(k, d) ? T.aboutYou : T.aboutYouTask) : T.about(nm(d.focus))}</span></div>` : '';
     const head = `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p>${about}<h2 class="prompt">${esc(d.prompt)}</h2>`;
     const options = (cls = 'list') => `<div class="grid ${cls}">${d.options.map((o, i) => `<button class="pick opt c${i % 6} ${isEmoji(o) ? 'emoji' : ''}" data-act="ans" data-v="${i}" data-int>${esc(o)}</button>`).join('')}</div>`;
     const focusHint = other => `<p class="hint">${selfFocus ? T.guessSelf : other}</p>`;
     const textForm = (extra = '') => `${extra}<form class="stack" data-form="text"><input id="text" maxlength="80" autocomplete="off" placeholder="${T.wordPh}" required>
         <button class="btn primary">${T.send}</button></form></section>`;
     const camera = extra => `${extra}<div class="photo">${photo ? `<img src="${photo}" alt="">` : '<span>📷</span>'}</div>
-        <label class="btn">${photo ? T.retake : T.openCam}<input id="cam" type="file" accept="image/*" capture="user" hidden></label>
-        <button class="btn primary" data-act="send-photo" ${photo ? '' : 'disabled'}>${T.send}</button></section>`;
+        <label class="btn">${photo ? T.retake : T.openCam}<input id="cam" class="pic-in" type="file" accept="image/*" capture="user" hidden></label>
+        <button class="btn primary" data-act="send-photo" ${photo ? '' : 'disabled'}>${T.send}</button>
+        <div class="no-cam"><p class="tiny">${T.cameraAlt}</p><div class="seg">
+          <label class="btn sm">${T.fromGallery}<input class="pic-in" type="file" accept="image/*" hidden></label>
+          <button class="btn sm" data-act="self-draw">${T.drawInstead}</button><button class="btn sm" data-act="skip">${T.skipRound}</button></div></div></section>`;
 
     if (k === 'who' || k === 'author') {
       const list = k === 'author' ? R.players.filter(x => x.id !== R.me) : R.players;
-      return head + `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
+      return head + `${d.image ? `<img class="photo-big" ${srcOf(d.image)} alt="">` : ''}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
         <div class="grid choose">${list.map(x => `<button class="pick" data-act="ans" data-v="${x.id}">${face(x, 'md')}<span class="nm">${esc(x.name)}${x.id === R.me ? T.youTag : ''}</span></button>`).join('')}</div>${jokerButton()}</section>`;
     }
     if (k === 'guess') return head + focusHint(T.guessOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
@@ -563,10 +575,18 @@
       return head + focusHint(T.scaleOther(focusName())) + `<div class="grid nums">${Array.from({ length: 10 }, (_, i) => `<button class="pick" data-act="ans" data-v="${i + 1}" data-int>${i + 1}</button>`).join('')}</div>` + (selfFocus ? '' : jokerButton()) + '</section>';
     }
     if (k === 'rather') return head + focusHint(T.ratherOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
+    if (k === 'label') {
+      return head + (d.mode === 'focus' ? focusHint(T.guessOther(focusName())) : `<p class="hint">${T.consensus}</p>`) + options()
+        + (d.mode === 'focus' && selfFocus ? '' : jokerButton()) + '</section>';
+    }
     if (k === 'picture') return head + `<p class="hint">${T.consensus}</p>` + options('emojis') + jokerButton() + '</section>';
     if (k === 'word') return head + textForm();
     if (k === 'write') return head + textForm(`<p class="hint">${T.writeHint}</p>`);
     if (k === 'caption') return head + textForm(`<img class="photo-big" ${srcOf(picture(pl(d.focus)))} alt="">`);
+    if (CAMERA.includes(k) && selfDraw === R.turn) {
+      return head + `<p class="hint">${T.drawYourself}</p>${k === 'mimic' ? `<p class="giant center-t">${esc(d.target)}</p>` : ''}${painterHtml()}
+        <button class="btn primary" data-act="send-canvas">${T.send}</button></section>`;
+    }
     if (k === 'draw' || k === 'final' || k === 'sketch') {
       return head + `${k === 'final' ? `<p class="hint">${T.portrait(nm(d.subject), d.leg, d.legs)}</p>` : ''}${painterHtml()}
         <button class="btn primary" data-act="send-canvas">${T.send}</button><p class="tiny center-t">${T.autoSend}</p></section>`;
@@ -582,16 +602,15 @@
 
   function setupPhone() {
     canvasApi = null;
-    if (['draw', 'final', 'sketch'].includes(R.phase) && !R.mine && R.needed.includes(R.me)) {
+    const drawing = ['draw', 'final', 'sketch'].includes(R.phase) || (CAMERA.includes(R.phase) && selfDraw === R.turn);
+    if (drawing && !R.mine && R.needed.includes(R.me)) {
       const base = R.phase === 'final' ? R.data.base || picture(pl(R.data.subject)) : R.phase === 'draw' ? picture(pl(R.data.focus)) : '';
-      canvasApi = paint($('.painter'), base);
-      const custom = $('#custom-color');
-      if (custom) custom.oninput = () => { canvasApi.color(custom.value); markOn('.palette .sw', custom.parentNode); };
+      canvasApi = paint($('.painter', A), base);
+      watchColor(A, () => canvasApi);
     }
-    const cam = $('#cam');
-    if (cam) cam.onchange = async () => {
-      if (!cam.files[0]) return;
-      try { photo = await fileToImage(cam.files[0]); lastKey = ''; draw(); } catch { toast(t().photoFail); }
+    for (const input of A.querySelectorAll('.pic-in')) input.onchange = async () => {
+      if (!input.files[0]) return;
+      try { photo = await fileToImage(input.files[0]); lastKey = ''; draw(); } catch { toast(t().photoFail); }
     };
   }
 
@@ -613,10 +632,12 @@
     </div>
     <div class="paint-side"><div class="sizes">${SIZES.map((s, i) => `<button class="size-dot ${i === 1 ? 'on' : ''}" data-act="size" data-v="${s}" aria-label="${s}px"><i style="width:${Math.max(6, s * 0.7)}px;height:${Math.max(6, s * 0.7)}px"></i></button>`).join('')}</div>
     <div class="palette">${PALETTE.map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}
-      <label class="sw custom" title="${T.customColor}">🎨<input id="custom-color" type="color" value="#ff5d8f"></label></div></div></div>`;
+      <label class="sw custom" title="${T.customColor}">🎨<input class="custom-color" type="color" value="#ff5d8f"></label></div></div></div>`;
   }
 
-  const markOn = (sel, el) => document.querySelectorAll(sel).forEach(x => x.classList.toggle('on', x === el));
+  // Marks the chosen tool/colour within the same drawing area (the game and the question sheet each have one).
+  const markOn = (sel, el) => (el?.closest('.paint-area') || document).querySelectorAll(sel).forEach(x => x.classList.toggle('on', x === el));
+  const watchColor = (root, pen) => { const c = $('.custom-color', root); if (c) c.oninput = () => { pen()?.color(c.value); markOn('.palette .sw', c.parentNode); }; };
 
   // Two stacked canvases at the photo's own pixel size: the photo (or blank paper) below, the player's ink above.
   // Ink is kept in photo pixels, so it stays on the same spot when the screen resizes or the phone turns,
@@ -701,7 +722,7 @@
     cv.onpointerup = cv.onpointercancel = () => { last = null; };
     return {
       tool: v => { tool = v; },
-      color: c => { color = c; if (tool === 'eraser') { tool = 'pen'; markOn('.toolbar [data-act=tool]', $('.toolbar [data-v=pen]')); } },
+      color: c => { color = c; if (tool === 'eraser') { tool = 'pen'; markOn('.toolbar [data-act=tool]', $('.toolbar [data-v=pen]', box)); } },
       size: s => { size = s; },
       undo: () => { if (!undos.length) return; redos.push(x.getImageData(0, 0, W, H)); x.putImageData(undos.pop(), 0, 0); },
       redo: () => { if (!redos.length) return; undos.push(x.getImageData(0, 0, W, H)); x.putImageData(redos.pop(), 0, 0); },
@@ -716,6 +737,78 @@
         return exportCanvas(out);
       }
     };
+  }
+
+  // ================= PLAYERS' OWN QUESTIONS =================
+  // A sheet over the game (outside #app, so re-renders don't touch it): the round keeps running underneath.
+  let sheetCanvas = null, sheetKind = 'text', sheetBase = '';
+  const sheet = document.createElement('div');
+  sheet.id = 'sheet';
+  sheet.className = 'sheet-wrap hidden';
+  document.body.append(sheet);
+  const fab = document.createElement('button');
+  fab.id = 'sheet-open';
+  fab.className = 'fab hidden';
+  fab.dataset.act = 'contrib-open';
+  document.body.append(fab);
+
+  function openSheet(kind, base = sheetBase) {
+    if (!R) return;
+    const T = t();
+    const keep = $('#c-text', sheet)?.value || '';
+    sheetKind = kind;
+    sheetBase = kind === 'drawing' ? base : '';
+    const withPhoto = R.players.filter(p => isPic(p.image));
+    sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${T.addQ}">
+      <div class="sheet-head"><b>✍️ ${T.addQ}</b><button class="icon-button" data-act="contrib-close" aria-label="${T.cClose}">✕</button></div>
+      <div class="seg">${Object.entries(T.cKinds).map(([v, n]) => `<button class="btn sm ${v === kind ? 'on' : ''}" data-act="contrib-kind" data-v="${v}">${n}</button>`).join('')}</div>
+      <p class="tiny">${T.cHelp[kind]}</p>
+      <form class="stack" data-form="contrib" novalidate>
+        <textarea id="c-text" rows="2" maxlength="120" placeholder="${kind === 'text' ? T.addQPh : T.cTextPh}">${esc(keep)}</textarea><small class="tiny c-left"></small>
+        ${kind === 'options' ? [1, 2, 3, 4].map(i => `<input class="c-opt" maxlength="40" placeholder="${T.cOptPh(i)}">`).join('') : ''}
+        ${kind === 'drawing' ? `<p class="tiny">${T.cBase}</p><div class="seg bases"><button type="button" class="btn sm ${sheetBase ? '' : 'on'}" data-act="contrib-base" data-v="">${T.cBlank}</button>${withPhoto.map(p => `<button type="button" class="btn sm ${sheetBase === p.id ? 'on' : ''}" data-act="contrib-base" data-v="${p.id}">${face(p, 'xs')}<span class="nm">${esc(p.name)}</span></button>`).join('')}</div>${painterHtml()}` : ''}
+        <button class="btn primary">${T.addQBtn}</button>
+      </form>
+      ${R.myCustom.length ? `<p class="tiny">${T.cMine(R.myCustom.length)}: ${R.myCustom.map(q => esc(q.text)).join(' · ')}</p>` : ''}</div>`;
+    sheet.classList.remove('hidden');
+    sheetCanvas = kind === 'drawing' ? paint($('.painter', sheet), sheetBase ? pl(sheetBase)?.image : '') : null;
+    watchColor(sheet, () => sheetCanvas);
+    const text = $('#c-text', sheet), left = $('.c-left', sheet);
+    const count = () => { left.textContent = T.cLeft(120 - text.value.length); };
+    text.oninput = count;
+    count();
+    hydrate();
+    fitNames();
+    text.focus();
+  }
+
+  function closeSheet() {
+    sheet.classList.add('hidden');
+    sheet.innerHTML = '';
+    sheetCanvas = null;
+  }
+
+  // Checked here first so nothing empty, too long or half-made is sent; the server checks again.
+  async function sendSheet(form) {
+    const T = t();
+    const text = $('#c-text', form).value.trim();
+    if (!text) return toast(T.err.emptyQuestion);
+    if (text.length > 120) return toast(T.err.tooLong);
+    const extra = {};
+    if (sheetKind === 'options') {
+      const options = [...form.querySelectorAll('.c-opt')].map(i => i.value.trim()).filter(Boolean);
+      if (options.length < 2 || new Set(options.map(o => o.toLocaleLowerCase(lang()))).size < options.length) return toast(T.err.badOptions);
+      extra.options = options;
+    }
+    if (sheetKind === 'drawing') {
+      if (!sheetCanvas?.dirty()) return toast(T.err.emptyDrawing);
+      extra.value = sheetCanvas.export();
+      if (sheetBase) extra.base = sheetBase;
+    }
+    if (await act('custom', { text, ...extra })) {
+      toast(T.added);
+      closeSheet();
+    }
   }
 
   // ================= HOME & JOIN =================
@@ -854,15 +947,22 @@
     leave: () => leave(),
     joker: b => { jokerOn = !jokerOn; b.classList.toggle('on', jokerOn); b.setAttribute('aria-pressed', jokerOn); },
     ans: b => submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v),
-    color: b => { canvasApi?.color(b.dataset.v); markOn('.palette .sw', b); },
-    size: b => { canvasApi?.size(Number(b.dataset.v)); markOn('.sizes .size-dot', b); },
-    tool: b => { canvasApi?.tool(b.dataset.v); markOn('.toolbar [data-act=tool]', b); },
-    undo: () => canvasApi?.undo(),
-    redo: () => canvasApi?.redo(),
-    clear: () => canvasApi?.clear(),
+    color: b => { pen(b)?.color(b.dataset.v); markOn('.palette .sw', b); },
+    size: b => { pen(b)?.size(Number(b.dataset.v)); markOn('.sizes .size-dot', b); },
+    tool: b => { pen(b)?.tool(b.dataset.v); markOn('.toolbar [data-act=tool]', b); },
+    undo: b => pen(b)?.undo(),
+    redo: b => pen(b)?.redo(),
+    clear: b => pen(b)?.clear(),
     'send-canvas': () => canvasApi && submit(canvasApi.export()),
-    'send-photo': () => photo && submit(photo)
+    'send-photo': () => photo && submit(photo),
+    'self-draw': () => { selfDraw = R.turn; lastKey = ''; draw(); },
+    skip: async () => { if (await act('answer', { skip: true })) toast(t().skipped); },
+    'contrib-open': () => openSheet('text'),
+    'contrib-close': () => closeSheet(),
+    'contrib-kind': b => openSheet(b.dataset.v),
+    'contrib-base': b => openSheet('drawing', b.dataset.v)
   };
+  const pen = b => (b?.closest('#sheet') ? sheetCanvas : canvasApi);
 
   async function submit(value) {
     if (await act('answer', { value, joker: jokerOn })) {
@@ -871,14 +971,14 @@
     }
   }
 
-  A.addEventListener('click', e => {
+  document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     e.preventDefault();
     handlers[b.dataset.act]?.(b);
   });
 
-  A.addEventListener('submit', async e => {
+  document.addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
     const T = t();
@@ -894,9 +994,8 @@
     } else if (f.dataset.form === 'text') {
       const v = $('#text').value.trim();
       if (v) submit(v);
-    } else if (f.dataset.form === 'custom') {
-      const v = $('#custom').value.trim();
-      if (v && await act('custom', { text: v })) toast(T.added);
+    } else if (f.dataset.form === 'contrib') {
+      sendSheet(f);
     } else if (f.dataset.form === 'join') {
       if (busy) return;
       const name = $('#name').value.trim();
