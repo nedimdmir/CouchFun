@@ -1,0 +1,32 @@
+# Publishes public/ to the gh-pages branch on every push to main, so the game link is always the latest version.
+# The API (Cloudflare Worker) is deployed separately with `npx wrangler deploy`.
+name: Publish web client
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push public/ to gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          cp -r public "$site"
+          touch "$site/.nojekyll"
+          # a new cache name per commit makes installed phones fetch the new files
+          sed -E -i "s/'masa-shell-[0-9]+'/'masa-shell-${GITHUB_SHA::7}'/" "$site/sw.js"
+          cd "$site"
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Publish ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

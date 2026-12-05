@@ -531,18 +531,19 @@
   }
 
   // Who picked what: a photo + name chip per voter, so the room can read it from the sofa.
-  const pickers = (picks, match) => Object.entries(picks || {}).filter(([, v]) => v === match)
-    .map(([id], i) => `<span class="token" style="--i:${i}" title="${nm(id)}">${face(pl(id), 'sm')}<b class="tag">${nm(id)}</b>${R.data.jokers?.includes(id) ? '<i class="joker">🃏</i>' : ''}</span>`).join('');
+  const tok = (id, i, pts) => `<span class="token" style="--i:${i}" title="${nm(id)}">${face(pl(id), 'sm')}<b class="tag">${nm(id)}</b>${R.data.jokers?.includes(id) ? '<i class="joker">🃏</i>' : ''}${pts ? `<i class="pts">+${pts}</i>` : ''}</span>`;
+  const pickers = (picks, match) => Object.entries(picks || {}).filter(([, v]) => v === match).map(([id], i) => tok(id, i)).join('');
 
   function revealBody() {
     const d = R.data;
     const T = t();
     if (d.kind === 'fast') {
-      return `<div class="answers">${d.answers.map(g => { const out = d.rejected.includes(g.key); return `<div class="ans ${out ? 'struck' : ''}"><b>${esc(g.text)}</b>${g.ids.length === 1 && !out ? ` <small>${T.onlyYou}</small>` : ''}<span class="voters">${g.ids.map(id => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}${d.points[id] ? ' +' + d.points[id] : ''}</span>`).join('')}</span></div>`; }).join('') || `<p class="hint">—</p>`}</div>`;
+      let n = 0; // tokens drop in one after another across all cards
+      return `<div class="answers">${d.answers.map(g => { const out = d.rejected.includes(g.key); return `<div class="ans acard ${out ? 'struck' : g.ids.length > 1 ? 'win' : ''}"><b class="atext">${esc(g.text)}</b>${g.ids.length === 1 && !out ? `<small class="solo">${T.onlyYou}</small>` : ''}<div class="vtray">${g.ids.map(id => tok(id, n++, d.points[id])).join('')}</div></div>`; }).join('') || `<p class="hint">—</p>`}</div>`;
     }
     if (d.kind === 'estimate') {
       return `<div class="center"><p class="hint">${T.answerIs}</p><div class="giant num answer">${num(d.answer)} <small>${esc(d.unit)}</small></div>
-        ${d.guesses.length ? `<div class="guesses">${d.guesses.map(g => `<span class="chip ${d.winners.includes(g.id) ? 'win' : ''}">${face(pl(g.id), 'xs')}${nm(g.id)} <b>${num(g.value)}</b> <small>${T.diffIs(num(g.diff))}</small>${d.winners.includes(g.id) ? ' 🏆' : ''}</span>`).join('')}</div>` : `<p class="hint">${T.noGuess}</p>`}
+        ${d.guesses.length ? `<div class="guess-row">${[...d.guesses].sort((a, b) => a.diff - b.diff).map((g, i) => `<div class="gcard ${d.winners.includes(g.id) ? 'win' : ''}" style="--i:${i}">${tok(g.id, i, d.points?.[g.id])}<b class="gval num">${num(g.value)}</b><small>${T.diffIs(num(g.diff))}</small></div>`).join('')}</div>` : `<p class="hint">${T.noGuess}</p>`}
         <p class="tiny">${T.source}: ${esc(d.source.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}${d.asOf ? ' (' + esc(d.asOf) + ')' : ''}</p></div>`;
     }
     if (d.kind === 'quiz') {

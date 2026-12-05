@@ -21,11 +21,11 @@ const store = {
       + db.prepare('DELETE FROM media WHERE room NOT IN (SELECT code FROM rooms)').run().changes;
     if (gone > 0) flushWal();
   },
-  putMedia: (id, room, owner, parent, data) => db.prepare('INSERT OR REPLACE INTO media VALUES (?,?,?,?,?)').run(id, room, owner, parent, data),
+  putMedia: (id, room, owner, parent, data) => db.prepare('INSERT OR REPLACE INTO media (id,room,owner,parent,data) VALUES (?,?,?,?,?)').run(id, room, owner, parent, data),
   getMedia: (room, id) => db.prepare('SELECT data FROM media WHERE room=? AND id=?').get(room, id)?.data ?? null,
   dropRoomMedia: room => { db.prepare('DELETE FROM media WHERE room=?').run(room); flushWal(); },
   dropPlayerMedia: (room, owner, photo) => { db.prepare("DELETE FROM media WHERE room=? AND (owner=? OR (parent<>'' AND parent=?))").run(room, owner, photo || ''); flushWal(); },
-  insert: (code, r, e) => db.prepare('INSERT OR IGNORE INTO rooms VALUES (?,1,?,?)').run(code, e, JSON.stringify(r)).changes > 0,
+  insert: (code, r, e) => db.prepare('INSERT OR IGNORE INTO rooms (code,rev,expires,data) VALUES (?,1,?,?)').run(code, e, JSON.stringify(r)).changes > 0,
   get: code => db.prepare('SELECT * FROM rooms WHERE code=?').get(code),
   update: (code, rev, r, e) => {
     return db.prepare('UPDATE rooms SET data=?,expires=?,rev=rev+1 WHERE code=? AND rev=?').run(JSON.stringify(r), e, code, rev).changes > 0;

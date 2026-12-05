@@ -49,10 +49,10 @@ export function d1Store(db) {
       // Also catches media left behind by a deletion that was interrupted.
       db.prepare('DELETE FROM media WHERE room NOT IN (SELECT code FROM rooms)')
     ]),
-    insert: async (c, r, e) => (await db.prepare('INSERT OR IGNORE INTO rooms VALUES (?,1,?,?)').bind(c, e, JSON.stringify(r)).run()).meta.changes > 0,
+    insert: async (c, r, e) => (await db.prepare('INSERT OR IGNORE INTO rooms (code,rev,expires,data) VALUES (?,1,?,?)').bind(c, e, JSON.stringify(r)).run()).meta.changes > 0,
     get: c => db.prepare('SELECT * FROM rooms WHERE code=?').bind(c).first(),
     update: async (c, v, r, e) => (await db.prepare('UPDATE rooms SET data=?,expires=?,rev=rev+1 WHERE code=? AND rev=?').bind(JSON.stringify(r), e, c, v).run()).meta.changes > 0,
-    putMedia: (id, room, owner, parent, data) => db.prepare('INSERT OR REPLACE INTO media VALUES (?,?,?,?,?)').bind(id, room, owner, parent, data).run(),
+    putMedia: (id, room, owner, parent, data) => db.prepare('INSERT OR REPLACE INTO media (id,room,owner,parent,data) VALUES (?,?,?,?,?)').bind(id, room, owner, parent, data).run(),
     getMedia: async (room, id) => (await db.prepare('SELECT data FROM media WHERE room=? AND id=?').bind(room, id).first())?.data ?? null,
     dropRoomMedia: room => db.prepare('DELETE FROM media WHERE room=?').bind(room).run(),
     dropPlayerMedia: (room, owner, photo) => db.prepare('DELETE FROM media WHERE room=? AND (owner=? OR (parent<>\'\' AND parent=?))').bind(room, owner, photo || '').run()

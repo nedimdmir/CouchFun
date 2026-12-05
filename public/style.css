@@ -872,3 +872,34 @@ h2.nm { line-height: 1.25; padding-bottom: .05em; }
 .paint-hint { display: none; grid-column: 1 / -1; margin: 2px 0 0; text-align: center; opacity: .75; }
 @media (pointer: coarse) { .paint-hint { display: block; } }
 .is-tv .paint-hint { display: none; }
+
+/* fast answers + estimate guesses: same card / token language as the vote board */
+.ans.acard { position: relative; min-width: 180px; padding: 14px 14px 4px; border-radius: 22px; color: #fff; gap: 4px;
+  background: linear-gradient(165deg, rgba(64,40,112,.94), rgba(22,13,43,.94) 70%); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 26px rgba(0,0,0,.45); }
+.acard .atext { font-size: clamp(22px, 2.4vw, 44px); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.acard .solo { padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,.12); font-weight: 700; }
+.acard .vtray { align-self: stretch; margin-top: 12px; }
+.acard.win { border-color: #ffd166; box-shadow: 0 0 0 3px #ffd166, 0 0 34px rgba(255,209,102,.45), 0 12px 26px rgba(0,0,0,.45); }
+.acard.struck { opacity: .5; filter: grayscale(.6); }
+.token .pts { position: absolute; top: -8px; inset-inline-start: -10px; padding: 1px 7px; border-radius: 999px; font-style: normal; font-weight: 900; font-size: 14px;
+  color: #3a2300; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd166 45%, #d99a00); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+.is-tv .token .pts { font-size: clamp(14px, 1.2vw, 22px); }
+.guess-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 14px 0 8px; }
+.gcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 120px; padding: 14px 14px 10px; border-radius: 20px;
+  background: linear-gradient(165deg, rgba(64,40,112,.94), rgba(22,13,43,.94) 70%); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 22px rgba(0,0,0,.4);
+  animation: deal .65s cubic-bezier(.2, 1.3, .4, 1) calc(.4s + var(--i, 0) * .12s) both; }
+.gcard .gval { margin-top: 6px; font-size: clamp(24px, 2.6vw, 46px); line-height: 1; }
+.gcard small { opacity: .75; }
+.gcard.win { border-color: #ffd166; box-shadow: 0 0 0 3px #ffd166, 0 0 34px rgba(255,209,102,.45); }
+.gcard.win::after, .acard.win::after { content: ''; position: absolute; top: -24px; inset-inline-start: -14px; width: 54px; height: 54px; background: url(scenes/props/trophy.webp) center / contain no-repeat; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+@media (prefers-reduced-motion: reduce) { .gcard { animation: none; } }
+.is-tv .gcard { min-width: clamp(130px, 12vw, 230px); padding: 16px 16px 12px; }
+.is-tv .gcard .token { --t: clamp(56px, 9vh, 110px); }
+.is-tv .gcard .token .tag { font-size: clamp(15px, 1.3vw, 24px); }
+.is-tv .gcard .gval { font-size: clamp(30px, 3.4vw, 60px); }
+.is-tv .gcard small { font-size: clamp(13px, 1.05vw, 19px); }
+.is-tv .answers { gap: clamp(14px, 1.6vw, 28px); }
+.is-tv .ans.acard { min-width: clamp(190px, 17vw, 330px); padding: 18px 16px 4px; }
+.is-tv .acard .atext { font-size: clamp(28px, 3vw, 58px); }
+.is-tv .acard .solo { font-size: clamp(14px, 1.2vw, 22px); }
+.is-tv .acard .vtray .token { --t: clamp(50px, 8.5vh, 104px); }
