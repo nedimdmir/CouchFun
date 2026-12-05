@@ -329,3 +329,5 @@ body { overflow-x: hidden; }
   .room-mark { font-size: 12px; }
   .brand { font-size: 20px; }
 }
+/* pictures still loading from the room (see pic() in app.js) */
+img[data-pic]:not([src]) { visibility: hidden; }

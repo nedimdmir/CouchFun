@@ -8,6 +8,9 @@ database_name = "couchfun-rooms"
 database_id = "018dad46-eb06-4e66-8537-7838d4e11b0d"
 migrations_dir = "drizzle"
 
+[triggers]
+crons = ["*/30 * * * *"]
+
 [vars]
 # GitHub Pages origin for nedimdmir/CouchFun. Keep this as origin only (no /CouchFun path).
 CORS_ORIGIN = "https://nedimdmir.github.io"

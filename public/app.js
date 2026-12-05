@@ -75,9 +75,26 @@
 
   const errText = e => t().err[e.message] || t().err.other(esc(e.message));
 
+  // Pictures arrive as ids; each is fetched once with this player's token and kept in memory for this room only.
+  const pics = new Map(), ready = new Map();
+  const isPic = v => typeof v === 'string' && v.startsWith('m_');
+  function pic(id) {
+    if (!isPic(id)) return Promise.resolve(id || '');
+    if (!pics.has(id)) {
+      pics.set(id, fetch(apiBase() + '/rooms/' + S.code + '/media/' + id, { headers: { Authorization: 'Bearer ' + S.token }, cache: 'no-store' })
+        .then(r => r.ok ? r.text() : Promise.reject())
+        .then(u => { ready.set(id, u); return u; })
+        .catch(() => { pics.delete(id); return ''; })); // retried on the next render
+    }
+    return pics.get(id);
+  }
+  const srcOf = v => isPic(v) ? `data-pic="${esc(v)}"${ready.has(v) ? ` src="${ready.get(v)}"` : ''}` : `src="${esc(v)}"`;
+  const hydrate = () => document.querySelectorAll('img[data-pic]:not([src])').forEach(el => pic(el.dataset.pic).then(u => { if (u) el.src = u; }));
+
   function apply(j) {
     if (!j?.state) return;
     R = j.state;
+    R.players.forEach(p => pic(p.image));
     rev = j.rev;
     offset = R.now - Date.now();
     if (j.joinBase) S.joinBase = j.joinBase;
@@ -121,6 +138,8 @@
     S = {};
     store.set('masa.session', null);
     R = null;
+    pics.clear();
+    ready.clear();
     lastKey = '';
     audio?.music(null);
     if (msg) toast(msg);
@@ -140,7 +159,7 @@
 
   const pl = id => R?.players.find(p => p.id === id);
   const face = (p, cls = '') => !p ? '' : p.image
-    ? `<img class="face ${cls}" src="${p.image}" alt="${esc(p.name)}">`
+    ? `<img class="face ${cls}" ${srcOf(p.image)} alt="${esc(p.name)}">`
     : `<span class="face ${cls}" style="background:${COL[p.avatar % COL.length]}" role="img" aria-label="${esc(p.name)}">${AV[p.avatar % AV.length]}</span>`;
   const chip = p => p ? `<span class="chip">${face(p, 'xs')}${esc(p.name)}</span>` : '';
   const nm = id => esc(pl(id)?.name);
@@ -149,7 +168,7 @@
   const focusName = () => isMe(R.data.focus) ? t().you : nm(R.data.focus);
   const remaining = () => Math.max(0, (R?.deadline || 0) - (Date.now() + offset));
   const isEmoji = s => !/[a-zA-ZğüşöçıİĞÜŞÖÇ]/.test(s);
-  const media = g => g.img ? `<img src="${g.img}" alt="">` : `<blockquote>${esc(g.text)}</blockquote>`;
+  const media = g => g.img ? `<img ${srcOf(g.img)} alt="">` : `<blockquote>${esc(g.text)}</blockquote>`;
 
   let lastSec = -1;
   function updateTimers() {
@@ -280,6 +299,7 @@
         if (live) live.textContent = liveText();
       }
     }
+    hydrate();
     updateTimers();
   }
 
@@ -338,7 +358,7 @@
     if (k === 'sketch') body = `<div class="focus-row">${card}<p class="hint">${T.tvSketch}</p></div>`;
     if (k === 'scale') body = `<div class="focus-row">${card}<div class="scale">${Array.from({ length: 10 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div></div>`;
     if (k === 'draw') body = `<div class="center">${face(focus, 'xl')}<p class="hint">${T.tvDraw(nm(d.focus))}</p></div>`;
-    if (k === 'caption') body = `<div class="center"><img class="photo-big" src="${picture(focus)}" alt=""><p class="hint">${T.tvCaption}</p></div>`;
+    if (k === 'caption') body = `<div class="center"><img class="photo-big" ${srcOf(picture(focus))} alt=""><p class="hint">${T.tvCaption}</p></div>`;
     if (k === 'word') body = `<p class="hint">${T.tvWord}</p>`;
     if (k === 'write') body = `<p class="hint big-emoji">🤫</p><p class="hint">${T.tvWrite}</p>`;
     if (k === 'selfie') body = `<p class="hint big-emoji">📸</p><p class="hint">${T.tvSelfie}</p>`;
@@ -531,7 +551,7 @@
     if (k === 'picture') return head + `<p class="hint">${T.consensus}</p>` + options('emojis') + jokerButton() + '</section>';
     if (k === 'word') return head + textForm();
     if (k === 'write') return head + textForm(`<p class="hint">${T.writeHint}</p>`);
-    if (k === 'caption') return head + textForm(`<img class="photo-big" src="${picture(pl(d.focus))}" alt="">`);
+    if (k === 'caption') return head + textForm(`<img class="photo-big" ${srcOf(picture(pl(d.focus)))} alt="">`);
     if (k === 'draw' || k === 'final' || k === 'sketch') {
       return head + `${k === 'final' ? `<p class="hint">${T.portrait(nm(d.subject), d.leg, d.legs)}</p>` : ''}${painterHtml()}
         <button class="btn primary" data-act="send-canvas">${T.send}</button><p class="tiny center-t">${T.autoSend}</p></section>`;
@@ -591,7 +611,7 @@
     const b = bg.getContext('2d'), x = cv.getContext('2d', { willReadFrequently: true });
     b.fillStyle = '#fff';
     b.fillRect(0, 0, N, N);
-    if (baseSrc) { const img = new Image(); img.onload = () => b.drawImage(img, 0, 0, N, N); img.src = baseSrc; }
+    if (baseSrc) pic(baseSrc).then(u => { if (!u) return; const img = new Image(); img.onload = () => b.drawImage(img, 0, 0, N, N); img.src = u; });
     let tool = 'pen', color = '#000000', size = 9, last = null, dirty = false;
     const undos = [], redos = [];
     const snap = () => { undos.push(x.getImageData(0, 0, N, N)); if (undos.length > 30) undos.shift(); redos.length = 0; };

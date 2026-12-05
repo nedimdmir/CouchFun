@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { create, join, act, tick, view } from '../server/game.mjs';
+import { create, join, act, tick, view, photoUnder } from '../server/game.mjs';
 
-const img = 'data:image/jpeg;base64,' + Buffer.from('masa').toString('base64');
+const img = 'm_' + crypto.randomUUID(); // api.mjs turns uploads into ids before the game sees them
 const op = () => crypto.randomUUID();
 const send = (r, token, a) => act(r, token, { op: op(), turn: r.turn, ...a });
 
@@ -176,4 +176,16 @@ test('content: languages line up, draw tasks target the focus player', async () 
     // only the genitive suffix may follow {name} directly in Turkish
     if (L === tr) for (const s of JSON.stringify(tr).match(/\{name\}'[^\s,.!?"]+/g) || []) assert.equal(s, "{name}'ın");
   }
+});
+
+test('a drawing is linked to the photo it was drawn on', () => {
+  const r = create('AB23C', { length: 'long' });
+  const photos = ['m_' + crypto.randomUUID(), 'm_' + crypto.randomUUID()];
+  const ps = photos.map((image, i) => join(r, { name: 'P' + i, image }));
+  send(r, r.host, { type: 'start' });
+  assert.equal(photoUnder(r, ps[0].id), '', 'nothing is drawn on in the intro');
+  // A long game cycles through every creative round, so "draw" always comes up.
+  while (r.phase !== 'draw' && r.phase !== 'end') send(r, r.host, { type: 'next' });
+  assert.equal(r.phase, 'draw');
+  assert.equal(photoUnder(r, ps[1].id), r.players.find(p => p.id === r.data.focus).image);
 });

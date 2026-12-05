@@ -1,4 +1,4 @@
-import { create, join, act, tick, view, actor, Fault, VERSION } from './game.mjs';
+import { create, join, act, tick, view, actor, photoUnder, mediaData, isMedia, Fault, VERSION } from './game.mjs';
 
 const jsonResponse = (obj, status = 200) =>
   Response.json(obj, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -24,6 +24,7 @@ function originAllowed(rawOrigin, urlOrigin, allowedOrigin) {
 //   POST /api/rooms/CODE/join     -> a phone joins with name/avatar/selfie
 //   POST /api/rooms/CODE/action   -> any game action (Authorization: Bearer token)
 //   GET  /api/rooms/CODE?rev=N    -> state poll; 204 when nothing changed
+//   GET  /api/rooms/CODE/media/ID -> one picture, only for members of that room (Authorization: Bearer token)
 export async function api(req, store, joinBase = '', allowedOrigin = '') {
   try {
     const url = new URL(req.url);
@@ -54,16 +55,41 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       throw new Fault('busy', 503);
     }
 
-    const m = url.pathname.match(/^\/api\/rooms\/([A-Z2-9]{5})(?:\/(join|action))?$/);
+    const m = url.pathname.match(/^\/api\/rooms\/([A-Z2-9]{5})(?:\/(join|action)|\/media\/(m_[0-9a-f-]{36}))?$/);
     if (!m || (post !== Boolean(m[2]))) throw new Fault('unknown', 404);
 
-    // Optimistic concurrency: retry when another request bumped the revision first.
-    for (let n = 0; n < 10; n++) {
+    const loadRoom = async () => {
       const row = await store.get(m[1]);
       if (!row || row.expires < Date.now()) throw new Fault('noRoom', 404);
       const room = JSON.parse(row.data);
       if (room.v !== VERSION) throw new Fault('noRoom', 404);
       if (m[2] !== 'join' && !actor(room, token)) throw new Fault('auth', 403);
+      return { row, room };
+    };
+
+    if (m[3]) {
+      // Membership is checked on every read; an id from another room is simply not found.
+      await loadRoom();
+      const pic = await store.getMedia(m[1], m[3]);
+      if (pic == null) throw new Fault('noMedia', 404);
+      return new Response(pic, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+    }
+
+    // A picture in the request is stored on its own; the room keeps only a fresh, server-made id.
+    const field = m[2] === 'join' ? 'image' : 'value';
+    let upload = null;
+    if (post && typeof data[field] === 'string' && data[field]) {
+      if (isMedia(data[field])) throw new Fault('invalidMedia'); // ids are handed out by the server only
+      if (m[2] === 'join' || data[field].startsWith('data:image/')) {
+        upload = { id: 'm_' + crypto.randomUUID(), data: mediaData(data[field]) };
+        data[field] = upload.id;
+      }
+    }
+
+    // Optimistic concurrency: retry when another request bumped the revision first.
+    for (let n = 0; n < 10; n++) {
+      const { row, room } = await loadRoom();
+      const before = room.players;
 
       let dirty = tick(room);
       let outToken = token;
@@ -74,10 +100,15 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
         joined = join(room, data);
         outToken = joined.token;
         dirty = true;
+        if (upload) await store.putMedia(upload.id, room.code, joined.id, '', upload.data);
       } else if (m[2] === 'action') {
+        const who = actor(room, token);
+        const parent = upload ? photoUnder(room, who) : '';
         try {
-          act(room, token, data);
-          dirty = true;
+          if (act(room, token, data) !== false) {
+            dirty = true;
+            if (upload) await store.putMedia(upload.id, room.code, who, parent, upload.data);
+          }
         } catch (e) {
           if (!dirty) throw e;
           problem = e;
@@ -87,9 +118,14 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       if (room.closed) {
         // Overwrite the row with an empty, already-expired stub so no photo or answer survives the close.
         if (!(await store.update(room.code, row.rev, { v: VERSION, code: room.code, closed: true }, 0))) continue;
+        await store.dropRoomMedia(room.code);
         return jsonResponse({ closed: true });
       }
       if (dirty && !(await store.update(room.code, row.rev, room, Date.now() + roomLifetime))) continue;
+      // A player removed from the room takes their photo and every drawing made on it with them.
+      for (const p of before) {
+        if (!room.players.some(q => q.id === p.id)) await store.dropPlayerMedia(room.code, p.id, p.image);
+      }
       if (problem) throw problem;
       const rev = row.rev + Number(dirty);
       if (!post && url.searchParams.get('rev') === String(rev)) {

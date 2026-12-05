@@ -10,14 +10,30 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 await mkdir(path.join(root, '.data'), { recursive: true });
 const db = new DatabaseSync(path.join(root, '.data', 'rooms.sqlite'));
 // secure_delete zero-fills deleted rows so closed rooms leave no photo bytes on disk.
-db.exec('PRAGMA secure_delete=ON; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,rev INTEGER,expires INTEGER,data TEXT);');
+db.exec('PRAGMA secure_delete=ON; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,rev INTEGER,expires INTEGER,data TEXT); CREATE INDEX IF NOT EXISTS rooms_expiry ON rooms(expires); CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,room TEXT NOT NULL,owner TEXT NOT NULL,parent TEXT NOT NULL DEFAULT \'\',data TEXT NOT NULL); CREATE INDEX IF NOT EXISTS media_room ON media(room);');
+
+// WAL keeps old page copies (photos) in rooms.sqlite-wal until a checkpoint; TRUNCATE folds them in and empties it.
+const flushWal = () => db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
 
 const store = {
-  prune: now => db.prepare('DELETE FROM rooms WHERE expires<?').run(now),
+  prune: now => {
+    const gone = db.prepare('DELETE FROM rooms WHERE expires<?').run(now).changes
+      + db.prepare('DELETE FROM media WHERE room NOT IN (SELECT code FROM rooms)').run().changes;
+    if (gone > 0) flushWal();
+  },
+  putMedia: (id, room, owner, parent, data) => db.prepare('INSERT OR REPLACE INTO media VALUES (?,?,?,?,?)').run(id, room, owner, parent, data),
+  getMedia: (room, id) => db.prepare('SELECT data FROM media WHERE room=? AND id=?').get(room, id)?.data ?? null,
+  dropRoomMedia: room => { db.prepare('DELETE FROM media WHERE room=?').run(room); flushWal(); },
+  dropPlayerMedia: (room, owner, photo) => { db.prepare("DELETE FROM media WHERE room=? AND (owner=? OR (parent<>'' AND parent=?))").run(room, owner, photo || ''); flushWal(); },
   insert: (code, r, e) => db.prepare('INSERT OR IGNORE INTO rooms VALUES (?,1,?,?)').run(code, e, JSON.stringify(r)).changes > 0,
   get: code => db.prepare('SELECT * FROM rooms WHERE code=?').get(code),
-  update: (code, rev, r, e) => db.prepare('UPDATE rooms SET data=?,expires=?,rev=rev+1 WHERE code=? AND rev=?').run(JSON.stringify(r), e, code, rev).changes > 0
+  update: (code, rev, r, e) => {
+    return db.prepare('UPDATE rooms SET data=?,expires=?,rev=rev+1 WHERE code=? AND rev=?').run(JSON.stringify(r), e, code, rev).changes > 0;
+  }
 };
+
+// Rooms nobody closed still vanish soon after they expire, even if no new room is made.
+setInterval(() => store.prune(Date.now()), 10 * 60 * 1000).unref();
 
 const mime = {
   '.html': 'text/html; charset=utf-8',

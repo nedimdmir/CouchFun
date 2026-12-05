@@ -24,7 +24,7 @@ const shuffle = items => {
 };
 
 export const LANGS = Object.keys(bank);
-export const VERSION = 2; // bump when the room shape changes; older saved rooms are treated as gone
+export const VERSION = 3; // bump when the room shape changes; older saved rooms are treated as gone
 export const MAX_PLAYERS = 8;
 export const AVATARS = 12;
 export const TIMERS = {
@@ -45,7 +45,15 @@ const VOTED = ['word', 'caption', 'draw', 'sketch', 'selfie', 'mimic'];
 const FOCUS = ['guess', 'rather', 'truth', 'scale']; // the round's star answers, everyone else predicts
 const AUTHOR_ROUNDS = 3;
 
+// Pictures are stored apart from the room (api.mjs); the room only holds their ids.
+export const MEDIA_ID = /^m_[0-9a-f-]{36}$/;
+export const isMedia = v => typeof v === 'string' && MEDIA_ID.test(v);
 export function media(v) {
+  if (!isMedia(v)) fail('invalidMedia');
+  return v;
+}
+// The uploaded picture itself, checked at the API boundary before it gets an id.
+export function mediaData(v) {
   if (typeof v !== 'string' || v.length > 90000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v)) fail('invalidMedia');
   return v;
 }
@@ -232,6 +240,13 @@ function relayPhase(r, now) {
 // Index of the portrait a player paints on this leg; offset by one so nobody starts on their own face.
 const relayIndex = (z, id) => (z.ids.indexOf(id) + z.leg + 1) % z.ids.length;
 
+// The player photo an answer in the current phase is drawn on, so the drawing is deleted with that photo.
+export function photoUnder(r, who) {
+  if (r.phase === 'draw') return member(r, r.data.focus)?.image || '';
+  if (r.phase === 'final' && r.relay && r.relay.ids.includes(who)) return member(r, r.relay.ids[relayIndex(r.relay, who)])?.image || '';
+  return '';
+}
+
 function reveal(r, info, now) {
   for (const p of r.players) p.score += info.points[p.id] || 0;
   const { theme, round, rounds, focus } = r.data;
@@ -388,7 +403,7 @@ export function act(r, token, a, now = Date.now()) {
   const who = actor(r, token);
   if (!who) fail('auth', 403);
   if (typeof a.op !== 'string' || !a.op || a.op.length > 80) fail('invalid');
-  if (r.seen[who]?.includes(a.op)) return;
+  if (r.seen[who]?.includes(a.op)) return false; // a retried request: nothing changed, nothing to save
   if (a.turn !== r.turn) fail('stale', 409);
   const p = member(r, who);
   const k = r.phase;
@@ -472,7 +487,7 @@ export function view(r, token) {
     myCustom: r.custom.filter(c => c.by === who).map(c => c.text),
     players: r.players.map(({ token: _t, stats: _s, ...rest }) => rest),
     answered: Object.keys(r.entries),
-    mine: mine ? { value: typeof mine.value === 'string' && mine.value.startsWith('data:') ? 'media' : mine.value, joker: mine.joker } : null,
+    mine: mine ? { value: isMedia(mine.value) ? 'media' : mine.value, joker: mine.joker } : null,
     needed: ANSWER.includes(r.phase) ? voters(r).map(p => p.id) : [],
     data
   };

@@ -2,9 +2,16 @@ node_modules/
 .data/
 dist/
 .android-build/
+# npm run build:tv copies public/ here
+tv/android-tv/app/src/main/assets/public/
 *.keystore
 *.jks
 *.zip
 *.tgz
 
 .wrangler/
+
+# yerel gizli dosyalar
+.env
+.env.*
+.claude/settings.local.json
