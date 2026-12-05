@@ -400,3 +400,78 @@ button.ans { cursor: pointer; }
 /* the TV shows a whole gallery without scrolling */
 .is-tv .gallery figure img { max-height: 26vh; }
 .giant.num.answer { font-size: clamp(52px, 7vw, 120px); }
+
+/* ================= the TV's cinematic set (public/stage.js) ================= */
+.stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--sky-top, #1b1433); }
+.stage[hidden] { display: none; }
+body.is-tv { background: #000; }
+.is-tv header, .is-tv main { position: relative; z-index: 1; }
+.stage .cam { position: absolute; inset: -10%; }
+.stage .layer { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+/* every layer follows the camera by its own depth: far layers move little, near ones a lot */
+.stage .cam .layer {
+  transform: translate(calc(var(--cx, 0%) * var(--depth)), calc(var(--cy, 0%) * var(--depth))) scale(calc(1 + (var(--cz, 1) - 1) * var(--depth)));
+  transition: transform 2.6s cubic-bezier(.22, .8, .24, 1);
+}
+.stage.cut .cam .layer { transition: none; }
+.stage .bg { --depth: .45; background-image: radial-gradient(120% 70% at 50% 112%, var(--sky-low) 0%, transparent 62%), radial-gradient(60% 50% at 18% 8%, color-mix(in srgb, var(--light) 22%, transparent), transparent 70%), linear-gradient(var(--sky-top), color-mix(in srgb, var(--sky-low) 45%, var(--sky-top))); }
+.stage .table { --depth: .8; top: 58%; background:
+  radial-gradient(ellipse 46% 60% at 50% 18%, color-mix(in srgb, var(--light) 45%, transparent), transparent 70%),
+  repeating-linear-gradient(92deg, #4a2c16 0 22px, #55331a 22px 30px, #3f2512 30px 52px);
+  -webkit-mask: radial-gradient(ellipse 78% 100% at 50% 100%, #000 58%, transparent 59%); mask: radial-gradient(ellipse 78% 100% at 50% 100%, #000 58%, transparent 59%); }
+.stage.has-art .table { display: none; }
+.stage .mid { --depth: 1; }
+.stage .rays { --depth: .7; mix-blend-mode: screen; opacity: .5;
+  background: repeating-conic-gradient(from 205deg at 12% -12%, transparent 0deg 7deg, color-mix(in srgb, var(--light) 30%, transparent) 9deg, transparent 12deg 19deg);
+  -webkit-mask: linear-gradient(170deg, #000 0%, transparent 75%); mask: linear-gradient(170deg, #000 0%, transparent 75%);
+  animation: sway 16s ease-in-out infinite alternate; }
+.stage .dust { --depth: 1.2; }
+.stage .dust i { position: absolute; left: var(--x); bottom: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: var(--light); opacity: 0; filter: blur(.6px);
+  animation: rise var(--d) linear infinite; animation-delay: calc(var(--i) * -.9s); }
+.stage .fg { --depth: 1.7; filter: blur(7px);
+  background-image: radial-gradient(28% 42% at -4% 104%, rgba(0,0,0,.85), transparent 70%), radial-gradient(24% 36% at 104% 108%, rgba(0,0,0,.8), transparent 70%); }
+.stage .fg.art { filter: blur(3px); }
+.stage .grade { mix-blend-mode: soft-light; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 45%, rgba(0,0,0,.45)); }
+.stage .vignette { background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(0,0,0,.7) 100%); }
+.stage .grain { inset: -50%; opacity: .07; animation: grain .9s steps(4) infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 160px; background-repeat: repeat; }
+.stage.beat .rays { animation: sway 16s ease-in-out infinite alternate, swell 1.8s ease-out; }
+@keyframes sway { from { transform: rotate(-2deg) scale(1.05); } to { transform: rotate(3deg) scale(1.1); } }
+@keyframes swell { 0% { opacity: .5; } 30% { opacity: .95; } 100% { opacity: .5; } }
+@keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .55; } 85% { opacity: .35; } 100% { transform: translate(40px, -105vh); opacity: 0; } }
+@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-1%, 3%); } }
+.stage.low .layer, .stage.low .dust i { animation: none !important; }
+.stage.low .fg { filter: none; }
+
+/* text stays readable over the set */
+.is-tv .prompt, .is-tv h1, .is-tv h2 { text-shadow: 0 3px 18px rgba(0,0,0,.65); }
+.is-tv .pcard, .is-tv .gallery figure, .is-tv .scores li, .is-tv .award, .is-tv .quote { background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(6px); }
+
+/* the round's star as a framed photo standing on the set */
+.is-tv .spot .face.xl, .is-tv .focus-card .face { border: 12px solid #6b4423; border-radius: 6px; box-shadow: inset 0 0 0 3px #d4a85f, 0 0 0 3px #3a2211, 0 22px 40px rgba(0,0,0,.6); background-color: #2a1f4d; }
+.is-tv .spot .face.xl { transform: rotate(-3deg); animation: frame-in 1s cubic-bezier(.2, 1.35, .4, 1) both; }
+.is-tv .focus-card .face { transform: rotate(2deg); }
+@keyframes frame-in { from { transform: translateY(-60vh) rotate(-14deg); } 70% { transform: translateY(0) rotate(-1deg); } }
+
+/* entrances: the question rises, options pop in turn, galleries fan out like dealt cards */
+.is-tv .play .prompt { animation: rise-in .7s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes rise-in { from { transform: translateY(24px); opacity: 0; } }
+.is-tv .opts .opt, .is-tv .gallery figure, .is-tv .answers .ans { animation: deal .65s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes deal { from { transform: translateY(70px) rotate(-9deg) scale(.7); opacity: 0; } }
+.is-tv :is(.opts .opt, .gallery figure, .answers .ans):nth-child(2) { animation-delay: .08s; }
+.is-tv :is(.opts .opt, .gallery figure, .answers .ans):nth-child(3) { animation-delay: .16s; }
+.is-tv :is(.opts .opt, .gallery figure, .answers .ans):nth-child(4) { animation-delay: .24s; }
+.is-tv :is(.opts .opt, .gallery figure, .answers .ans):nth-child(5) { animation-delay: .32s; }
+.is-tv :is(.opts .opt, .gallery figure, .answers .ans):nth-child(6) { animation-delay: .4s; }
+.is-tv :is(.opts .opt, .gallery figure, .answers .ans):nth-child(n+7) { animation-delay: .48s; }
+
+/* round progress: one pip per round */
+.progress { display: flex; gap: 6px; margin: 4px 0 2px; }
+.progress b { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,.16); }
+.progress b.done { background: var(--theme); }
+.progress b.now { background: linear-gradient(90deg, var(--theme), #fff); box-shadow: 0 0 10px var(--theme); }
+
+/* the hand-drawn logo (inline SVG so it uses the bundled font) */
+.mark { display: block; height: 1.5em; width: auto; overflow: visible; }
+.logo .mark { height: auto; width: min(520px, 86vw); margin: 0 auto; }
+.lobby .logo .mark { width: min(420px, 36vw); }

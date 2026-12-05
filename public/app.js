@@ -10,6 +10,20 @@
   const sfx = name => audio?.play(name);
   const TEXT = globalThis.MasaText;
 
+  // The MASA! mark: the word standing on a round wooden table, drawn here so it uses the bundled Baloo 2 font.
+  const LOGO = `<svg class="mark" viewBox="0 0 400 170" role="img" aria-label="MASA!"><defs>
+    <linearGradient id="mk-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8864a"/><stop offset=".45" stop-color="#8a5228"/><stop offset="1" stop-color="#5a3216"/></linearGradient>
+    <linearGradient id="mk-leg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a2a12"/><stop offset=".5" stop-color="#7a4520"/><stop offset="1" stop-color="#4a2a12"/></linearGradient></defs>
+    <rect x="96" y="128" width="16" height="38" rx="5" fill="url(#mk-leg)"/><rect x="288" y="128" width="16" height="38" rx="5" fill="url(#mk-leg)"/>
+    <ellipse cx="200" cy="134" rx="186" ry="16" fill="#2a1608" opacity=".55"/>
+    <ellipse cx="200" cy="126" rx="186" ry="20" fill="url(#mk-wood)"/><ellipse cx="200" cy="121" rx="170" ry="10" fill="#e3a465" opacity=".45"/>
+    <g font-family="'Baloo 2', system-ui, sans-serif" font-weight="800" font-size="118" text-anchor="middle">
+      <text x="204" y="122" fill="#1b1433" opacity=".45">MASA<tspan>!</tspan></text>
+      <text x="200" y="116" fill="#fff8ec" stroke="#2a1f4d" stroke-width="11" stroke-linejoin="round" paint-order="stroke">MASA<tspan fill="#ffbe0b">!</tspan></text></g>
+    <g opacity=".95"><rect x="24" y="22" width="12" height="7" rx="2" fill="#ff5d8f" transform="rotate(-24 30 25)"/><rect x="360" y="34" width="12" height="7" rx="2" fill="#06d6a0" transform="rotate(30 366 37)"/>
+    <circle cx="372" cy="92" r="5" fill="#4cc9f0"/><circle cx="20" cy="84" r="4" fill="#ffbe0b"/></g></svg>`;
+  const brand = $('.brand');
+  if (brand) brand.innerHTML = LOGO;
   const AV = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐵', '🐧', '🐯', '🐨', '🦉', '🐝'];
   const COL = ['#ff7a59', '#7bd389', '#4cc9f0', '#ffbe0b', '#f15bb5', '#9b5de5', '#00bbf9', '#fb5607', '#06d6a0', '#ef476f', '#8ac926', '#ffca3a'];
   const FOCUS = ['guess', 'rather', 'truth', 'scale'];
@@ -317,6 +331,9 @@
     onStateChange();
     document.documentElement.lang = lang();
     document.body.classList.toggle('is-tv', !!S.tv);
+    // The TV gets the cinematic set; it keeps the last theme through phases that have none (final, end).
+    if (S.tv) globalThis.MasaStage?.update({ theme: R.data.theme?.id || (['lobby', 'end'].includes(R.phase) ? 'lobby' : null), phase: R.phase, turn: R.turn });
+    else globalThis.MasaStage?.hide();
     $('#room-mark').textContent = R.code ? t().room(R.code) : '';
     paintHeader();
     if (S.tv) {
@@ -347,7 +364,9 @@
   function header() {
     const d = R.data;
     const T = t();
-    if (d.theme) return `<div class="stage-head" style="--theme:${d.theme.color}"><span>${d.theme.emoji} ${esc(d.theme.name)}</span><span>${T.roundOf(d.round, d.rounds)}</span></div>`;
+    // theme name, round number and a pip per round, so everyone sees how far the game has come
+    const pips = d.rounds ? `<div class="progress">${Array.from({ length: d.rounds }, (_, i) => `<b class="${i + 1 < d.round ? 'done' : i + 1 === d.round ? 'now' : ''}"></b>`).join('')}</div>` : '';
+    if (d.theme) return `<div style="--theme:${d.theme.color}"><div class="stage-head"><span>${d.theme.emoji} ${esc(d.theme.name)}</span><span>${T.roundOf(d.round, d.rounds)}</span></div>${pips}</div>`;
     if (R.mode === 'relay' && d.round) return `<div class="stage-head final"><span>${T.relayHead(d.round, d.rounds)}</span></div>`;
     return d.round ? `<div class="stage-head final"><span>${T.finalHead}</span></div>` : '';
   }
@@ -492,7 +511,7 @@
     const enough = R.players.length >= 2;
     return `<section class="tv lobby">
       <div class="join-box">
-        <h1 class="logo">MASA<span>!</span></h1>
+        <h1 class="logo">${LOGO}</h1>
         <p class="lead">${T.scan(esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
         <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div>
         <div class="code" aria-label="${T.room(R.code)}">${esc(R.code)}</div>
@@ -899,7 +918,7 @@
     $('#room-mark').textContent = '';
     paintHeader();
     A.innerHTML = `<section class="home">
-      <h1 class="logo">MASA<span>!</span></h1>
+      <h1 class="logo">${LOGO}</h1>
       <p class="lead">${T.tagline}</p>
       <div class="cards">
         <button class="card-btn" data-act="tv" data-auto>📺<b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
@@ -938,7 +957,7 @@
     screen = createRoom;
     const T = t();
     document.body.classList.add('is-tv');
-    A.innerHTML = `<section class="home"><h1 class="logo">MASA<span>!</span></h1><p class="lead">${T.preparing}</p></section>`;
+    A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${T.preparing}</p></section>`;
     try {
       const j = await call('/rooms', { length: 'normal', lang: prefLang() }, '');
       S = { code: j.code, token: j.token, tv: true, joinBase: j.joinBase };
@@ -947,7 +966,7 @@
       apply(j);
       poll();
     } catch (e) {
-      A.innerHTML = `<section class="home"><h1 class="logo">MASA<span>!</span></h1><p class="lead">${errText(e)}</p>
+      A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${errText(e)}</p>
         <button class="btn primary" data-act="retry" data-auto>${T.retry}</button><button class="btn" data-act="home">${T.homeBtn}</button></section>`;
       A.querySelector('[data-auto]')?.focus();
     }
