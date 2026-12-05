@@ -1,6 +1,6 @@
 # MASA! — Yeniden tasarım ve geliştirme planı
 
-Durum: Faz 0 ve Faz 1 tamamlandı; sırada Faz 2.
+Durum: Faz 0, 1 ve 2 tamamlandı; sırada Faz 3.
 
 ## Hedef
 

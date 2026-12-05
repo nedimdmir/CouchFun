@@ -91,6 +91,18 @@
   const srcOf = v => isPic(v) ? `data-pic="${esc(v)}"${ready.has(v) ? ` src="${ready.get(v)}"` : ''}` : `src="${esc(v)}"`;
   const hydrate = () => document.querySelectorAll('img[data-pic]:not([src])').forEach(el => pic(el.dataset.pic).then(u => { if (u) el.src = u; }));
 
+  // Long names first shrink (down to 70%), then wrap anywhere, so they never spill out of their box.
+  function fitNames() {
+    for (const el of document.querySelectorAll('.nm')) {
+      el.style.fontSize = '';
+      el.classList.remove('wrap');
+      for (let f = 0.94; el.scrollWidth > el.clientWidth + 1 && f >= 0.7; f -= 0.06) el.style.fontSize = f + 'em';
+      if (el.scrollWidth > el.clientWidth + 1) el.classList.add('wrap');
+    }
+  }
+  let fitTimer;
+  addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitNames, 150); });
+
   function apply(j) {
     if (!j?.state) return;
     R = j.state;
@@ -161,7 +173,7 @@
   const face = (p, cls = '') => !p ? '' : p.image
     ? `<img class="face ${cls}" ${srcOf(p.image)} alt="${esc(p.name)}">`
     : `<span class="face ${cls}" style="background:${COL[p.avatar % COL.length]}" role="img" aria-label="${esc(p.name)}">${AV[p.avatar % AV.length]}</span>`;
-  const chip = p => p ? `<span class="chip">${face(p, 'xs')}${esc(p.name)}</span>` : '';
+  const chip = p => p ? `<span class="chip">${face(p, 'xs')}<span class="nm">${esc(p.name)}</span></span>` : '';
   const nm = id => esc(pl(id)?.name);
   const timer = () => R?.deadline ? '<div class="timer" aria-hidden="true"><i></i><b></b></div>' : '';
   const isMe = id => R && R.me === id;
@@ -221,15 +233,17 @@
     return out;
   }
 
-  async function fileToImage(file, size = 320) {
+  // Keeps the photo's own shape (no crop); only the long side is scaled down.
+  async function fileToImage(file, max = 512) {
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();
       await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
-      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
-      c.width = c.height = size;
-      c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       return exportCanvas(c, 60000);
     } finally {
       URL.revokeObjectURL(url);
@@ -300,6 +314,7 @@
       }
     }
     hydrate();
+    fitNames();
     updateTimers();
   }
 
@@ -320,7 +335,7 @@
   }
 
   function waiting() {
-    return `<div class="waiting">${R.players.map(p => `<div class="w ${R.answered.includes(p.id) ? 'done' : ''} ${R.needed.includes(p.id) ? '' : 'skip'}">${face(p, 'sm')}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
+    return `<div class="waiting">${R.players.map(p => `<div class="w ${R.answered.includes(p.id) ? 'done' : ''} ${R.needed.includes(p.id) ? '' : 'skip'}">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
   }
 
   const optionGrid = (opts, extra = i => '', cls = '') =>
@@ -337,7 +352,7 @@
       return `<section class="tv intro" style="--theme:${d.theme.color}">
         <div class="intro-card"><div class="big-emoji">${d.theme.emoji}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
         <h1>${esc(d.theme.name)}</h1><p class="lead">${esc(d.theme.blurb)}</p></div>
-        <div class="spot">${face(f, 'xl')}<p>${T.star}</p><h2>${esc(f?.name)}</h2></div>
+        <div class="spot">${face(f, 'xl')}<p>${T.star}</p><h2 class="nm">${esc(f?.name)}</h2></div>
         ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}${timer()}</section>`;
     }
     if (k === 'standings') {
@@ -351,7 +366,7 @@
     }
     const focus = pl(d.focus);
     let body = '';
-    if (k === 'who' || k === 'author') body = `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span>${esc(p.name)}</span></div>`).join('')}</div>`;
+    if (k === 'who' || k === 'author') body = `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
     const card = `<div class="focus-card">${face(focus, 'lg')}<b>${nm(d.focus)}</b></div>`;
     if (k === 'guess' || k === 'picture' || k === 'truth') body = `<div class="focus-row">${card}${optionGrid(d.options)}</div>`;
     if (k === 'rather') body = `<div class="focus-row">${card}${optionGrid(d.options, () => '', 'two')}</div>`;
@@ -426,7 +441,7 @@
       </div>
       <div class="lobby-side">
         <h2>${T.players} <small>${R.players.length}/8</small></h2>
-        <div class="grid players">${R.players.map(p => `<div class="pcard pop">${face(p, 'lg')}<span>${esc(p.name)}${p.id === R.leader ? ' 👑' : ''}</span>
+        <div class="grid players">${R.players.map(p => `<div class="pcard pop">${face(p, 'lg')}<span class="nm">${esc(p.name)}${p.id === R.leader ? ' 👑' : ''}</span>
           <button class="kick" data-act="kick" data-id="${p.id}" data-k="kick-${p.id}" aria-label="${T.kick(esc(p.name))}">✕</button></div>`).join('') || `<p class="hint">${T.nobody}</p>`}</div>
         ${langButtons(true)}
         <div class="seg">${Object.entries(T.modes).map(([v, [n, s]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}" data-k="mode-${v}">${n}<small>${s}</small></button>`).join('')}</div>
@@ -440,7 +455,7 @@
     const T = t();
     const d = R.data;
     const ranked = d.ranking.map(x => pl(x.id)).filter(Boolean);
-    const podium = [ranked[1], ranked[0], ranked[2]].map((p, i) => p ? `<div class="pod p${[2, 1, 3][i]}">${face(p, i === 1 ? 'xl' : 'lg')}<span>${esc(p.name)}</span><b>${p.score}</b><div class="step">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('');
+    const podium = [ranked[1], ranked[0], ranked[2]].map((p, i) => p ? `<div class="pod p${[2, 1, 3][i]}">${face(p, i === 1 ? 'xl' : 'lg')}<span class="nm">${esc(p.name)}</span><b>${p.score}</b><div class="step">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('');
     return `<section class="tv end"><div class="confetti" aria-hidden="true">${'<i></i>'.repeat(40)}</div><p class="eyebrow">${T.gameOver}</p>
       <h1>${T.won(d.winners.map(id => nm(id)).join(T.and))}</h1>
       <div class="podium">${podium}</div>
@@ -474,7 +489,7 @@
   function phoneLobby(top) {
     const T = t();
     return `${top}<section class="phone center"><div class="big-emoji">🛋️</div><h1>${T.inside}</h1><p>${T.onTv}</p>
-      <div class="waiting">${R.players.map(x => `<div class="w done">${face(x, 'sm')}<span>${esc(x.name)}</span></div>`).join('')}</div>
+      <div class="waiting">${R.players.map(x => `<div class="w done">${face(x, 'sm')}<span class="nm">${esc(x.name)}</span></div>`).join('')}</div>
       ${R.canControl
         ? `<p class="eyebrow">${T.captain}</p>${langButtons(true)}
            <div class="seg">${Object.entries(T.modes).map(([v, [n]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}">${n}</button>`).join('')}</div>
@@ -492,7 +507,7 @@
     const k = R.phase;
     const T = t();
     const p = me();
-    const top = `<div class="me-bar">${face(p, 'sm')}<b>${esc(p?.name)}</b><span>${p?.score ?? 0} ${T.pts}</span></div>`;
+    const top = `<div class="me-bar">${face(p, 'sm')}<b class="nm">${esc(p?.name)}</b><span>${p?.score ?? 0} ${T.pts}</span></div>`;
     if (k === 'lobby') return phoneLobby(top);
     if (k === 'intro') {
       return `${top}<section class="phone center" style="--theme:${d.theme.color}"><div class="big-emoji">${d.theme.emoji}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p><h1>${esc(d.theme.name)}</h1>
@@ -540,7 +555,7 @@
     if (k === 'who' || k === 'author') {
       const list = k === 'author' ? R.players.filter(x => x.id !== R.me) : R.players;
       return head + `${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
-        <div class="grid choose">${list.map(x => `<button class="pick" data-act="ans" data-v="${x.id}">${face(x, 'md')}<span>${esc(x.name)}${x.id === R.me ? T.youTag : ''}</span></button>`).join('')}</div>${jokerButton()}</section>`;
+        <div class="grid choose">${list.map(x => `<button class="pick" data-act="ans" data-v="${x.id}">${face(x, 'md')}<span class="nm">${esc(x.name)}${x.id === R.me ? T.youTag : ''}</span></button>`).join('')}</div>${jokerButton()}</section>`;
     }
     if (k === 'guess') return head + focusHint(T.guessOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
     if (k === 'truth') return head + focusHint(T.truthOther(focusName())) + options('two-col') + (selfFocus ? '' : jokerButton()) + '</section>';
@@ -587,54 +602,76 @@
   function painterHtml() {
     const T = t();
     const tool = (v, icon, label, on) => `<button class="tl ${on ? 'on' : ''}" data-act="tool" data-v="${v}" title="${label}" aria-label="${label}">${icon}</button>`;
-    return `<div class="painter">
+    return `<div class="paint-area"><div class="painter">
       <div class="toolbar">
         ${tool('pen', '✏️', T.pen, true)}${tool('eraser', '🧽', T.eraser)}${tool('fill', '🪣', T.fill)}
         <button class="tl" data-act="undo" title="${T.undo}" aria-label="${T.undo}">↶</button>
         <button class="tl" data-act="redo" title="${T.redo}" aria-label="${T.redo}">↷</button>
         <button class="tl" data-act="clear" title="${T.clear}" aria-label="${T.clear}">🗑️</button>
       </div>
-      <div class="canvas-box"><canvas class="bg" width="360" height="360"></canvas><canvas class="ink" width="360" height="360" aria-label="${T.canvas}"></canvas></div>
+      <div class="canvas-box"><canvas class="bg"></canvas><canvas class="ink" aria-label="${T.canvas}"></canvas></div>
     </div>
-    <div class="sizes">${SIZES.map((s, i) => `<button class="size-dot ${i === 1 ? 'on' : ''}" data-act="size" data-v="${s}" aria-label="${s}px"><i style="width:${Math.max(6, s * 0.7)}px;height:${Math.max(6, s * 0.7)}px"></i></button>`).join('')}</div>
+    <div class="paint-side"><div class="sizes">${SIZES.map((s, i) => `<button class="size-dot ${i === 1 ? 'on' : ''}" data-act="size" data-v="${s}" aria-label="${s}px"><i style="width:${Math.max(6, s * 0.7)}px;height:${Math.max(6, s * 0.7)}px"></i></button>`).join('')}</div>
     <div class="palette">${PALETTE.map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}
-      <label class="sw custom" title="${T.customColor}">🎨<input id="custom-color" type="color" value="#ff5d8f"></label></div>`;
+      <label class="sw custom" title="${T.customColor}">🎨<input id="custom-color" type="color" value="#ff5d8f"></label></div></div></div>`;
   }
 
   const markOn = (sel, el) => document.querySelectorAll(sel).forEach(x => x.classList.toggle('on', x === el));
 
-  // Two stacked canvases: the photo (or blank paper) below, the player's ink above.
-  // The eraser only removes ink, and the bucket fills the area the player sees.
+  // Two stacked canvases at the photo's own pixel size: the photo (or blank paper) below, the player's ink above.
+  // Ink is kept in photo pixels, so it stays on the same spot when the screen resizes or the phone turns,
+  // and the drawing sent to the TV has exactly the photo's shape. The eraser only removes ink.
   function paint(box, baseSrc) {
-    const N = 360;
-    const bg = box.querySelector('.bg'), cv = box.querySelector('.ink');
-    const b = bg.getContext('2d'), x = cv.getContext('2d', { willReadFrequently: true });
-    b.fillStyle = '#fff';
-    b.fillRect(0, 0, N, N);
-    if (baseSrc) pic(baseSrc).then(u => { if (!u) return; const img = new Image(); img.onload = () => b.drawImage(img, 0, 0, N, N); img.src = u; });
+    const bg = box.querySelector('.bg'), cv = box.querySelector('.ink'), frame = box.querySelector('.canvas-box');
+    let W, H, N, b, x, ready = false;
+    const setup = (w, h, img) => {
+      W = bg.width = cv.width = w;
+      H = bg.height = cv.height = h;
+      N = W; // row length for the flood fill
+      frame.style.setProperty('--ar', w / h);
+      b = bg.getContext('2d');
+      x = cv.getContext('2d', { willReadFrequently: true });
+      b.fillStyle = '#fff';
+      b.fillRect(0, 0, W, H);
+      if (img) b.drawImage(img, 0, 0, W, H);
+      ready = true;
+    };
+    setup(360, 360);
+    if (baseSrc) {
+      ready = false; // no ink until the photo has set the canvas size
+      pic(baseSrc).then(u => {
+        if (!u) { ready = true; return; }
+        const img = new Image();
+        img.onload = () => setup(img.naturalWidth, img.naturalHeight, img);
+        img.onerror = () => { ready = true; };
+        img.src = u;
+      });
+    }
     let tool = 'pen', color = '#000000', size = 9, last = null, dirty = false;
     const undos = [], redos = [];
-    const snap = () => { undos.push(x.getImageData(0, 0, N, N)); if (undos.length > 30) undos.shift(); redos.length = 0; };
-    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * N / r.width, (e.clientY - r.top) * N / r.height]; };
+    const snap = () => { undos.push(x.getImageData(0, 0, W, H)); if (undos.length > 30) undos.shift(); redos.length = 0; };
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    const brush = () => size * Math.max(W, H) / 360; // sizes look the same on any photo size
     const line = (a, c) => {
       x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
       x.strokeStyle = color;
-      x.lineWidth = tool === 'eraser' ? size * 2 : size;
+      x.lineWidth = tool === 'eraser' ? brush() * 2 : brush();
       x.lineCap = x.lineJoin = 'round';
       x.beginPath(); x.moveTo(...a); x.lineTo(...c); x.stroke();
       dirty = true;
     };
     function fill([px, py]) {
       const seen = document.createElement('canvas');
-      seen.width = seen.height = N;
+      seen.width = W;
+      seen.height = H;
       const s = seen.getContext('2d');
       s.drawImage(bg, 0, 0); s.drawImage(cv, 0, 0);
-      const src = s.getImageData(0, 0, N, N).data;
-      const ink = x.getImageData(0, 0, N, N), d = ink.data;
-      const start = (py | 0) * N + (px | 0), i0 = start * 4;
+      const src = s.getImageData(0, 0, W, H).data;
+      const ink = x.getImageData(0, 0, W, H), d = ink.data;
+      const start = Math.min(H - 1, py | 0) * N + Math.min(W - 1, px | 0), i0 = start * 4;
       const [r0, g0, b0] = [src[i0], src[i0 + 1], src[i0 + 2]];
       const [fr, fg, fb] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
-      const done = new Uint8Array(N * N), stack = [start];
+      const done = new Uint8Array(W * H), stack = [start];
       while (stack.length) {
         const p = stack.pop();
         if (done[p]) continue;
@@ -646,12 +683,13 @@
         if (px2 > 0) stack.push(p - 1);
         if (px2 < N - 1) stack.push(p + 1);
         if (p >= N) stack.push(p - N);
-        if (p < N * N - N) stack.push(p + N);
+        if (p < W * H - N) stack.push(p + N);
       }
       x.putImageData(ink, 0, 0);
       dirty = true;
     }
     cv.onpointerdown = e => {
+      if (!ready) return;
       cv.setPointerCapture(e.pointerId);
       snap();
       const p = pos(e);
@@ -665,13 +703,14 @@
       tool: v => { tool = v; },
       color: c => { color = c; if (tool === 'eraser') { tool = 'pen'; markOn('.toolbar [data-act=tool]', $('.toolbar [data-v=pen]')); } },
       size: s => { size = s; },
-      undo: () => { if (!undos.length) return; redos.push(x.getImageData(0, 0, N, N)); x.putImageData(undos.pop(), 0, 0); },
-      redo: () => { if (!redos.length) return; undos.push(x.getImageData(0, 0, N, N)); x.putImageData(redos.pop(), 0, 0); },
-      clear: () => { snap(); x.clearRect(0, 0, N, N); },
+      undo: () => { if (!undos.length) return; redos.push(x.getImageData(0, 0, W, H)); x.putImageData(undos.pop(), 0, 0); },
+      redo: () => { if (!redos.length) return; undos.push(x.getImageData(0, 0, W, H)); x.putImageData(redos.pop(), 0, 0); },
+      clear: () => { snap(); x.clearRect(0, 0, W, H); },
       dirty: () => dirty,
       export: () => {
         const out = document.createElement('canvas');
-        out.width = out.height = N;
+        out.width = W;
+        out.height = H;
         const o = out.getContext('2d');
         o.drawImage(bg, 0, 0); o.drawImage(cv, 0, 0);
         return exportCanvas(out);
@@ -721,7 +760,7 @@
       </form></section>`;
     $('#jcam').onchange = async e => {
       if (!e.target.files[0]) return;
-      try { joinImage = await fileToImage(e.target.files[0], 300); } catch { toast(t().photoFail); }
+      try { joinImage = await fileToImage(e.target.files[0]); } catch { toast(t().photoFail); }
       screen();
     };
   }

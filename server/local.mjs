@@ -47,6 +47,8 @@ const mime = {
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
   '.wav': 'audio/wav',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
   '.apk': 'application/vnd.android.package-archive'
 };
 
