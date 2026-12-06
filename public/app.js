@@ -193,7 +193,7 @@
     lastKey = '';
     audio?.music(null);
     if (msg) toast(msg);
-    if (wasTv && msg) return createRoom(); // a TV whose room expired just opens a fresh one
+    if (wasTv && msg) return createRoom(R?.game || ''); // a TV whose room expired just opens a fresh one
     history.replaceState(null, '', location.pathname);
     home();
   }
@@ -231,6 +231,7 @@
       el.querySelector('i').style.width = Math.min(100, (ms / (R.timer * 1000)) * 100) + '%';
       el.classList.toggle('low', ms < 5500);
     }
+    if (R.game === 'storm') return;
     autoSend(ms);
     const sec = Math.ceil(ms / 1000);
     if (S.tv && sec !== lastSec && sec > 0 && sec <= 5 && R.needed.length) sfx('tick');
@@ -445,8 +446,16 @@
 
   // ---------- render dispatch ----------
   let lastKey = '';
+  // the card game (Renk Fırtınası) has its own screens in storm.js and borrows these helpers
+  const stormHelp = {
+    A, R: () => R, tv: () => !!S.tv, esc, face, act, sfx, joinUrl, setDocLang,
+    header: () => { $('#room-mark').textContent = R.code ? t().room(R.code) : ''; paintHeader(); },
+    after: () => { $('#sheet-open')?.classList.add('hidden'); hydrate(); fitNames(); updateTimers(); }
+  };
   function draw() {
     if (!R) return;
+    if (R.game === 'storm') return globalThis.MasaStorm.draw(stormHelp);
+    document.body.classList.remove('storm-on');
     onStateChange();
     setDocLang(lang());
     document.body.classList.toggle('is-tv', !!S.tv);
@@ -1122,6 +1131,7 @@
       ${note}
       <div class="cards" ${playable ? '' : 'hidden'}>
         <button class="card-btn" data-act="tv" data-auto>📺<b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
+        <button class="card-btn storm-btn" data-act="tv-storm"><span class="mini-cards" aria-hidden="true"><i></i><i></i><i></i></span><b>${globalThis.MasaStorm?.text(lang()).name}</b><small>${globalThis.MasaStorm?.text(lang()).sub}</small></button>
         <form class="card-btn" data-form="code">📱<b>${T.joinBtn}</b>
           <input id="code" maxlength="5" placeholder="${T.codePh}" autocomplete="off" autocapitalize="characters" value="${esc(params.get('room') || '')}" aria-label="${T.codePh}">
           <button class="btn primary">${T.cont}</button></form>
@@ -1154,14 +1164,16 @@
     };
   }
 
-  async function createRoom() {
-    screen = createRoom;
+  async function createRoom(game = S.game || store.get('masa.game') || '') {
+    screen = () => createRoom(game);
+    store.set('masa.game', game || null);
+    globalThis.MasaStorm?.reset();
     const T = t();
     document.body.classList.add('is-tv');
     A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${T.preparing}</p></section>`;
     try {
-      const j = await call('/rooms', { length: 'normal', lang: prefLang() }, '');
-      S = { code: j.code, token: j.token, tv: true, joinBase: j.joinBase };
+      const j = await call('/rooms', { length: 'normal', lang: prefLang(), ...(game ? { game } : {}) }, '');
+      S = { code: j.code, token: j.token, tv: true, joinBase: j.joinBase, game };
       store.set('masa.session', S);
       history.replaceState(null, '', location.pathname + '?tv=1');
       apply(j);
@@ -1228,7 +1240,9 @@
 
   // ---------- events ----------
   const handlers = {
-    tv: () => { store.set('masa.session', null); S = {}; createRoom(); },
+    tv: () => { store.set('masa.session', null); S = {}; createRoom(''); },
+    'tv-storm': () => { store.set('masa.session', null); S = {}; createRoom('storm'); },
+    st: b => globalThis.MasaStorm.click(b, stormHelp),
     where: b => { store.set('masa.where', b.dataset.v); home(); },
     retry: () => createRoom(),
     home: () => { history.replaceState(null, '', location.pathname); home(); },

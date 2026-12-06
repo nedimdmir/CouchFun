@@ -49,6 +49,18 @@ Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca
 
 **Dil:** Arayüz metinleri `public/i18n.js`, kartlar (bütün dilleriyle birlikte) `server/cards.mjs`, oyunun kendi cümleleri `server/content.tr.mjs` ve `server/content.en.mjs` içindedir. Yeni dil eklemek için her karta o dilin metnini ekleyip bu iki yere birer kopya koymak ve `server/content.mjs` içinde listelemek yeterli.
 
+## Renk Fırtınası (ayrı kart oyunu)
+
+Ana sayfadaki **Renk Fırtınası** düğmesi kendi lobisi olan ayrı bir oda açar; ana oyundan bağımsızdır. Herkesin eli kendi telefonuna gelir, ortadaki kart ve sıra TV'de görünür. Rengi ya da işareti eşleştir; elini ilk bitiren eli kazanır ve diğerlerinin elindeki kartların puanını alır (sayı kartı kendi değeri, Dur / Ters / +2 20, Renk / Fırtına +4 50 puan).
+
+- 108 kart: 4 renk (Mercan, Güneş, Nane, Mor) × 0–9, Dur, Ters, +2; 4 Renk ve 4 Fırtına +4. Fırtına +4 yalnızca elinde ortadaki renkten kart yokken atılır.
+- Çekilen kart uyuyorsa hemen atılabilir, yoksa sıra geçer. İki kişide Ters, Dur gibi çalışır.
+- İkinci son kartını atarken **Son kart!** demezsen, sıradaki kart atılana kadar herkes **Yakala** ile sana 2 kart çektirebilir.
+- Ev kuralları (lobide açılır): ceza biriktirme (+2 üstüne +2, +4 üstüne +4), 7-0 (7 ile el değiştir, 0 ile bütün eller sıradakine geçer), araya girme (aynı kartı sırasız atma), uyana kadar çekme. Oyun tek el ya da 200 / 500 puana kadar.
+- Oyuncu yetmezse lobiden **Bot ekle**; sırası gelen oyuncu 25 sn içinde oynamazsa sistem onun yerine kart çeker.
+
+Kurallar herkese açık "renk ya da işaret eşleştirme" kart oyunu ailesindendir; ad, renkler, semboller ve kart tasarımı bu projeye özgüdür, başka bir markanın adı ya da görseli kullanılmaz.
+
 ## Evde aynı Wi-Fi'da çalıştırma
 
 Windows'ta **MASA! Başlat.bat** dosyasına çift tıkla (Node.js 22.13+ gerekir) ya da:
@@ -86,7 +98,8 @@ Sıfırdan kurmak için (GitHub Pages yalnızca dosyaları sunar; odalar için `
 ## Proje yapısı
 
 - `server/game.mjs` — oyun kuralları (saf durum makinesi), `server/cards.mjs` — temalar ve 495 kart (her kart bütün dilleriyle), `server/content.*.mjs` — oyunun dillere göre cümleleri
-- `server/api.mjs` — HTTP API (Node ve Worker ortak), `server/local.mjs` — yerel sunucu + SQLite
+- `server/storm.mjs` — Renk Fırtınası kart oyununun kuralları ve botları, `public/storm.js` — onun TV ve telefon ekranları
+- `server/api.mjs` — HTTP API (Node ve Worker ortak; odanın türüne göre iki oyundan birini çalıştırır), `server/local.mjs` — yerel sunucu + SQLite
 - `public/app.js` — TV ekranı ve telefon kumandası, `public/i18n.js` — arayüz metinleri, `public/sfx.js` — ses ve müzik, `public/style.css`
 
 Kart eklemek için `server/cards.mjs` dosyasına bir satır eklemek yeterli (dosyanın başında kart türleri anlatılır, `npm test` her dilin eksiksiz olduğunu kontrol eder); `{name}` turun yıldızının adıyla değişir (Türkçede `{name}'ın` ünlü uyumuna göre çekimlenir: Ayşe'nin, Mert'in).

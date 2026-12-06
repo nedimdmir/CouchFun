@@ -1,4 +1,8 @@
-import { create, join, act, tick, view, actor, photoUnder, mediaData, isMedia, Fault, VERSION } from './game.mjs';
+import * as party from './game.mjs';
+import * as storm from './storm.mjs';
+const { photoUnder, mediaData, isMedia, Fault, VERSION } = party;
+// two room types share the transport: the party game and the card game (room.game === 'storm')
+const G = r => r.game === 'storm' ? storm : party;
 
 const jsonResponse = (obj, status = 200) =>
   Response.json(obj, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -47,9 +51,9 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       await store.prune(Date.now());
       for (let i = 0; i < 5; i++) {
         const code = newCode();
-        const room = create(code, data);
+        const room = (data.game === 'storm' ? storm : party).create(code, data);
         if (await store.insert(code, room, Date.now() + roomLifetime)) {
-          return jsonResponse({ code, token: room.host, joinBase: base, rev: 1, state: view(room, room.host) }, 201);
+          return jsonResponse({ code, token: room.host, joinBase: base, rev: 1, state: G(room).view(room, room.host) }, 201);
         }
       }
       throw new Fault('busy', 503);
@@ -63,7 +67,7 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       if (!row || row.expires < Date.now()) throw new Fault('noRoom', 404);
       const room = JSON.parse(row.data);
       if (room.v !== VERSION) throw new Fault('noRoom', 404);
-      if (m[2] !== 'join' && !actor(room, token)) throw new Fault('auth', 403);
+      if (m[2] !== 'join' && !G(room).actor(room, token)) throw new Fault('auth', 403);
       return { row, room };
     };
 
@@ -91,21 +95,23 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       const { row, room } = await loadRoom();
       const before = room.players;
 
-      let dirty = tick(room);
+      const g = G(room);
+      let dirty = g.tick(room);
       let outToken = token;
       let joined = null;
       let problem = null;
       if (m[2] === 'join') {
         await store.prune(Date.now());
-        joined = join(room, data);
+        joined = g.join(room, data);
         outToken = joined.token;
         dirty = true;
         if (upload) await store.putMedia(upload.id, room.code, joined.id, '', upload.data);
       } else if (m[2] === 'action') {
-        const who = actor(room, token);
+        const who = g.actor(room, token);
+        if (upload && g === storm) throw new Fault('invalid'); // the card game takes no pictures after joining
         const parent = upload ? photoUnder(room, who, data) : '';
         try {
-          if (act(room, token, data) !== false) {
+          if (g.act(room, token, data) !== false) {
             dirty = true;
             if (upload) await store.putMedia(upload.id, room.code, who, parent, upload.data);
           }
@@ -131,7 +137,7 @@ export async function api(req, store, joinBase = '', allowedOrigin = '') {
       if (!post && url.searchParams.get('rev') === String(rev)) {
         return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
       }
-      return jsonResponse({ state: view(room, outToken), rev, ...(joined || {}), joinBase: base });
+      return jsonResponse({ state: g.view(room, outToken), rev, ...(joined || {}), joinBase: base });
     }
     throw new Fault('busy', 409);
   } catch (e) {

@@ -1,6 +1,6 @@
 const BASE = new URL('./', self.location.href);
-const CACHE = 'masa-shell-13';
-const shell = ['index.html', 'style.css', 'config.js', 'app.js', 'stage.js', 'i18n.js', 'sfx.js', 'qr.js', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'].map(p => new URL(p, BASE).href);
+const CACHE = 'masa-shell-14';
+const shell = ['index.html', 'style.css', 'config.js', 'app.js', 'storm.js', 'stage.js', 'i18n.js', 'sfx.js', 'qr.js', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'].map(p => new URL(p, BASE).href);
 
 self.addEventListener('install', e =>
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(shell)).then(() => self.skipWaiting()))
