@@ -31,6 +31,62 @@
       rotated: 'Every hand moved along', played: a => `${a} played`, wins: n => `${n} emptied their hand!`, got: n => `+${n} points`, gameWin: n => `${n} wins!`,
       again: 'New game', close: 'Close the room', nextHand: 'Next hand in a moment', joined: 'You\'re at the table!', waitStart: 'Your cards arrive when the captain starts.',
       dirCw: 'Clockwise', dirCcw: 'Reversed', mustColor: 'Pick a colour first', lastTip: 'Say "Last card!" as you play your second-to-last card, or you can be caught.'
+    },
+    de: {
+      name: 'Farbsturm', sub: 'Lege gleiche Farbe oder gleiches Zeichen und werde als Erster alle Karten los.',
+      colors: ['Koralle', 'Sonne', 'Minze', 'Violett'], scan: u => `Scanne den QR-Code mit dem Handy oder öffne ${u} und gib den Code ein.`,
+      players: 'Spieler', addBot: '+ Bot hinzufügen', start: 'Austeilen und los', needTwo: 'Mindestens 2 Spieler (Bots zählen)',
+      rules: 'Hausregeln', target: 'Spiel', one: 'Eine Runde', pts: n => `Bis ${n} Punkte`,
+      rule: { stack: ['Strafen stapeln', '+2 auf +2, +4 auf +4; wer nicht kontern kann, zieht alles.'], sevenZero: ['7-0', 'Mit einer 7 tauschst du die Hand mit jemandem, mit einer 0 wandern alle Hände weiter.'],
+        jumpIn: ['Dazwischenwerfen', 'Hast du genau die Karte, die oben liegt? Wirf sie, auch wenn du nicht dran bist.'], drawUntil: ['Ziehen bis es passt', 'Keine passende Karte? Zieh, bis eine passt.'] },
+      bot: 'Bot', you: 'du', yourTurn: 'Du bist dran!', turnOf: n => `${n} ist dran`, draw: 'Karte ziehen', pass: 'Passen', last: 'Letzte Karte!', catch: n => `Erwischt: ${n} hat „Letzte Karte“ vergessen!`,
+      pickColor: 'Farbe wählen', swapWith: 'Mit wem tauschst du die Hand?', cancel: 'Abbrechen', pending: n => `+${n} Strafe wächst`, cards: n => `${n} Karten`,
+      drew: (a, n) => `${a} zieht ${n}`, hit: (a, n) => `${a} kassiert +${n}`, caught: a => `${a} erwischt: +2 Karten`, swapped: (a, b) => `${a} und ${b} tauschen die Hände`,
+      rotated: 'Alle Hände sind weitergewandert', played: a => `${a} hat gelegt`, wins: n => `${n} hat keine Karten mehr!`, got: n => `+${n} Punkte`, gameWin: n => `${n} gewinnt!`,
+      again: 'Neues Spiel', close: 'Raum schließen', nextHand: 'Gleich geht die nächste Runde los', joined: 'Du sitzt am Tisch!', waitStart: 'Deine Karten kommen, sobald der Kapitän startet.',
+      dirCw: 'Im Uhrzeigersinn', dirCcw: 'Andersherum', mustColor: 'Wähle zuerst eine Farbe', lastTip: 'Sag „Letzte Karte!“, wenn du deine vorletzte Karte legst, sonst wirst du erwischt.'
+    },
+    es: {
+      name: 'Tormenta de Color', sub: 'Iguala el color o el símbolo y quédate sin cartas antes que nadie.',
+      colors: ['Coral', 'Sol', 'Menta', 'Violeta'], scan: u => `Escanea el código QR con el móvil o abre ${u} y escribe el código.`,
+      players: 'Jugadores', addBot: '+ Añadir bot', start: 'Repartir y empezar', needTwo: 'Mínimo 2 jugadores (los bots cuentan)',
+      rules: 'Reglas de la casa', target: 'Partida', one: 'Una mano', pts: n => `A ${n} puntos`,
+      rule: { stack: ['Acumular castigos', '+2 sobre +2, +4 sobre +4; quien no pueda responder roba todo.'], sevenZero: ['7-0', 'Con un 7 cambias tu mano con quien elijas; con un 0 todas las manos pasan al siguiente.'],
+        jumpIn: ['Colarse', '¿Tienes la misma carta que la de arriba? Échala aunque no sea tu turno.'], drawUntil: ['Robar hasta que sirva', '¿No puedes jugar? Roba hasta que salga una que sirva.'] },
+      bot: 'bot', you: 'tú', yourTurn: '¡Te toca!', turnOf: n => `Turno de ${n}`, draw: 'Robar carta', pass: 'Pasar', last: '¡Última carta!', catch: n => `¡Pilla a ${n}: no dijo «última carta»!`,
+      pickColor: 'Elige un color', swapWith: '¿Con quién cambias tu mano?', cancel: 'Cancelar', pending: n => `+${n} de castigo acumulado`, cards: n => `${n} cartas`,
+      drew: (a, n) => `${a} robó ${n}`, hit: (a, n) => `${a} se come +${n}`, caught: a => `¡Pillado ${a}: +2 cartas!`, swapped: (a, b) => `${a} y ${b} cambiaron sus manos`,
+      rotated: 'Todas las manos han pasado al siguiente', played: a => `${a} jugó`, wins: n => `¡${n} se quedó sin cartas!`, got: n => `+${n} puntos`, gameWin: n => `¡Gana ${n}!`,
+      again: 'Nueva partida', close: 'Cerrar la sala', nextHand: 'La siguiente mano empieza enseguida', joined: '¡Ya estás en la mesa!', waitStart: 'Tus cartas llegarán cuando el capitán empiece.',
+      dirCw: 'Sentido horario', dirCcw: 'Sentido contrario', mustColor: 'Primero elige un color', lastTip: 'Di «¡Última carta!» al jugar tu penúltima carta o te pueden pillar.'
+    },
+    fr: {
+      name: 'Tempête de Couleurs', sub: 'Pose la même couleur ou le même symbole et vide ta main le premier.',
+      colors: ['Corail', 'Soleil', 'Menthe', 'Violet'], scan: u => `Scanne le QR code avec ton téléphone ou ouvre ${u} et tape le code.`,
+      players: 'Joueurs', addBot: '+ Ajouter un bot', start: 'Distribuer et jouer', needTwo: 'Au moins 2 joueurs (les bots comptent)',
+      rules: 'Règles maison', target: 'Partie', one: 'Une manche', pts: n => `En ${n} points`,
+      rule: { stack: ['Cumuler les pénalités', '+2 sur +2, +4 sur +4 ; celui qui ne peut pas répondre pioche tout.'], sevenZero: ['7-0', 'Un 7 échange ta main avec qui tu veux ; un 0 fait passer toutes les mains au suivant.'],
+        jumpIn: ['Intercepter', 'Tu as exactement la carte du dessus ? Pose-la, même hors de ton tour.'], drawUntil: ['Piocher jusqu\'à pouvoir jouer', 'Rien à poser ? Pioche jusqu\'à tomber sur une carte jouable.'] },
+      bot: 'bot', you: 'toi', yourTurn: 'À toi !', turnOf: n => `Au tour de ${n}`, draw: 'Piocher', pass: 'Passer', last: 'Dernière carte !', catch: n => `Attrape ${n} : pas de « dernière carte » !`,
+      pickColor: 'Choisis une couleur', swapWith: 'Avec qui échanger ta main ?', cancel: 'Annuler', pending: n => `+${n} de pénalité en cours`, cards: n => `${n} cartes`,
+      drew: (a, n) => `${a} pioche ${n}`, hit: (a, n) => `${a} prend +${n}`, caught: a => `${a} attrapé : +2 cartes`, swapped: (a, b) => `${a} et ${b} échangent leurs mains`,
+      rotated: 'Toutes les mains ont tourné', played: a => `${a} a joué`, wins: n => `${n} a vidé sa main !`, got: n => `+${n} points`, gameWin: n => `${n} gagne !`,
+      again: 'Nouvelle partie', close: 'Fermer la salle', nextHand: 'La manche suivante arrive', joined: 'Tu es à table !', waitStart: 'Tes cartes arrivent quand le capitaine lance la partie.',
+      dirCw: 'Sens horaire', dirCcw: 'Sens inverse', mustColor: 'Choisis d\'abord une couleur', lastTip: 'Dis « Dernière carte ! » en posant ton avant-dernière carte, sinon on peut t\'attraper.'
+    },
+    ar: {
+      name: 'عاصفة الألوان', sub: 'طابِق اللون أو الرمز، وكن أول من يتخلص من كل أوراقه.',
+      colors: ['مرجاني', 'شمسي', 'نعناعي', 'بنفسجي'], scan: u => `امسح رمز QR بهاتفك أو افتح ${u} واكتب الرمز.`,
+      players: 'اللاعبون', addBot: '+ أضف لاعبًا آليًا', start: 'وزّع وابدأ', needTwo: 'لاعبان على الأقل (الآليون يُحسبون)',
+      rules: 'قواعد البيت', target: 'اللعبة', one: 'جولة واحدة', pts: n => `حتى ${n} نقطة`,
+      rule: { stack: ['تكديس العقوبات', '+2 فوق +2، و+4 فوق +4؛ من لا يستطيع الرد يسحبها كلها.'], sevenZero: ['7-0', 'بالـ7 تبادل أوراقك مع من تختار، وبالـ0 تنتقل كل الأيدي إلى التالي.'],
+        jumpIn: ['التدخّل', 'معك الورقة نفسها التي في الأعلى؟ ارمِها حتى لو لم يكن دورك.'], drawUntil: ['اسحب حتى تناسب', 'لا ورقة مناسبة؟ اسحب حتى تأتيك واحدة.'] },
+      bot: 'آلي', you: 'أنت', yourTurn: 'دورك!', turnOf: n => `دور ${n}`, draw: 'اسحب ورقة', pass: 'تمرير', last: 'آخر ورقة!', catch: n => `امسك ${n}: لم يقل «آخر ورقة»!`,
+      pickColor: 'اختر لونًا', swapWith: 'مع من تتبادل أوراقك؟', cancel: 'إلغاء', pending: n => `عقوبة متراكمة +${n}`, cards: n => `${n} أوراق`,
+      drew: (a, n) => `${a} سحب ${n}`, hit: (a, n) => `${a} أخذ +${n}`, caught: a => `أُمسك ${a}: +2 ورقة`, swapped: (a, b) => `${a} و${b} تبادلا الأوراق`,
+      rotated: 'انتقلت كل الأيدي', played: a => `${a} لعب`, wins: n => `${n} أنهى أوراقه!`, got: n => `+${n} نقطة`, gameWin: n => `${n} فاز!`,
+      again: 'لعبة جديدة', close: 'أغلق الغرفة', nextHand: 'الجولة التالية بعد قليل', joined: 'أنت على الطاولة!', waitStart: 'ستصلك أوراقك عندما يبدأ القائد اللعبة.',
+      dirCw: 'مع عقارب الساعة', dirCcw: 'عكس عقارب الساعة', mustColor: 'اختر لونًا أولًا', lastTip: 'قل «آخر ورقة!» وأنت تلعب الورقة قبل الأخيرة، وإلا قد يمسكونك.'
     }
   };
   const SYM = { skip: '⊘', rev: '⇄', d2: '+2', wild: '✦', w4: '+4' };

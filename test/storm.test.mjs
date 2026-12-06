@@ -141,3 +141,20 @@ test('a table of bots plays a whole game to the end on its own; points go to the
   const cards = r.players.reduce((s, p) => s + p.hand.length, 0) + r.deck.length + r.pile.length;
   assert.equal(cards, 108, 'no card lost or doubled');
 });
+
+test('the card game speaks every interface language, with the same keys as Turkish', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const ctx = { document: {}, navigator: {} };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(await readFile(new URL('../public/storm.js', import.meta.url), 'utf8'), ctx);
+  const tr = ctx.MasaStorm.text('tr');
+  const keys = o => Object.keys(o).sort().join();
+  for (const l of ['en', 'de', 'es', 'fr', 'ar']) {
+    const x = ctx.MasaStorm.text(l);
+    if (l !== 'en') assert.notEqual(x.name, ctx.MasaStorm.text('en').name, l + ' has its own text, not the English fallback');
+    assert.equal(keys(x), keys(tr), l);
+    assert.equal(keys(x.rule), keys(tr.rule), l + ' rules');
+    assert.equal(x.colors.length, 4);
+  }
+});
