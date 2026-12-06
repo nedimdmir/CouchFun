@@ -1,6 +1,6 @@
+import { photoUnder, mediaData, isMedia, Fault, VERSION } from './game.mjs';
 import * as party from './game.mjs';
 import * as storm from './storm.mjs';
-const { photoUnder, mediaData, isMedia, Fault, VERSION } = party;
 // two room types share the transport: the party game and the card game (room.game === 'storm')
 const G = r => r.game === 'storm' ? storm : party;
 
