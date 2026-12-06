@@ -220,8 +220,6 @@
   const isEmoji = s => !/[a-zA-ZğüşöçıİĞÜŞÖÇ]/.test(s);
   // Funhouse-mirror effects for selfies on the TV reveal; each photo gets one, picked from its key so re-renders keep it.
   // The wave needs an SVG filter, which weak TVs can't afford, so low-power mode only gets the stretches.
-  const FX_DEFS = '<svg class="fx-defs" aria-hidden="true" width="0" height="0"><filter id="fx-wave"><feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
-  const fxOf = key => { const list = globalThis.MasaStage?.lowPower ? ['tall', 'wide', 'squish'] : ['wave', 'tall', 'wide', 'squish']; return list[[...String(key)].reduce((a, c) => a + c.charCodeAt(0), 0) % list.length]; };
   const media = g => g.img ? `<img ${srcOf(g.img)} alt="">` : `<blockquote>${esc(g.text)}</blockquote>`;
 
   let lastSec = -1;
@@ -277,20 +275,75 @@
   }
 
   // Keeps the photo's own shape (no crop); only the long side is scaled down.
-  async function fileToImage(file, max = 512) {
+  // A front-camera shot is saved the way others see you, the opposite of the mirrored preview you posed in:
+  // flip it back so a selfie looks the way it did on screen.
+  async function fileToImage(file, max = 512, mirror = false) {
     const url = URL.createObjectURL(file);
     try {
-      const img = new Image();
-      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      const img = await loadImg(url);
       const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * k));
       c.height = Math.max(1, Math.round(img.naturalHeight * k));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext('2d');
+      if (mirror) { g.translate(c.width, 0); g.scale(-1, 1); }
+      g.drawImage(img, 0, 0, c.width, c.height);
       return exportCanvas(c, 60000);
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  // a selfie taken on a phone with the front camera (desktop "capture" opens a file picker: leave those alone)
+  const selfieInput = input => input.hasAttribute('capture') && matchMedia('(pointer: coarse)').matches;
+
+  // Photo filters the player picks on the phone; they are baked into the picture, so the TV shows exactly that.
+  const PHOTO_FX = ['none', 'bw', 'old', 'pop', 'cool', 'tall', 'wide', 'wave'];
+  function photoFx(img, key, max = 512) {
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (key === 'tall') g.drawImage(img, 0, H * .17, W, H * .66, 0, 0, w, h); // the middle band stretched: a long face
+    else if (key === 'wide') g.drawImage(img, W * .17, 0, W * .66, H, 0, 0, w, h); // a wide face
+    else if (key === 'wave') {
+      g.drawImage(img, 0, 0, w, h);
+      const src = g.getImageData(0, 0, w, h), out = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        const dx = Math.round(Math.sin(y / h * Math.PI * 3) * w * .06);
+        for (let x = 0; x < w; x++) {
+          const sx = Math.min(w - 1, Math.max(0, x + dx)), o = (y * w + x) * 4, i = (y * w + sx) * 4;
+          out.data[o] = src.data[i]; out.data[o + 1] = src.data[i + 1]; out.data[o + 2] = src.data[i + 2]; out.data[o + 3] = 255;
+        }
+      }
+      g.putImageData(out, 0, 0);
+    } else {
+      g.drawImage(img, 0, 0, w, h);
+      if (key !== 'none') {
+        const d = g.getImageData(0, 0, w, h), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          const r = p[i], gr = p[i + 1], b = p[i + 2], l = .3 * r + .59 * gr + .11 * b;
+          let v;
+          if (key === 'bw') v = [l, l, l].map(x => (x - 128) * 1.15 + 128);
+          else if (key === 'old') v = [l * 1.07 + 30, l * .95 + 14, l * .75];
+          else if (key === 'pop') v = [r, gr, b].map(x => ((l + (x - l) * 1.6) - 128) * 1.18 + 128);
+          else v = [r * .85, gr * .98 + 6, b * 1.12 + 22]; // cool
+          p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; // Uint8ClampedArray clamps for us
+        }
+        g.putImageData(d, 0, 0);
+      }
+    }
+    return c;
+  }
+  // a fresh photo: keep the original so filters can be swapped, and make a small preview for every filter
+  async function takePhoto(dataUrl) {
+    photoSrc = await loadImg(dataUrl);
+    photoKey = 'none';
+    photo = dataUrl;
+    photoThumbs = Object.fromEntries(PHOTO_FX.map(key => [key, photoFx(photoSrc, key, 96).toDataURL('image/jpeg', .7)]));
   }
 
   // ---------- narrator (TV only) ----------
@@ -340,7 +393,7 @@
     if (R.turn === lastTurn) return;
     lastTurn = R.turn;
     jokerOn = false;
-    photo = '';
+    photo = ''; photoSrc = null;
     const d = R.data;
     const k = R.phase;
     const T = t();
@@ -352,7 +405,7 @@
     const star = pl(d.focus)?.name;
     if (k === 'intro') say({ clip: 'theme-' + d.theme.id, text: d.theme.name + '. ' + d.theme.blurb }, star && T.sayStar(star));
     else if (k === 'vote') say(d.story?.join(' '), { clip: 'vote', text: T.sayVote });
-    else if (k === 'fast' || k === 'fastcheck') { /* eight seconds: no time to read anything out */ }
+    else if (k === 'fast') { /* eight seconds: no time to read anything out */ }
     else if (k === 'author') say({ clip: 'who', text: T.sayWho }, d.text);
     else if (k === 'standings') say({ clip: 'scores', text: T.sayScores });
     else if (k === 'end') say({ clip: 'over', text: T.sayOver }, T.sayWinner(d.winners.map(id => pl(id)?.name).join(T.and)));
@@ -471,7 +524,7 @@
   }
 
   const optionGrid = (opts, extra = i => '', cls = '') =>
-    `<div class="grid opts ${opts.length > 4 ? 'six' : ''} ${cls}">${opts.map((o, i) => `<div class="opt c${i % 6} ${isEmoji(o) ? 'emoji' : ''} ${extra(i)}">${esc(o)}${extra.voters ? extra.voters(i) : ''}</div>`).join('')}</div>`;
+    `<div class="grid opts ${opts.length > 4 ? 'six' : ''} ${cls}">${opts.map((o, i) => `<div class="opt c${i % 6} ${isEmoji(o) ? 'emoji' : ''} ${extra(i)}">${esc(o)}${extra.voters ? extra.voters(i) : ''}${extra.stamp ? extra.stamp(i) : ''}</div>`).join('')}</div>`;
 
   function tvView() {
     const d = R.data;
@@ -482,7 +535,7 @@
     if (k === 'intro') {
       const f = pl(d.focus);
       return `<section class="tv intro" style="--theme:${d.theme.color}">
-        ${R.map?.length ? route(d.round, d.rounds, true) : ''}<div class="intro-card box"><div class="lid" aria-hidden="true"></div><div class="big-emoji">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
+        ${R.map?.length ? route(d.round, d.rounds, true) : ''}<div class="bars" aria-hidden="true"></div><div class="intro-card"><div class="big-emoji medal">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
         <h1>${esc(d.theme.name)}</h1><p class="lead">${esc(d.theme.blurb)}</p></div>
         <div class="spot"><div class="easel">${face(f, 'xl')}</div><p>${T.star}</p><h2 class="nm">${esc(f?.name)}</h2></div>
         ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}${timer()}</section>`;
@@ -516,7 +569,6 @@
     if (k === 'vote') body = `<div class="grid gallery">${d.gallery.map((g, i) => `<figure>${media(g)}<figcaption>${String.fromCharCode(65 + i)}${g.subject ? ' · ' + nm(g.subject) : ''}</figcaption></figure>`).join('')}</div>`;
     if (k === 'fastready') body = `<p class="hint big-emoji">${icon('timer')}</p><p class="hint">${T.tvFastReady}</p>`;
     if (k === 'fast') body = `<p class="hint">${T.tvFast}</p>`;
-    if (k === 'fastcheck') body = `<div class="answers">${d.answers.map(g => `<${R.canControl ? 'button' : 'div'} class="ans ${d.rejected.includes(g.key) ? 'struck' : ''}" ${R.canControl ? `data-act="reject" data-v="${g.key}" data-k="rej-${g.key}"` : ''}><b>${esc(g.text)}</b><span class="voters">${g.ids.map(id => `<span class="vchip">${face(pl(id), 'xs')}${nm(id)}</span>`).join('')}</span></${R.canControl ? 'button' : 'div'}>`).join('')}</div>${R.canControl ? `<p class="hint">${T.fastCheck}</p><button class="btn primary" data-act="next" data-k="next">${T.next}</button>` : ''}`;
     if (k === 'buyer') body = `${product(d.product)}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'md')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
     if (k === 'estimate') body = `<p class="hint">${T.tvEstimate(esc(d.unit))}</p>`;
     if (k === 'quiz') body = `<p class="eyebrow">${T.levels[d.level - 1]}</p>${optionGrid(d.options)}`;
@@ -583,12 +635,13 @@
       const win = i => focusKind && d.truth !== null ? i === d.truth : counts[i] === top && top > 0;
       const extra = i => (win(i) ? 'win' : 'dim');
       extra.voters = i => `<span class="voters">${pickers(Object.fromEntries(Object.entries(d.picks).filter(([id]) => !focusKind || id !== d.focus)), i)}</span>`;
-      const note = focusKind ? `<p class="hint">${d.truth === null ? T.silentFocus(nm(d.focus)) : T.focusChose(nm(d.focus))}</p>` : '';
+      // the star's own answer gets their face stamped on it, so nobody mixes it up with the crowd's favourite
+      if (focusKind && d.truth !== null) extra.stamp = i => i === d.truth ? `<span class="star-pick">${face(pl(d.focus), 'sm')}<b>${T.focusSaid(nm(d.focus))}</b></span>` : '';
+      const note = focusKind && d.truth === null ? `<p class="hint">${T.silentFocus(nm(d.focus))}</p>` : '';
       return note + optionGrid(d.options, extra, d.kind === 'rather' ? 'two' : '');
     }
     const top = Math.max(0, ...d.gallery.map(g => g.votes));
-    const funny = S.tv && ['selfie', 'mimic'].includes(d.kind);
-    return (d.story ? story(d.story) : '') + (funny ? FX_DEFS : '') + `<div class="grid gallery">${d.gallery.map((g, i) => `<figure class="${g.votes && g.votes === top ? 'win' : ''}${funny && g.img ? ' fx fx-' + fxOf(g.key) : ''}" style="--i:${i}">${media(g)}
+    return (d.story ? story(d.story) : '') + `<div class="grid gallery">${d.gallery.map((g, i) => `<figure class="${g.votes && g.votes === top ? 'win' : ''}" style="--i:${i}">${media(g)}
       <figcaption class="vname">${g.authors.map(a => nm(a)).join(' + ')}</figcaption><b class="vcount">${g.votes}</b><div class="vtray voters">${pickers(d.picks, g.key)}</div></figure>`).join('')}</div>`;
   }
 
@@ -642,11 +695,11 @@
   // ================= PHONE =================
   let jokerOn = false;
   let canvasApi = null;
-  let photo = '';
+  let photo = '', photoSrc = null, photoKey = 'none', photoThumbs = {};
   let selfDraw = -1; // the turn in which this player chose to draw themselves instead of a selfie
 
   function phoneKey() {
-    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang, selfDraw === R.turn, R.phase === 'fastcheck' ? R.data.rejected.join() : ''].join(':');
+    const base = [R.phase, R.turn, R.mine ? 1 : 0, R.canControl, R.lang, selfDraw === R.turn, (R.ready || []).includes(R.me)].join(':');
     return R.phase === 'lobby' ? base + R.players.map(p => p.id).join() + R.length + R.mode + R.leader + (R.themes || []).join() + R.myCustom.length : base;
   }
 
@@ -658,6 +711,11 @@
     return `<button class="btn joker ${jokerOn ? 'on' : ''}" data-act="joker" aria-pressed="${jokerOn}">${t().joker(p.jokers)}</button>`;
   }
 
+  // everyone says when they've seen enough; the screen moves on once all have (or when time runs out)
+  function readyBtn() {
+    const n = (R.ready || []).length, all = R.players.length;
+    return (R.ready || []).includes(R.me) ? `<p class="hint ready-wait">${T.readyWait(`${n}/${all}`)}</p>` : `<button class="btn primary" data-act="ready">${T.readyBtn}</button>`;
+  }
   function done(text = t().sent, emoji = '✅') {
     return `<div class="sent-card"><div class="big-emoji">${emoji}</div><h2>${text}</h2><p>${t().waitOthers}</p><p class="live">${liveText()}</p></div>`;
   }
@@ -687,12 +745,12 @@
     if (k === 'lobby') return phoneLobby(top);
     if (k === 'intro') {
       return `${top}<section class="phone center" style="--theme:${d.theme.color}"><div class="big-emoji">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p><h1>${esc(d.theme.name)}</h1>
-        <p>${T.starIs(focusName())}${isMe(d.focus) ? T.youStar : ''}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.begin}</button>` : ''}</section>`;
+        <p>${T.starIs(focusName())}${isMe(d.focus) ? T.youStar : ''}</p>${readyBtn()}</section>`;
     }
     if (k === 'standings') {
       const rank = [...R.players].sort((a, b) => b.score - a.score).findIndex(x => x.id === R.me) + 1;
       return `${top}<section class="phone center"><div class="score-coin rank r${rank}">${rank}</div><h1>${T.roundEnd(d.round)}</h1><p>${T.yourRank(rank, R.players.length)}</p>
-        ${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
+        ${readyBtn()}</section>`;
     }
     if (k === 'reveal') {
       const got = d.points[R.me] || 0;
@@ -700,7 +758,7 @@
       const pickLabel = mine === undefined ? '' : PICK_PLAYER.includes(d.kind) ? `${face(pl(mine), 'sm')}${nm(mine)}` : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
         : (() => { const g = (d.gallery || []).find(g => g.key === mine); return !g ? (typeof mine === 'object' || String(mine).length > 60 ? '' : esc(String(mine))) : g.img ? `<img class="pick-thumb" ${srcOf(g.img)} alt="">` : esc(g.text); })();
       return `${top}<section class="phone center"><div class="score-coin ${got ? 'hit' : 'miss'}">${got ? '+' + got : '0'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
-        ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${R.canControl ? `<button class="btn primary" data-act="next">${T.next}</button>` : ''}</section>`;
+        ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${readyBtn()}</section>`;
     }
     if (k === 'end') {
       const rank = d.ranking.findIndex(x => x.id === R.me) + 1;
@@ -712,12 +770,6 @@
         <button class="link" data-act="leave">${T.leave}</button></section>`;
     }
     if (k === 'fastready') return `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p><h2 class="prompt">${esc(d.prompt)}</h2><input disabled placeholder="${T.fastPh}"></section>`;
-    if (k === 'fastcheck') {
-      if (!R.canControl) return `${top}<section class="phone">${header()}${done(T.fastCheckWait, '🧐')}</section>`;
-      return `${top}<section class="phone">${header()}${timer()}<p class="eyebrow">${T.phase[k]}</p><h2 class="prompt">${esc(d.prompt)}</h2><p class="hint">${T.fastCheck}</p>
-        <div class="answers">${d.answers.map(g => `<button class="ans ${d.rejected.includes(g.key) ? 'struck' : ''}" data-act="reject" data-v="${g.key}"><b>${esc(g.text)}</b> <small>×${g.ids.length}</small></button>`).join('')}</div>
-        <button class="btn primary" data-act="next">${T.next}</button></section>`;
-    }
     if (k === 'story' && d.writer !== R.me) return `${top}<section class="phone">${header()}${done(T.storyWriting(nm(d.writer)), '✍️')}<p class="tiny center-t">${T.storyStep(d.step, d.steps)}</p></section>`;
     if (k === 'zoom' && !R.needed.includes(R.me)) return `${top}<section class="phone">${header()}${done(T.zoomYou, '🔍')}</section>`;
     if (k === 'author' && !R.needed.includes(R.me)) return `${top}<section class="phone">${header()}<blockquote class="quote">“${esc(d.text)}”</blockquote>${done(T.yourAnswer, '🤫')}</section>`;
@@ -734,6 +786,7 @@
     const textForm = (extra = '') => `${extra}<form class="stack" data-form="text"><input id="text" maxlength="80" autocomplete="off" placeholder="${T.wordPh}" required>
         <button class="btn primary">${T.send}</button></form></section>`;
     const camera = extra => `${extra}<div class="photo">${photo ? `<img src="${photo}" alt="">` : '<span>📷</span>'}</div>
+        ${photoSrc ? `<div class="fx-strip" role="radiogroup" aria-label="${T.filters}">${PHOTO_FX.map(key => `<button class="fx-chip ${key === photoKey ? 'on' : ''}" data-act="fx" data-v="${key}" role="radio" aria-checked="${key === photoKey}"><img src="${photoThumbs[key]}" alt=""><small>${T.fx[key]}</small></button>`).join('')}</div>` : ''}
         <label class="btn">${photo ? T.retake : T.openCam}<input id="cam" class="pic-in" type="file" accept="image/*" capture="user" hidden></label>
         <button class="btn primary" data-act="send-photo" ${photo ? '' : 'disabled'}>${T.send}</button>
         <div class="no-cam"><p class="tiny">${T.cameraAlt}</p><div class="seg">
@@ -759,7 +812,7 @@
     }
     if (k === 'who' || k === 'author' || k === 'buyer' || k === 'zoom') {
       const list = k === 'author' || k === 'zoom' ? R.players.filter(x => x.id !== R.me) : R.players;
-      return head + `${k === 'buyer' ? product(d.product) : ''}${d.image && k !== 'zoom' ? `<img class="photo-big" ${srcOf(d.image)} alt="">` : ''}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}
+      return head + `${k === 'buyer' ? product(d.product) : ''}${d.image && k !== 'zoom' ? `<img class="photo-big" ${srcOf(d.image)} alt="">` : ''}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}${k === 'zoom' ? `<p class="hint">📺 ${T.zoomPhone}</p>` : ''}
         <div class="grid choose">${list.map(x => `<button class="pick" data-act="ans" data-v="${x.id}">${face(x, 'md')}<span class="nm">${esc(x.name)}${x.id === R.me ? T.youTag : ''}</span></button>`).join('')}</div>${jokerButton()}</section>`;
     }
     if (k === 'guess') return head + focusHint(T.guessOther(focusName())) + options() + (selfFocus ? '' : jokerButton()) + '</section>';
@@ -782,7 +835,7 @@
     }
     if (k === 'draw' || k === 'final' || k === 'sketch') {
       return head + `${k === 'final' ? `<p class="hint">${T.portrait(nm(d.subject), d.leg, d.legs)}</p>` : ''}${painterHtml()}
-        <button class="btn primary" data-act="send-canvas">${T.send}</button><p class="tiny center-t">${T.autoSend}</p></section>`;
+        <button class="btn primary" data-act="send-canvas">${T.send}</button><p class="tiny center-t auto-send">${T.autoSend}</p></section>`;
     }
     if (k === 'selfie') return head + camera('');
     if (k === 'mimic') return head + camera(`<div class="mimic-wrap">${mimicPic(d.target)}</div><p class="hint">${T.mimicHint}</p>`);
@@ -804,7 +857,7 @@
     }
     for (const input of A.querySelectorAll('.pic-in')) input.onchange = async () => {
       if (!input.files[0]) return;
-      try { photo = await fileToImage(input.files[0]); lastKey = ''; draw(); } catch { toast(t().photoFail); }
+      try { await takePhoto(await fileToImage(input.files[0], 512, selfieInput(input))); lastKey = ''; draw(); } catch { toast(t().photoFail); }
     };
   }
 
@@ -824,7 +877,7 @@
         <button class="tl big-btn" data-act="big" title="${T.bigCanvas}" aria-label="${T.bigCanvas}" aria-pressed="false">⛶</button>
       </div>
       <div class="canvas-box"><canvas class="bg"></canvas><canvas class="ink" aria-label="${T.canvas}"></canvas><button class="unzoom hidden" data-act="unzoom" aria-label="${T.fitView}">1×</button></div>
-      <p class="tiny paint-hint">${T.zoomHint}</p>
+      <p class="tiny paint-hint">${T.paintHint}</p>
     </div>
     <div class="paint-side"><div class="sizes">${SIZES.map((s, i) => `<button class="size-dot ${i === 1 ? 'on' : ''}" data-act="size" data-v="${s}" aria-label="${s}px"><i style="width:${Math.max(6, s * 0.7)}px;height:${Math.max(6, s * 0.7)}px"></i></button>`).join('')}</div>
     <div class="palette">${PALETTE.map((c, i) => `<button class="sw ${i ? '' : 'on'}" style="background:${c}" data-act="color" data-v="${c}" aria-label="${c}"></button>`).join('')}
@@ -859,10 +912,11 @@
       pic(baseSrc).then(u => {
         if (!u) { ready = true; return; }
         const img = new Image();
-        img.onload = () => setup(img.naturalWidth, img.naturalHeight, img);
+        img.onload = () => { setup(img.naturalWidth, img.naturalHeight, img); fitPhone(); }; // the photo's shape changes the height
         img.onerror = () => { ready = true; };
         img.src = u;
       });
+      setTimeout(() => { ready = true; }, 5000); // a photo that never loads must not lock the pen
     }
     let tool = 'pen', color = '#000000', size = 9, last = null, dirty = false;
     const undos = [], redos = [];
@@ -918,7 +972,9 @@
     const mid = () => { const [a, c] = [...fingers.values()], r = frame.getBoundingClientRect(); return { x: (a.x + c.x) / 2 - r.left, y: (a.y + c.y) / 2 - r.top, d: Math.hypot(a.x - c.x, a.y - c.y) || 1 }; };
     cv.onpointerdown = e => {
       if (!ready) return;
-      cv.setPointerCapture(e.pointerId);
+      // a new touch with no finger down: forget any finger whose "up" the browser never sent (it froze the pen in zoom mode)
+      if (e.isPrimary) { fingers.clear(); pinch = pan = null; last = null; }
+      try { cv.setPointerCapture(e.pointerId); } catch {}
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 2) { // a second finger: drop the dot the first one just made and start zooming
         if (last && undos.length) { x.putImageData(undos.pop(), 0, 0); }
@@ -940,7 +996,7 @@
       if (pan) { tx = pan.tx + e.clientX - pan.x; ty = pan.ty + e.clientY - pan.y; view(); return; }
       if (!last) return; const p = pos(e); line(last, p); last = p;
     };
-    cv.onpointerup = cv.onpointercancel = e => { fingers.delete(e.pointerId); if (!fingers.size) pinch = null; last = pan = null; };
+    cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = e => { fingers.delete(e.pointerId); if (!fingers.size) pinch = null; last = pan = null; };
     // mouse wheel / trackpad pinch zooms around the pointer on computers
     cv.onwheel = e => { e.preventDefault(); const r = frame.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, cx = (mx - tx) / z, cy = (my - ty) / z; z *= Math.exp(-e.deltaY / 300); z = Math.min(6, Math.max(1, z)); tx = mx - cx * z; ty = my - cy * z; view(); };
     return {
@@ -1085,7 +1141,7 @@
     A.innerHTML = `<section class="phone join">
       <p class="eyebrow">${T.room(esc(code))}</p><h1>${T.whoPlaying}</h1>
       <form class="stack" data-form="join" data-code="${esc(code)}">
-        <label class="photo-add ${joinImage ? 'has' : ''}">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="cam">📷</span><b>${T.tapPhoto}</b>`}<input id="jcam" type="file" accept="image/*" hidden></label>
+        <label class="photo-add ${joinImage ? 'has' : ''}">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="cam">📷</span><b>${T.tapPhoto}</b>`}<input id="jcam" type="file" accept="image/*" capture="user" hidden></label>
         ${joinImage ? `<button type="button" class="link" data-act="photo">${T.selfieRetake}</button>` : ''}
         <p class="tiny">${T.selfieNote}</p>
         <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
@@ -1093,7 +1149,7 @@
       </form></section>`;
     $('#jcam').onchange = async e => {
       if (!e.target.files[0]) return;
-      try { joinImage = await fileToImage(e.target.files[0]); } catch { toast(t().photoFail); }
+      try { joinImage = await fileToImage(e.target.files[0], 512, selfieInput(e.target)); } catch { toast(t().photoFail); }
       screen();
     };
   }
@@ -1200,9 +1256,10 @@
     big: b => { const on = b.closest('.paint-area').classList.toggle('full'); b.setAttribute('aria-pressed', on); pen(b)?.unzoom(); fitPhone(); },
     'send-canvas': () => canvasApi && submit(canvasApi.export()),
     'send-photo': () => photo && submit(photo),
+    fx: b => { if (!photoSrc) return; photoKey = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey), 60000); lastKey = ''; draw(); $('.fx-chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
     'self-draw': () => { selfDraw = R.turn; lastKey = ''; draw(); },
     skip: async () => { if (await act('answer', { skip: true })) toast(t().skipped); },
-    reject: b => act('reject', { key: b.dataset.v }),
+    ready: async b => { b.disabled = true; await act('ready'); },
     'contrib-open': () => openSheet('text'),
     'contrib-close': () => closeSheet(),
     'contrib-kind': b => openSheet(b.dataset.v),

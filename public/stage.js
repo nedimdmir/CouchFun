@@ -82,6 +82,7 @@
     if (!lowPower) watchFps();
   }
 
+  let travelT = 0;
   function setTheme(id) {
     if (id === current) return;
     current = id;
@@ -98,9 +99,10 @@
       el.classList.toggle('art', !!art[layer]);
     }
     root.classList.toggle('has-art', !!art.bg);
-    // a theme change is a cut, not a camera move
+    // a theme change is a cut, not a camera move: the camera then flies into the new set
     root.classList.add('cut');
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('cut')));
+    if (!low) { root.classList.remove('travel'); void root.offsetWidth; root.classList.add('travel'); clearTimeout(travelT); travelT = setTimeout(() => root.classList.remove('travel'), 2400); }
   }
 
   function setShot(phase) {
@@ -121,6 +123,8 @@
     if (key === lastKey) return;
     lastKey = key;
     setShot(phase);
+    // while there is something to read, the set steps back (darker, softer) so the cards stay in front
+    root.classList.toggle('calm', !['lobby', 'intro', 'standings', 'end'].includes(phase));
     root.classList.remove('beat');
     void root.offsetWidth; // restart the light swell on each new moment
     root.classList.add('beat');

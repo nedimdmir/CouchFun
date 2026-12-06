@@ -33,7 +33,7 @@ export const TIMERS = {
   word: 75, caption: 75, write: 75, author: 35, draw: 120, sketch: 120, selfie: 60, mimic: 60,
   vote: 40, final: 75, reveal: 16, standings: 14,
   // party games: fastready is the 3 s "get ready", fast gives ~8 s to type plus a second for the phones to catch up
-  fastready: 3, fast: 9, fastcheck: 15, buyer: 30, estimate: 35, quiz: 25, impostor: 90, impostorvote: 40, zoom: 20, story: 35
+  fastready: 3, fast: 9, buyer: 30, estimate: 35, quiz: 25, impostor: 90, impostorvote: 40, zoom: 20, story: 35
 };
 const ROUNDS = { short: 3, normal: 6, long: 9 };
 const MODES = ['classic', 'relay'];
@@ -100,6 +100,7 @@ export function create(code, opts = {}) {
     plan: [],
     data: {},
     entries: {},
+    ready: [],
     secret: null,
     queue: [],
     custom: [],
@@ -169,7 +170,27 @@ function phase(r, name, data, now) {
   r.data = data;
   r.turn++;
   r.entries = {};
-  r.deadline = TIMERS[name] ? now + TIMERS[name] * 1000 : 0;
+  r.ready = [];
+  r.span = TIMERS[name] ? seconds(r, name, data) : 0;
+  r.deadline = r.span ? now + r.span * 1000 : 0;
+}
+
+// Timers follow the content: long questions get reading time, results stay up as long as there is to look at.
+// Phases still end early once everyone has answered (settle) or everyone pressed "ready" (see act()).
+export function seconds(r, name, data = {}) {
+  const base = TIMERS[name];
+  const n = r.players.length;
+  const clamp = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)));
+  if (name === 'reveal') {
+    const items = data.options?.length || data.gallery?.length || data.answers?.length || data.guesses?.length || n;
+    return clamp(7 + items * 1.6 + (data.story ? 6 : 0), 9, 24);
+  }
+  if (name === 'standings') return clamp(6 + n * 0.9, 8, 14);
+  if (name === 'intro') return 9;
+  if (name === 'vote') return clamp(16 + (data.gallery?.length || n) * 4, 20, base);
+  if (!ANSWER.includes(name) || ['fast', 'fastready'].includes(name)) return base;
+  const text = String(data.prompt || '') + (data.options || []).join(' ');
+  return clamp(base + Math.max(0, text.length - 60) / 14, base, base + 12);
 }
 
 const roundCount = r => r.mode === 'relay' ? RELAY_ROUNDS : ROUNDS[r.length];
@@ -187,8 +208,13 @@ function begin(r, now) {
   } else {
     const focus = shuffle(r.players.map(p => p.id));
     // Mini-game order is reshuffled every game so no two games feel the same.
-    const mixA = shuffle(MIX_A), others = shuffle(OTHER_CREATIVE);
+    const others = shuffle(OTHER_CREATIVE);
     const n = ROUNDS[r.length];
+    // two "mix" questions per round; the 1-10 scale comes up once a game at most (players found it repetitive)
+    const mix = [];
+    while (mix.length < 2 * n) mix.push(...shuffle(MIX_A.filter(k => k !== 'scale')));
+    if (n >= 3) mix[1 + 2 * Math.floor(Math.random() * n)] = 'scale';
+    for (let i = 0; i + 1 < 2 * n; i += 2) if (mix[i] === mix[i + 1]) [mix[i + 1], mix[(i + 2) % (2 * n)]] = [mix[(i + 2) % (2 * n)], mix[i + 1]];
     const chosen = (r.themes || []).map(id => THEMES.findIndex(t => t.id === id));
     const themes = [...chosen, ...shuffle(THEMES.map((_, i) => i).filter(i => !chosen.includes(i)))];
     r.map = themes.slice(0, n).map(i => THEMES[i].id);
@@ -202,7 +228,7 @@ function begin(r, now) {
       const t = themes[i % themes.length];
       const f = focus[i % focus.length];
       const creative = i % 3 === 1 ? others[Math.floor(i / 3) % others.length] : photoGames[photoTurn++ % 2];
-      const seq = ['intro', 'who', 'guess', mixA[i % 4], 'label', creative, mixA[(i + 1) % 4], party[i % party.length], 'standings'];
+      const seq = ['intro', 'who', 'guess', mix[2 * i], 'label', creative, mix[2 * i + 1], party[i % party.length], 'standings'];
       for (const k of seq) r.plan.push({ k, t, f, round: i + 1 });
     }
     r.plan.push({ k: 'final', round: n + 1 });
@@ -313,6 +339,30 @@ export function photoUnder(r, who, a = {}) {
   return '';
 }
 
+// Fast answers: same word in any case/accent/plural, or one typo apart (two for long words), count as one answer.
+export function fastKey(text, lang = 'tr') {
+  let s = String(text).toLocaleLowerCase(lang).replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  s = s.split(' ').map(w => w.length > 4 ? w.replace(/(lar|ler|es|s)$/, '') : w).join(' ');
+  return s;
+}
+export function near(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...cur) > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+// nothing, a single letter, or a keyboard mash with no vowel at all
+export function junk(key) {
+  const letters = key.replace(/[^\p{L}]/gu, '');
+  return letters.length < 2 || (letters.length >= 4 && !/[aeiouyöüаеиоуاوي]/i.test(letters));
+}
+
 function reveal(r, info, now) {
   for (const p of r.players) p.score += info.points[p.id] || 0;
   const { theme, round, rounds, focus, mode } = r.data;
@@ -346,26 +396,24 @@ function settle(r, now) {
     return reveal(r, { kind: k, prompt: r.data.prompt, options: r.data.options, counts, picks, points, jokers, by: r.data.by, product: r.data.product }, now);
   }
 
-  // Sekiz Saniyede Yaz: answers are locked, grouped (spaces and case ignored, by the room's language) and shown
-  // together; the captain can strike out any that don't fit, then every remaining answer scores.
+  // Sekiz Saniyede Yaz: answers are locked and grouped by the game itself (case, accents, plurals and one-letter
+  // typos ignored); empty or keyboard-mash answers are struck automatically. Every remaining answer scores.
   if (k === 'fastready') return phase(r, 'fast', { ...r.data, prompt: r.secret.category }, now);
   if (k === 'fast') {
-    const groups = new Map();
+    const groups = [];
     for (const [id, e] of entries) {
-      const key = e.value.toLocaleLowerCase(r.lang).replace(/\s+/g, ' ').trim();
-      if (!groups.has(key)) groups.set(key, { key: 'a' + groups.size, text: e.value, ids: [] });
-      groups.get(key).ids.push(id);
+      const key = fastKey(e.value, r.lang);
+      const g = groups.find(x => x.norm === key || (key.length >= 4 && near(x.norm, key, key.length >= 7 ? 2 : 1)));
+      if (g) g.ids.push(id);
+      else groups.push({ key: 'a' + groups.length, norm: key, text: e.value, ids: [id] });
     }
-    const answers = [...groups.values()];
-    if (!answers.length) return reveal(r, { kind: 'fast', prompt: r.data.prompt, answers, rejected: [], points }, now);
-    return phase(r, 'fastcheck', { ...r.data, answers, rejected: [] }, now);
-  }
-  if (k === 'fastcheck') {
-    for (const g of r.data.answers) {
-      if (r.data.rejected.includes(g.key)) continue;
+    const rejected = groups.filter(g => junk(g.norm)).map(g => g.key);
+    const answers = groups.map(({ norm, ...g }) => g);
+    for (const g of answers) {
+      if (rejected.includes(g.key)) continue;
       for (const id of g.ids) points[id] = 100 + (g.ids.length === 1 ? 50 : 0); // +50 when nobody else thought of it
     }
-    return reveal(r, { kind: 'fast', prompt: r.data.prompt, answers: r.data.answers, rejected: r.data.rejected, points }, now);
+    return reveal(r, { kind: 'fast', prompt: r.data.prompt, answers, rejected, points }, now);
   }
 
   // En Yakın Tahmin: the closest guess (or every guess tied for closest) wins; no valid guess, no points.
@@ -572,7 +620,13 @@ export function act(r, token, a, now = Date.now()) {
   const k = r.phase;
   const admin = who === 'host' || who === r.leader;
 
-  if (['start', 'next', 'again', 'settings', 'remove', 'close', 'reject'].includes(a.type)) {
+  if (a.type === 'ready' && p) {
+    // Anyone can say "seen it": when every player has, the game moves on; nobody can rush the others alone.
+    if (!['intro', 'reveal', 'standings'].includes(k)) fail('stale', 409);
+    r.ready ||= [];
+    if (!r.ready.includes(who)) r.ready.push(who);
+    if (r.ready.length >= r.players.length) advance(r, now);
+  } else if (['start', 'next', 'again', 'settings', 'remove', 'close'].includes(a.type)) {
     if (!admin) fail('auth', 403);
     if (a.type === 'close') r.closed = true; // api.mjs wipes the room, photos included
     else if (a.type === 'start' && k === 'lobby') begin(r, now);
@@ -581,11 +635,8 @@ export function act(r, token, a, now = Date.now()) {
       r.players = r.players.filter(x => x.id !== a.id);
       r.custom = r.custom.filter(c => c.by !== a.id && c.base !== a.id); // their questions, and drawings on their photo, go too
       if (r.leader === a.id) r.leader = r.players[0]?.id || null;
-    } else if (a.type === 'next' && TIMERS[k]) advance(r, now);
-    else if (a.type === 'reject' && k === 'fastcheck' && r.data.answers.some(g => g.key === a.key)) {
-      // the captain strikes out (or restores) an answer that doesn't fit the category
-      r.data.rejected = r.data.rejected.includes(a.key) ? r.data.rejected.filter(x => x !== a.key) : [...r.data.rejected, a.key];
-    } else if (a.type === 'again' && k === 'end') {
+    } else if (a.type === 'next' && TIMERS[k] && who === 'host') advance(r, now); // the shared screen only; the captain has no fast-forward
+    else if (a.type === 'again' && k === 'end') {
       r.players.forEach(reset);
       phase(r, 'lobby', {}, now);
     } else fail('stale', 409);
@@ -671,7 +722,8 @@ export function view(r, token) {
     turn: r.turn,
     now: Date.now(),
     deadline: r.deadline,
-    timer: TIMERS[r.phase] || 0,
+    timer: r.span || TIMERS[r.phase] || 0,
+    ready: r.ready || [],
     length: r.length,
     mode: r.mode,
     lang: r.lang,

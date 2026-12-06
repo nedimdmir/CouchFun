@@ -528,14 +528,6 @@ body.is-tv { background: #000; }
   .progress.route b { --s: 24px; } .progress.route b.now { --s: 34px; } .progress.route b + b { margin-inline-start: 16px; } .progress.route b + b::before { width: 10px; }
 }
 
-/* an episode arrives as a box whose lid flips open */
-.is-tv .intro-card.box { position: relative; perspective: 900px; animation: box-in .7s cubic-bezier(.2, 1.2, .4, 1) both; }
-.is-tv .intro-card.box > :not(.lid) { animation: rise-in .6s .55s cubic-bezier(.2, .9, .3, 1) both; }
-.is-tv .intro-card .lid { position: absolute; inset: -12px; z-index: 2; border-radius: 22px; background: linear-gradient(135deg, var(--theme), color-mix(in srgb, var(--theme) 55%, #000));
-  transform-origin: 50% 0; animation: lid-open .9s .35s cubic-bezier(.5, 0, .3, 1) both; box-shadow: 0 20px 40px rgba(0,0,0,.5); }
-@keyframes box-in { from { transform: scale(.5) translateY(40px); opacity: 0; } }
-@keyframes lid-open { to { transform: rotateX(-110deg) translateY(-30px); opacity: 0; } }
-
 /* the podium rises step by step: third, second, then the winner */
 .is-tv .end .pod .step { transform-origin: bottom; animation: rise-step .8s cubic-bezier(.2, 1.3, .4, 1) both; }
 .is-tv .end .pod > :not(.step) { animation: rise-in .5s both; }
@@ -550,11 +542,8 @@ body.is-tv { background: #000; }
 .is-tv .gallery figure:nth-child(even) { --fan: 1.4deg; }
 .is-tv .gallery figure.win { --fan: 0deg; }
 
-/* generated art props on the TV: logo, the episode box, the star's easel frame, the winner's trophy */
+/* generated art props on the TV: logo, the star's easel frame, the winner's trophy */
 .art-logo { display: block; width: min(460px, 36vw); height: auto; margin: 0 auto; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
-.is-tv .intro-card .lid { background: url(scenes/props/box.webp) center / contain no-repeat; border-radius: 0; box-shadow: none;
-  filter: drop-shadow(0 20px 30px rgba(0,0,0,.5)); animation-name: box-pop; animation-duration: 1.1s; }
-@keyframes box-pop { 25% { transform: rotate(-5deg) scale(1.04); } 45% { transform: rotate(5deg) scale(1.07); } to { transform: translateY(-45vh) scale(1.4) rotate(14deg); opacity: 0; } }
 .is-tv .spot .easel { position: relative; width: clamp(140px, min(19vw, 30vh), 360px); aspect-ratio: 500 / 843; margin: 0 auto; animation: frame-in 1s cubic-bezier(.2, 1.35, .4, 1) both; }
 .is-tv .spot .easel::after { content: ''; position: absolute; inset: 0; background: url(scenes/props/frame.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 22px 30px rgba(0,0,0,.6)); pointer-events: none; }
 /* the photo sits behind the frame's window (measured from the art: 19–82% across, 18–66% down) */
@@ -564,16 +553,6 @@ body.is-tv { background: #000; }
 /* real scenes are busy: a soft dark pool behind the centre keeps game text readable */
 .stage.has-art .vignette { background: radial-gradient(ellipse 58% 42% at 50% 50%, rgba(10,6,24,.5), transparent 78%), radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(0,0,0,.7) 100%); }
 
-/* funhouse mirror: on the selfie reveal each photo warps once in turn, the winner a few times */
-.fx-defs { position: absolute; width: 0; height: 0; }
-.is-tv .gallery figure.fx { overflow: hidden; }
-.is-tv .gallery figure.fx img { animation: var(--fx) 2.2s calc(1.2s + var(--i, 0) * .7s) ease-in-out both; transform-origin: 50% 60%; }
-.is-tv .gallery figure.fx.win img { animation-iteration-count: 3; }
-.fx-wave { --fx: fx-wave; } .fx-tall { --fx: fx-tall; } .fx-wide { --fx: fx-wide; } .fx-squish { --fx: fx-squish; }
-@keyframes fx-wave { 0%, 100% { filter: none; transform: none; } 15%, 75% { filter: url(#fx-wave); } 45% { transform: rotate(-4deg) scale(1.05); } }
-@keyframes fx-tall { 0%, 100% { transform: none; } 25%, 65% { transform: scale(.72, 1.35); } 45% { transform: scale(.68, 1.42); } }
-@keyframes fx-wide { 0%, 100% { transform: none; } 25%, 65% { transform: scale(1.4, .74); } 45% { transform: scale(1.48, .7); } }
-@keyframes fx-squish { 0%, 100% { transform: none; } 20% { transform: scale(1.25, .7) skewX(8deg); } 40% { transform: scale(.8, 1.25) skewX(-8deg); } 60% { transform: scale(1.15, .85) rotate(6deg); } 80% { transform: scale(.95, 1.05); } }
 
 /* main menu: online or home Wi-Fi */
 .home .seg.where { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(640px, 100%); }
@@ -660,10 +639,8 @@ h2.nm { line-height: 1.25; padding-bottom: .05em; }
   box-shadow: inset 0 3px 0 rgba(255,255,255,.4), inset 0 -4px 0 rgba(0,0,0,.18), 0 var(--depth) 0 color-mix(in srgb, var(--oc) 55%, #000), 0 calc(var(--depth) + 14px) 26px rgba(0,0,0,.45);
   display: flex; flex-direction: column; justify-content: space-between; gap: 14px; text-shadow: 0 2px 0 rgba(0,0,0,.25);
 }
-/* the result lands after the tokens: winner lifts with a gold ring and a trophy, the rest sink back */
+/* the result lands after the tokens: winner lifts with a gold ring, the rest sink back */
 .opt.win { animation: tile-win .7s cubic-bezier(.2, 1.6, .4, 1) var(--settle, 1.9s) forwards; }
-.opt.win::after { content: ''; position: absolute; top: -26px; inset-inline-end: -18px; width: 68px; height: 68px; background: url(scenes/props/trophy.webp) center / contain no-repeat;
-  filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); animation: pop .6s cubic-bezier(.2, 1.8, .4, 1) calc(var(--settle, 1.9s) + .25s) both; }
 .opt.dim { animation: tile-sink .6s ease-out var(--settle, 1.9s) forwards; }
 @keyframes tile-win { to { transform: translateY(-8px) scale(1.04); box-shadow: 0 0 0 5px #ffd166, 0 0 40px rgba(255,209,102,.65), inset 0 3px 0 rgba(255,255,255,.4), 0 var(--depth) 0 color-mix(in srgb, var(--oc) 55%, #000), 0 30px 40px rgba(0,0,0,.5); } }
 @keyframes tile-sink { to { transform: translateY(6px); filter: saturate(.35) brightness(.6); box-shadow: inset 0 3px 0 rgba(255,255,255,.15), 0 3px 0 color-mix(in srgb, var(--oc) 40%, #000), 0 8px 14px rgba(0,0,0,.4); } }
@@ -767,8 +744,6 @@ h2.nm { line-height: 1.25; padding-bottom: .05em; }
 .vtray:empty { opacity: .4; }
 .vcard.win { box-shadow: 0 0 0 4px #ffd166, 0 0 40px rgba(255,209,102,.55), 0 12px 26px rgba(0,0,0,.45); }
 .vcard.win .vcount { background: #ffd166; color: #160d2b; }
-.vcard.win::after { content: ''; position: absolute; top: -26px; inset-inline-start: -16px; width: 64px; height: 64px; background: url(scenes/props/trophy.webp) center / contain no-repeat;
-  filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); animation: pop .6s cubic-bezier(.2, 1.8, .4, 1) 2s both; }
 .vcard.none { filter: saturate(.5) brightness(.75); }
 .vtray .token { --t: clamp(36px, 5vh, 70px); }
 .vtray .token .tag { font-size: clamp(13px, 1.1vw, 20px); max-width: 7em; }
@@ -796,10 +771,8 @@ h2.nm { line-height: 1.25; padding-bottom: .05em; }
 .vcard.none .vcount { background: #2a1f4d; color: rgba(255,255,255,.6); text-shadow: none; }
 .vcard.win .vcount { background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd166 40%, #c98a00); }
 .vcard.win { border-color: #ffd166; }
-.vcard.win::after { inset-inline-start: auto; inset-inline-end: 34px; top: -30px; }
 .is-tv .vtray .token { --t: clamp(42px, 6.4vh, 86px); }
 .is-tv .vtray .token .tag { font-size: clamp(15px, 1.25vw, 24px); }
-.vcard.win::after { inset-inline-end: auto; inset-inline-start: -18px; top: -28px; }
 
 /* Gallery reveals share the voting-card language: picture, author ribbon, gold vote coin, voters' tray */
 .gallery figure { position: relative; display: flex; flex-direction: column; align-items: center; }
@@ -891,7 +864,6 @@ h2.nm { line-height: 1.25; padding-bottom: .05em; }
 .gcard .gval { margin-top: 6px; font-size: clamp(24px, 2.6vw, 46px); line-height: 1; }
 .gcard small { opacity: .75; }
 .gcard.win { border-color: #ffd166; box-shadow: 0 0 0 3px #ffd166, 0 0 34px rgba(255,209,102,.45); }
-.gcard.win::after, .acard.win::after { content: ''; position: absolute; top: -24px; inset-inline-start: -14px; width: 54px; height: 54px; background: url(scenes/props/trophy.webp) center / contain no-repeat; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
 @media (prefers-reduced-motion: reduce) { .gcard { animation: none; } }
 .is-tv .gcard { min-width: clamp(130px, 12vw, 230px); padding: 16px 16px 12px; }
 .is-tv .gcard .token { --t: clamp(56px, 9vh, 110px); }
@@ -903,3 +875,85 @@ h2.nm { line-height: 1.25; padding-bottom: .05em; }
 .is-tv .acard .atext { font-size: clamp(28px, 3vw, 58px); }
 .is-tv .acard .solo { font-size: clamp(14px, 1.2vw, 22px); }
 .is-tv .acard .vtray .token { --t: clamp(50px, 8.5vh, 104px); }
+
+/* photo filters on the phone: a strip of live previews under the shot */
+.fx-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin: 8px auto 0; width: min(100%, 360px); scroll-snap-type: x mandatory; scrollbar-width: none; }
+.fx-strip::-webkit-scrollbar { display: none; }
+.fx-chip { flex: 0 0 auto; display: grid; gap: 4px; justify-items: center; padding: 0; background: none; border: 0; color: inherit; scroll-snap-align: start; cursor: pointer; }
+.fx-chip img { width: 58px; height: 58px; object-fit: cover; border-radius: 14px; border: 2px solid rgb(255 255 255 / .18); transition: transform .15s, border-color .15s; }
+.fx-chip small { font-size: 11px; opacity: .75; }
+.fx-chip.on img { border-color: var(--accent); transform: scale(1.06); box-shadow: 0 0 0 3px rgb(255 190 11 / .25); }
+.fx-chip.on small { opacity: 1; font-weight: 700; }
+.phone .fx-strip ~ * { flex-shrink: 0; }
+body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh); }
+
+/* the star's own choice: their face pressed onto the card like a stamp, after the crowd's tokens have landed */
+.opt .star-pick { position: absolute; top: 10px; inset-inline-end: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px;
+  background: #ffd166; color: #1b1033; font-size: 14px; box-shadow: 0 6px 16px rgba(0,0,0,.45); transform: rotate(4deg); z-index: 3;
+  animation: star-stamp .55s cubic-bezier(.2, 1.6, .4, 1) calc(var(--settle, 1.9s) + .2s) both; }
+.opt .star-pick .face { width: 34px; height: 34px; border: 2px solid #fff; }
+.opt .star-pick b { white-space: nowrap; }
+.is-tv .opt .star-pick { font-size: clamp(14px, 1.3vw, 22px); }
+.is-tv .opt .star-pick .face { width: clamp(34px, 3vw, 54px); height: clamp(34px, 3vw, 54px); }
+@keyframes star-stamp { from { transform: scale(2.4) rotate(-14deg); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .opt .star-pick { animation: none; } }
+
+/* portrait phones: brush sizes and colours share one row (colours scroll), so the picture gets the full width */
+@media (orientation: portrait) and (max-width: 600px) {
+  .paint-side { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .paint-side .sizes { margin: 0; gap: 4px; flex: none; }
+  .paint-side .size-dot { width: 32px; height: 32px; border-radius: 9px; border-width: 2px; }
+  .paint-side .palette { display: flex; margin: 0; gap: 5px; overflow-x: auto; padding: 3px; scrollbar-width: none; flex: 1; }
+  .paint-side .palette::-webkit-scrollbar { display: none; }
+  .paint-side .palette .sw { flex: 0 0 30px; width: 30px; height: 30px; }
+  .paint-area:not(.full) .canvas-box { width: 100%; }
+}
+@media (orientation: portrait) and (max-width: 600px) { body:not(.is-tv) .auto-send { display: none; } }
+
+/* ---------- episode opening, like a TV show's title sequence ----------
+   letterbox bars close in, the camera flies into the new set, the episode medal drops,
+   a light sweeps over the title, then the star's easel slides in and the bars open again */
+.is-tv .intro { position: relative; isolation: isolate; }
+.is-tv .intro .bars { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+.is-tv .intro .bars::before, .is-tv .intro .bars::after { content: ''; position: absolute; inset-inline: 0; height: 11vh; background: #000; animation: bar-in 3.4s cubic-bezier(.7, 0, .2, 1) both; }
+.is-tv .intro .bars::before { top: 0; transform-origin: top; }
+.is-tv .intro .bars::after { bottom: 0; transform-origin: bottom; }
+@keyframes bar-in { 0% { transform: scaleY(4.6); } 22% { transform: scaleY(1); } 78% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+.is-tv .intro-card { text-align: center; }
+.is-tv .intro-card .medal { display: grid; place-items: center; width: clamp(120px, 13vw, 220px); aspect-ratio: 1; margin: 0 auto 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--theme) 55%, #fff), var(--theme) 55%, color-mix(in srgb, var(--theme) 50%, #000));
+  box-shadow: 0 0 0 6px rgb(255 255 255 / .85), 0 0 0 12px color-mix(in srgb, var(--theme) 60%, transparent), 0 0 80px 10px color-mix(in srgb, var(--theme) 70%, transparent), 0 26px 40px rgba(0,0,0,.55);
+  animation: medal-drop 1s .55s cubic-bezier(.2, 1.5, .35, 1) both; }
+.is-tv .intro-card .medal > * { max-width: 70%; max-height: 70%; }
+@keyframes medal-drop { from { transform: translateY(-60vh) rotate(-25deg) scale(.6); opacity: 0; } 70% { opacity: 1; } }
+.is-tv .intro-card .eyebrow { animation: track-in .8s 1.2s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes track-in { from { letter-spacing: .9em; opacity: 0; } }
+.is-tv .intro-card h1 { position: relative; text-shadow: 0 6px 30px color-mix(in srgb, var(--theme) 60%, transparent), 0 4px 0 rgba(0,0,0,.35);
+  animation: title-in .9s 1.35s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes title-in { from { clip-path: inset(0 100% 0 0); transform: translateX(-30px); filter: blur(8px); } to { clip-path: inset(0 -10% 0 -10%); } }
+.is-tv .intro-card h1::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%);
+  mix-blend-mode: overlay; transform: translateX(-120%); animation: sheen 1.1s 2.2s ease-in-out both; pointer-events: none; }
+@keyframes sheen { to { transform: translateX(120%); } }
+.is-tv .intro-card .lead { animation: rise-in .7s 1.9s cubic-bezier(.2, .9, .3, 1) both; }
+.is-tv .intro .spot { animation: spot-in 1s 2.3s cubic-bezier(.2, 1.1, .3, 1) both; }
+@keyframes spot-in { from { transform: translateX(30vw) rotate(8deg); opacity: 0; } }
+.is-tv .intro .spot .easel { animation-delay: 2.5s; }
+/* the set itself: on a new episode the camera rushes in from a bright blur and settles */
+.stage.travel .cam { animation: fly-in 2.2s cubic-bezier(.16, .84, .3, 1) both; }
+@keyframes fly-in { from { transform: scale(1.6) rotate(-2deg); filter: blur(18px) brightness(1.9) saturate(1.4); } 35% { filter: blur(4px) brightness(1.15); } }
+.stage.travel::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #fff, transparent 60%); animation: flash .9s ease-out both; pointer-events: none; }
+@keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+/* every new screen on the TV comes in with a short focus pull */
+.is-tv main > section.tv { animation: focus-in .55s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes focus-in { from { opacity: 0; transform: scale(1.03); filter: blur(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .is-tv .intro .bars, .stage.travel::after { display: none; }
+  .stage.travel .cam, .is-tv main > section.tv, .is-tv .intro-card *, .is-tv .intro .spot { animation: none !important; }
+}
+.stage .cam { transition: filter 1s ease; }
+.stage.calm .cam { filter: blur(3px) brightness(.42) saturate(.7); }
+.stage.low.calm .cam { filter: brightness(.42) saturate(.7); } /* blur is costly on slow TVs */
+.stage .cam .fg { transition: opacity 1s ease, transform 2.6s cubic-bezier(.22, .8, .24, 1); }
+.stage.calm .cam .fg { opacity: .18; } /* foreground props would sit on top of the cards */
+.opt:has(> .star-pick) { padding-top: 58px; }
+.is-tv .intro-card .eyebrow { display: table; margin: 0 auto 4px; } .is-tv .intro-card h1 { display: table; margin-inline: auto; }

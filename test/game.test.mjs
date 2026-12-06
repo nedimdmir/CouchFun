@@ -40,7 +40,7 @@ test('full game plays through every phase to the podium', () => {
   while (r.phase !== 'end' && guard++ < 200) {
     seenPhases.add(r.phase);
     const k = r.phase;
-    if (['intro', 'reveal', 'standings', 'fastready', 'fastcheck'].includes(k)) { send(r, r.host, { type: 'next' }); continue; }
+    if (['intro', 'reveal', 'standings', 'fastready'].includes(k)) { send(r, r.host, { type: 'next' }); continue; }
     for (const p of ps) {
       if (!r.players.length || r.phase !== k) break;
       const v = view(r, p.token);
@@ -126,9 +126,13 @@ test('focus scale scoring, who-wrote-it queue, custom questions, english, relay 
   send(r, r.host, { type: 'start' });
   assert.equal(r.plan.length, 9 * 9 + 1);
   for (const k of ['draw', 'selfie', 'label', 'rather', 'truth', 'picture', 'scale']) assert.ok(r.plan.some(s => s.k === k), 'long game has ' + k);
+  assert.equal(r.plan.filter(s => s.k === 'scale').length, 1, 'the 1-10 question comes up once a game');
   assert.equal(new Set(r.plan.map(s => s.k).filter(k => ['word', 'sketch', 'caption', 'mimic', 'write'].includes(k))).size, 3, 'three different other creative games');
   assert.match(r.data.theme.blurb, /[a-z]/);
 
+  // the single 1-10 question can land in any round; bring it to round one so the later checks have rounds left
+  const si = r.plan.findIndex(s => s.k === 'scale');
+  [r.plan[3].k, r.plan[si].k] = [r.plan[si].k, r.plan[3].k];
   while (r.phase !== 'scale') send(r, r.host, { type: 'next' });
   const focus = r.data.focus;
   const [a, b] = ps.filter(p => p.id !== focus);
@@ -310,7 +314,7 @@ test('every classic round ends with one of the seven party games, as players and
   assert.ok(!p2.includes('impostor') && !p2.includes('zoom'), 'no impostor with two players, no zoom without photos');
 });
 
-test('8 seconds: get ready, type, answers grouped in the room language, captain strikes one, unique answers +50', () => {
+test('8 seconds: get ready, type, the game groups answers itself (case, plurals, typos), strikes junk, unique +50', () => {
   const { r, ps } = room(3, 'long');
   send(r, r.host, { type: 'start' });
   playNext(r, 'fast');
@@ -323,22 +327,28 @@ test('8 seconds: get ready, type, answers grouped in the room language, captain 
   send(r, ps[0].token, { type: 'answer', value: '  İstanbul ' });
   send(r, ps[1].token, { type: 'answer', value: 'istanbul' });
   tick(r, r.deadline); // time is up: the third player is locked out
-  assert.equal(r.phase, 'fastcheck');
+  assert.equal(r.phase, 'reveal', 'no captain check step: straight to the results');
   assert.equal(r.data.answers.length, 1, 'İstanbul and istanbul are the same answer in Turkish');
   assert.deepEqual(r.data.answers[0].ids.sort(), [ps[0].id, ps[1].id].sort());
-  send(r, r.host, { type: 'next' });
   assert.deepEqual([r.data.points[ps[0].id], r.data.points[ps[1].id], r.data.points[ps[2].id]], [100, 100, undefined]);
 
   playNext(r, 'fast');
   tick(r, r.deadline);
-  send(r, ps[0].token, { type: 'answer', value: 'çadır' });
-  send(r, ps[1].token, { type: 'answer', value: 'uyku tulumu' });
-  send(r, ps[2].token, { type: 'answer', value: 'kek' });
-  const wrong = r.data.answers.find(g => g.text === 'kek').key;
-  assert.throws(() => send(r, ps[1].token, { type: 'reject', key: wrong }), /auth/, 'only the captain or the TV can strike answers');
-  send(r, r.host, { type: 'reject', key: wrong });
-  send(r, r.host, { type: 'next' });
-  assert.deepEqual(ps.map(p => r.data.points[p.id] || 0), [150, 150, 0]);
+  send(r, ps[0].token, { type: 'answer', value: 'Çadırlar' });
+  send(r, ps[1].token, { type: 'answer', value: 'cadir' });
+  send(r, ps[2].token, { type: 'answer', value: 'xqzt' });
+  assert.equal(r.phase, 'reveal');
+  assert.equal(r.data.answers.length, 2, 'plural, accents and case fold into one answer');
+  assert.deepEqual(r.data.rejected, [r.data.answers.find(g => g.text === 'xqzt').key], 'a keyboard mash is struck by the game');
+  assert.deepEqual(ps.map(p => r.data.points[p.id] || 0), [100, 100, 0]);
+  playNext(r, 'fast');
+  tick(r, r.deadline);
+  send(r, ps[0].token, { type: 'answer', value: 'sandalye' });
+  send(r, ps[1].token, { type: 'answer', value: 'sandayle' });
+  send(r, ps[2].token, { type: 'answer', value: 'masa' });
+  assert.equal(r.data.answers.length, 2, 'a typo still counts as the same answer');
+  assert.deepEqual(ps.map(p => r.data.points[p.id] || 0), [100, 100, 150]);
+  assert.throws(() => send(r, ps[1].token, { type: 'reject', key: 'a0' }), 'nobody strikes answers by hand any more');
 });
 
 test('closest guess wins: ties share, decimals follow the card, the answer stays hidden', () => {
@@ -383,7 +393,8 @@ test('impostor: only the impostor misses the word, the TV never shows it, and vo
   playNext(r, 'impostor');
   const imp = r.secret.impostor, word = r.secret.word;
   for (const p of ps) assert.equal(view(r, p.token).data.word, p.id === imp ? null : word);
-  assert.ok(!JSON.stringify(view(r, r.host)).includes(word), 'the TV shows the category only');
+  const tv = view(r, r.host);
+  assert.ok(!JSON.stringify({ ...tv, data: { ...tv.data, theme: null } }).includes(word), 'the TV shows the category only'); // the episode blurb may share the word
   for (const p of ps) send(r, p.token, { type: 'answer', value: img });
   assert.equal(r.phase, 'impostorvote');
   assert.throws(() => send(r, ps[0].token, { type: 'answer', value: ps[0].id }), /own/);
@@ -443,4 +454,22 @@ test('captain picks episodes in order; the rest of the route is random, unknown 
   assert.equal(new Set(r.map).size, 6, 'no episode twice');
   assert.equal(r.data.theme.id, 'space');
   assert.deepEqual(view(r, r.host).map, r.map);
+});
+
+test('the captain cannot skip ahead; the game moves on when every player says ready, or the TV skips', () => {
+  const { r, ps } = room(3);
+  send(r, ps[0].token, { type: 'start' });
+  assert.equal(r.phase, 'intro');
+  const turn = r.turn;
+  assert.throws(() => send(r, ps[0].token, { type: 'next' }), /stale/);
+  assert.equal(r.turn, turn, 'captain next does nothing');
+  send(r, ps[0].token, { type: 'ready' });
+  send(r, ps[0].token, { type: 'ready' });
+  send(r, ps[1].token, { type: 'ready' });
+  assert.equal(r.phase, 'intro');
+  assert.equal(view(r, ps[2].token).ready.length, 2);
+  send(r, ps[2].token, { type: 'ready' });
+  assert.notEqual(r.phase, 'intro');
+  assert.throws(() => send(r, ps[1].token, { type: 'ready' }), /stale/, 'ready only on show screens');
+  assert.ok(r.deadline - Date.now() > 0);
 });
