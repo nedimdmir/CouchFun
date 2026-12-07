@@ -123,8 +123,8 @@
   const back = (cls = '') => `<span class="sc back ${cls}"><b>TY</b></span>`;
   const logo = n => { const i = n.lastIndexOf(' '); return i < 0 ? n : `${n.slice(0, i)} <span class="turn">${n.slice(i + 1)}</span>`; }; // the last word stands on its head
   const since = at => `animation-delay:-${Math.max(0, Date.now() - at)}ms`;
-  const STEP = 280, FLY = 850; // dealing on the TV: one card every STEP ms, each in the air for FLY ms
-  let tvTick = 0;
+  const STEP = 300, FLY = 700; // dealing on the TV: one card every STEP ms, each in the air for FLY ms
+  let tvKey = '';
 
   function draw(h) {
     const R = h.R(), T = TXT[R.lang] || TXT.en;
@@ -151,10 +151,14 @@
     if (mineNow && !draw.mine) { navigator.vibrate?.([40, 30, 40]); h.sfx('join'); }
     draw.mine = mineNow;
     if (h.tv()) {
-      h.A.innerHTML = tv(h, R, T);
-      // while cards are flying the TV redraws itself often, so counts and fans move card by card
-      clearTimeout(tvTick);
-      if (R.phase === 'play' && Date.now() - fx.at < 4600) tvTick = setTimeout(() => draw(h), 120);
+      // the TV redraws only when the table changes, so running animations are never cut short
+      const key = JSON.stringify([R, R.phase === 'lobby' && h.joinUrl()]);
+      if (key !== tvKey) {
+        tvKey = key;
+        const fresh = R.phase === 'play' && R.last && R.last.n !== fx.n;
+        h.A.innerHTML = tv(h, R, T, fresh);
+        if (fresh) tvFx(h, R);
+      }
     }
     else {
       const key = [R.turn, R.phase, R.side, pick?.id, pick?.step].join(':');
@@ -202,7 +206,7 @@
   const tilt = (f, i) => ((f.v.charCodeAt(0) * 7 + (f.c ?? 3) * 13 + i * 29) % 50) - 25;
 
   // ---------- TV: the table ----------
-  function tv(h, R, T) {
+  function tv(h, R, T, fresh) {
     if (R.phase === 'lobby') {
       const url = h.joinUrl();
       return `<section class="tv st-lobby">
@@ -223,35 +227,25 @@
     const one = lastOne && now - fx.at < 3200 ? R.players.find(p => p.id === R.last.by) : null;
     const curP = R.players.find(p => p.id === R.cur);
     const flipping = now - fx.flipAt < 1200;
-    const n = R.players.length, L = R.last || {}, age = now - fx.at;
+    const n = R.players.length, L = R.last || {};
     const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 41 * Math.cos(a), 53 + 33 * Math.sin(a)]; }; // first seat at the bottom
-    const at = id => pos(Math.max(0, R.players.findIndex(p => p.id === id)));
     const pc = L.card ? (L.card.c === null ? COLORS[R.color] : COLORS[L.card.c]) : COLORS[R.color];
     // who just drew, and how many: those cards fly from the deck to that seat
     const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
-    // one card at a time: card i leaves the deck at i*STEP and lands FLY ms later; the seat's count goes up as each one lands
-    const flights = taker ? Math.min(taker[1], 12) : 0, dealEnd = (flights - 1) * STEP + FLY;
-    const landed = taker ? Math.max(0, Math.min(flights, Math.floor((age - FLY) / STEP) + 1)) : 0;
-    const owed = taker && age < dealEnd ? taker[1] - Math.round(landed / flights * taker[1]) : 0; // cards still in the air
-    let deal = '';
-    if (taker && age < dealEnd + 200) {
-      const [x, y] = at(taker[0]);
-      deal = `<div class="st-deal" style="--tx:${(x - 38).toFixed(1)}vw;--ty:${((y - 51) * .85).toFixed(1)}vh">${Array.from({ length: flights }, (_, i) => `<span class="sc back mini" style="animation-delay:${i * STEP - age}ms"><b>TY</b></span>`).join('')}</div>`;
-    }
+    const owed = fresh && taker && !reduced() ? taker[1] : 0; // still in the deck: tvFx deals them one by one
     const seats = R.players.map((p, i) => {
       const [x, y] = pos(i);
       const played = L.card && p.id === L.by, hit = taker && p.id === taker[0];
       const tag = hit ? `<i class="tag-ev ${L.drew ? 'drew' : 'hit'}">+${taker[1]}</i>` : played ? `<i class="tag-ev play">${T.threw}</i>` : '';
-      const have = hit ? p.count - owed : p.count; // the count and the fan grow card by card, as the flying cards arrive
-      const shown = Math.min(have, 14), late = hit && age < dealEnd + 400 ? Math.min(landed, shown) : 0;
-      const lateCss = k => k >= shown - late ? `animation-delay:${FLY + (k - shown + late) * STEP - age}ms` : '';
-      const fan = (p.backs ? p.backs.slice(-shown).map((f, k) => card(f, `mini ${lateCss(k) ? 'land' : ''}`, '', f.c === null ? SIDE !== 'b' : f.c >= 4, lateCss(k)))
-        : Array.from({ length: shown }, (_, k) => `<span class="sc back mini ${lateCss(k) ? 'land' : ''}" style="${lateCss(k)}"><b>TY</b></span>`)).join('');
-      return `<div class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${played ? 'played' : ''} ${hit && !L.drew ? 'hit' : ''} " style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
-        <div class="plate">${h.face(p, 'sm')}<span class="tag">${h.esc(p.name)}</span><b class="cnt ${hit && owed ? 'up' : ''}">${have}</b>${p.score ? `<small class="pts">${p.score}</small>` : ''}</div>
+      const have = hit ? p.count - owed : p.count; // the count grows card by card as the dealt cards land
+      const shown = Math.min(p.count, 14), wait = hit ? Math.min(shown, owed) : 0; // the fan's last `wait` cards appear as they land
+      const cls = k => `mini ${k >= shown - wait ? 'wait' : ''}`;
+      const fan = (p.backs ? p.backs.slice(-shown).map((f, k) => card(f, cls(k), '', f.c === null ? SIDE !== 'b' : f.c >= 4))
+        : Array.from({ length: shown }, (_, k) => `<span class="sc back ${cls(k)}"><b>TY</b></span>`)).join('');
+      return `<div data-id="${p.id}" class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${played ? 'played' : ''} ${hit && !L.drew ? 'hit' : ''} " style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
+        <div class="plate">${h.face(p, 'sm')}<span class="tag">${h.esc(p.name)}</span><b class="cnt ${hit && owed ? 'up' : ''}" data-to="${p.count}">${have}</b>${p.score ? `<small class="pts">${p.score}</small>` : ''}</div>
         <div class="fan ${shown > 8 ? 'many' : ''}">${fan}</div>${p.count === 1 ? `<i class="lastflag">${T.last}</i>` : ''}</div>`;
     }).join('');
-    const from = L.card ? at(L.by) : [56, 51];
     return `<section class="tv st-table side-${SIDE}" style="--tc:${COLORS[R.color]};--pc:${pc}">
       <ol class="st-log">${log.slice(1).map(e => `<li>${e.c ? card(e.c, 'mini', '', e.c.c === null ? e.side === 'b' : e.c.c >= 4) : ''}<span>${h.esc(e.t)}</span></li>`).join('')}</ol>
       <div class="st-arena ${flipping ? 'flipping' : ''}" style="${flipping ? since(fx.flipAt) : ''}"><div class="st-glow"></div>${arrows(R.dir < 0)}</div>
@@ -260,8 +254,7 @@
       ${seats}
       <div class="st-deck">${R.deckBack ? card(R.deckBack, 'b2', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) + card(R.deckBack, '', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) : back('b2') + back()}<small>${R.deckLeft}</small></div>
       <div class="st-pile"><div class="halo"></div>${(R.under || []).map((f, i) => card(f, 'under', '', undefined, `--t:${tilt(f, i)}deg;--d:${tilt(f, i) * .7}px`)).join('')}
-        ${R.top ? card(R.top, `top ${age < 1000 && L.card ? 'fly' : ''}`, '', undefined, `${since(fx.at)};--fx:${(from[0] - 56).toFixed(1)}vw;--fy:${((from[1] - 51) * .85).toFixed(1)}vh`) : ''}</div>
-      ${deal}
+        ${R.top ? card(R.top, 'top') : ''}</div>
       ${one ? `<div class="st-takeover" style="${since(fx.at)}"><div class="rays" style="${since(fx.at)}"></div><div class="tk-face" style="${since(fx.at)}">${h.face(one, 'xl')}</div><h2 style="${since(fx.at)}">${T.last}</h2><p>${h.esc(one.name)}</p></div>` : ''}
       ${sign ? `<div class="st-pop" style="${since(fx.at)}">${sign}${taker && !L.drew ? `<small>${h.esc(name(R, taker[0]))}</small>` : ''}</div>` : ''}
       <div class="timer" aria-hidden="true"><i></i><b></b></div></section>`;
@@ -327,7 +320,6 @@
     if (first || R.phase !== 'play' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const top = document.querySelector('.st-mid .sc');
     const spot = id => id === R.me ? document.querySelector('.hand') : document.querySelector(`.st-opps [data-id="${id}"]`);
-    const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
     if (!top) return;
     const [tx, ty] = mid(top);
     if (L.card && spot(L.by)) {
@@ -345,6 +337,49 @@
       document.body.append(c);
       c.animate([{ transform: 'translate(-50%, -50%) scale(1.6)', opacity: 1 }, { transform: `translate(calc(-50% + ${gx - tx}px), calc(-50% + ${gy - ty}px)) rotate(25deg) scale(.8)`, opacity: .9 }],
         { duration: 520, delay: 160 + i * 140, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'both' }).onfinish = () => c.remove();
+    }
+  }
+
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  // TV: the played card flies big from the player's seat onto the pile; drawn cards leave the deck one by one,
+  // arc over the table to the seat that takes them, and its count and fan grow as each one lands
+  function tvFx(h, R) {
+    const L = R.last, A = h.A, n = L.n;
+    if (reduced()) return;
+    const seat = id => A.querySelector(`.st-seat[data-id="${id}"]`);
+    const top = A.querySelector('.st-pile .sc.top');
+    if (L.card && top && seat(L.by)) {
+      const [sx, sy] = mid(seat(L.by).querySelector('.plate')), [tx, ty] = mid(top);
+      top.animate([{ transform: `translate(${sx - tx}px, ${sy - ty}px) rotate(-50deg) scale(.45)`, filter: 'brightness(1.6)' },
+        { transform: `translate(${(sx - tx) * .3}px, ${(sy - ty) * .3 - 90}px) rotate(12deg) scale(1.35)`, offset: .6 },
+        { transform: 'rotate(-4deg)', filter: 'none' }], { duration: 760, easing: 'cubic-bezier(.25, .8, .3, 1)' });
+    }
+    const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
+    const deck = A.querySelector('.st-deck .sc:not(.b2)'), to = taker && seat(taker[0]);
+    if (!to || !deck) return;
+    const flights = Math.min(taker[1], 12), [dx, dy] = mid(deck), w = deck.getBoundingClientRect().width;
+    const [gx, gy] = mid(to.querySelector('.fan') || to);
+    const start = L.card ? 650 : 120; // a penalty is dealt once the card that caused it has landed
+    for (let i = 0; i < flights; i++) {
+      const c = document.createElement('span');
+      c.className = 'sc back st-flyer';
+      c.innerHTML = '<b>TY</b>';
+      c.style.cssText = `left:${dx}px;top:${dy}px;--w:${w}px`;
+      document.body.append(c);
+      const lift = Math.min(160, Math.hypot(gx - dx, gy - dy) * .3);
+      c.animate([{ transform: 'translate(-50%, -50%) rotate(-8deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${(gx - dx) / 2}px), calc(-50% + ${(gy - dy) / 2 - lift}px)) rotate(180deg) scale(1.1)`, offset: .5 },
+        { transform: `translate(calc(-50% + ${gx - dx}px), calc(-50% + ${gy - dy}px)) rotate(370deg) scale(.32)`, opacity: .95 }],
+        { duration: FLY, delay: start + i * STEP, easing: 'cubic-bezier(.4, .1, .4, 1)', fill: 'both' }).onfinish = () => {
+        c.remove();
+        if (fx.n !== n) return; // the table moved on and was redrawn
+        h.sfx('tick');
+        const cnt = to.querySelector('.cnt.up'), slot = to.querySelector('.fan .wait');
+        slot?.classList.replace('wait', 'land');
+        if (cnt) { cnt.textContent = +cnt.dataset.to - taker[1] + Math.round((i + 1) / flights * taker[1]); cnt.classList.toggle('up', i < flights - 1); }
+        to.querySelector('.plate')?.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 220, composite: 'add' });
+      };
     }
   }
 
@@ -367,6 +402,6 @@
   }
 
   // shared by app.js: a new room resets the local choices
-  const reset = () => { phoneFx.n = undefined; pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; };
+  const reset = () => { tvKey = ''; phoneFx.n = undefined; pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; };
   globalThis.MasaStorm = { draw, click, reset, text: lang => TXT[lang] || TXT.en };
 })();

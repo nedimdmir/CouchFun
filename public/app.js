@@ -415,7 +415,7 @@
   // Last line of defence against overflow on the shared screen: a TV page never scrolls, so if a moment is
   // taller than the screen (many players, long answers, a small 720p set) it is scaled down to fit, not cut off.
   function fitTv() {
-    const sec = S.tv && A.querySelector('section.tv');
+    const sec = S.tv && A.querySelector('section.tv:not(.st-table)'); // the card table sizes itself to the screen
     if (!sec) return;
     sec.style.zoom = '';
     const avail = innerHeight - A.offsetTop - parseFloat(getComputedStyle(A).paddingBottom) - 4;
