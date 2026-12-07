@@ -1033,6 +1033,31 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 @keyframes lastcard { to { transform: translateX(-50%) scale(1.12); box-shadow: 0 0 0 3px #fff8ec, 0 0 50px #ffc23d; } }
 .st-seat.one .plate { border-color: #ffc23d; box-shadow: 0 0 0 3px #ffc23d, 0 0 46px #ffc23d; }
 .st-pop.word { font-size: clamp(60px, 7vw, 130px); color: #ffc23d; white-space: nowrap; }
+/* whose turn: everyone else steps back into the dark, the player on turn gets the spotlight */
+.st-table .st-seat { transition: opacity .35s, filter .35s; }
+.st-table .st-seat:not(.now) { opacity: .4; filter: grayscale(.75) brightness(.7); }
+.st-table .st-seat:not(.now):is(.played, .hit, .one) { opacity: .78; filter: grayscale(.2); }
+.st-table .st-seat.now { z-index: 4; }
+.st-table .st-seat.now .plate { transform: scale(1.32); border-color: #fff8ec; box-shadow: 0 0 0 4px var(--tc), 0 0 60px 10px var(--tc); }
+.st-table .st-seat.now::before { content: ''; position: absolute; left: 50%; top: 35%; z-index: -1; width: clamp(220px, 22vw, 380px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255,250,235,.42), color-mix(in srgb, var(--tc) 30%, transparent) 40%, transparent 68%); animation: spot 1.1s ease-in-out infinite alternate; }
+@keyframes spot { to { transform: translate(-50%, -50%) scale(1.12); } }
+.st-table .st-seat.now .fan { transform: scale(1.15) translateY(6px); }
+.st-seat .tag-now { top: -48px; font-size: 38px; color: var(--tc); filter: brightness(1.3); text-shadow: 0 0 14px var(--tc), 0 3px 6px #000; }
+.st-turn { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: clamp(20px, 2vw, 36px); }
+/* the last card takes over the whole screen for a moment */
+.st-takeover { position: absolute; inset: 0; z-index: 8; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 4px; pointer-events: none;
+  background: radial-gradient(circle, rgba(60,30,0,.5), rgba(5,0,15,.86)); animation: takeover 3.2s ease both; }
+.st-takeover .rays { position: absolute; left: 50%; top: 50%; z-index: -1; width: 180vmax; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(rgba(255,194,61,.3) 0 7deg, transparent 7deg 18deg); animation: rays 3.2s linear both; }
+@keyframes rays { to { transform: translate(-50%, -50%) rotate(40deg); } }
+.st-takeover .tk-face { animation: tk-face 3.2s cubic-bezier(.2, 1.4, .3, 1) both; filter: drop-shadow(0 0 30px #ffc23d); }
+.st-takeover h2 { margin: 0; font-size: clamp(80px, 11vw, 210px); font-weight: 900; line-height: 1; color: #ffc23d; -webkit-text-stroke: clamp(4px, .5vw, 9px) #fff8ec; paint-order: stroke fill;
+  text-shadow: 0 12px 0 rgba(0,0,0,.4), 0 0 80px #ffc23d; animation: tk-word 3.2s cubic-bezier(.2, 1.4, .3, 1) both; }
+.st-takeover p { margin: 0; font-size: clamp(28px, 3vw, 56px); font-weight: 900; text-shadow: 0 3px 10px #000; }
+@keyframes takeover { 0% { opacity: 0; } 7%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tk-word { 0% { transform: scale(.15) rotate(-12deg); } 14% { transform: scale(1.22) rotate(3deg); } 22%, 100% { transform: scale(1); } }
+@keyframes tk-face { 0% { transform: translateY(40vh) scale(.4); } 16% { transform: translateY(-14px) scale(1.15); } 24%, 100% { transform: none; } }
 .st-seat.exposed .plate { animation: shake .5s 3; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .st-deck { position: absolute; left: 38%; top: 51%; transform: translate(-50%, -50%); display: grid; z-index: 1; }
@@ -1118,4 +1143,9 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 .st-colors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .st-color { height: 84px; border-radius: 18px; border: 3px solid #fff8ec; background: var(--cc); color: #1b1433; font-weight: 900; font-size: 18px; cursor: pointer; }
 .st-swap { display: grid; gap: 8px; width: 100%; }
-@media (prefers-reduced-motion: reduce) { .st-seat .lastflag, .st-opps span.one, .st-oneline, .st-deal, .st-seat .tag-now, .hand .sc.new, .st-arrows svg, .st-last, .st-catch, .st-seat.exposed .plate, .st-pile .sc.fly, .st-arena.flipping { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .st-table .st-seat.now::before, .st-takeover .rays, .st-seat .lastflag, .st-opps span.one, .st-oneline, .st-deal, .st-seat .tag-now, .hand .sc.new, .st-arrows svg, .st-last, .st-catch, .st-seat.exposed .plate, .st-pile .sc.fly, .st-arena.flipping { animation: none; } }
+/* phone: your turn lights up, waiting dims your hand a little */
+.st-phone.mine .st-mid { box-shadow: inset 0 0 0 3px var(--tc), 0 0 34px var(--tc); }
+.st-phone.mine .st-status { font-size: 26px; animation: pulse .7s infinite alternate; }
+.st-phone:not(.mine) .hand { opacity: .72; }
+@media (prefers-reduced-motion: reduce) { .st-phone.mine .st-status { animation: none; } }

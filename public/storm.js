@@ -134,9 +134,11 @@
     if (h.tv() && R.phase !== 'play') globalThis.MasaStage?.update({ theme: 'lobby', phase: 'lobby', turn: 0, route: [] });
     else globalThis.MasaStage?.hide(); // the table brings its own arena
     h.header();
+    h.music?.(R.phase === 'play' ? (SIDE === 'b' ? 'cardsDark' : 'cards') : R.phase === 'lobby' ? 'lobby' : 'end');
     // sounds and the TV's big pop for what just happened on the table
     if (R.last && R.last.n !== seenN) {
-      if (seenN) h.sfx(R.last.caught ? 'sad' : R.last.flip ? 'whoosh' : R.last.hit || R.last.drew > 1 ? 'whoosh' : R.last.card ? 'tap' : 'tick');
+      if (seenN && h.tv() && R.last.card && R.players.find(p => p.id === R.last.by)?.count === 1) h.sfx('win'); // last card: the big moment
+      else if (seenN) h.sfx(R.last.caught ? 'sad' : R.last.flip ? 'whoosh' : R.last.hit || R.last.drew > 1 ? 'whoosh' : R.last.card ? 'tap' : 'tick');
       if (seenN && !h.tv() && (R.last.hit?.id === R.me || R.last.caught === R.me)) navigator.vibrate?.([60, 40, 60]);
       seenN = R.last.n;
       log.unshift({ t: event(R, T), c: R.last.card || null, side: SIDE });
@@ -210,7 +212,9 @@
     if (R.last?.n !== fx.n) { fx.n = R.last?.n; fx.at = fx.n == null ? 0 : now; }
     if (R.side !== fx.side) { if (fx.side) fx.flipAt = now; fx.side = R.side; }
     const lastOne = R.last?.card && R.players.find(p => p.id === R.last.by)?.count === 1;
-    const sign = now - fx.at < 1700 ? (lastOne ? T.last : popSign(R)) : '';
+    const sign = now - fx.at < 1700 && !lastOne ? popSign(R) : '';
+    const one = lastOne && now - fx.at < 3200 ? R.players.find(p => p.id === R.last.by) : null;
+    const curP = R.players.find(p => p.id === R.cur);
     const flipping = now - fx.flipAt < 1200;
     const n = R.players.length, L = R.last || {}, age = now - fx.at;
     const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 41 * Math.cos(a), 53 + 33 * Math.sin(a)]; }; // first seat at the bottom
@@ -239,14 +243,15 @@
     return `<section class="tv st-table side-${SIDE}" style="--tc:${COLORS[R.color]};--pc:${pc}">
       <ol class="st-log">${log.slice(1).map(e => `<li>${e.c ? card(e.c, 'mini', '', e.c.c === null ? e.side === 'b' : e.c.c >= 4) : ''}<span>${h.esc(e.t)}</span></li>`).join('')}</ol>
       <div class="st-arena ${flipping ? 'flipping' : ''}" style="${flipping ? since(fx.flipAt) : ''}"><div class="st-glow"></div>${arrows(R.dir < 0)}</div>
-      <div class="st-top"><p class="st-turn">${T.turnOf(h.esc(name(R, R.cur)))} · <span class="st-colorname">${T.colors[R.color]}</span></p>
+      <div class="st-top"><p class="st-turn">${curP ? h.face(curP, 'sm') : ''}<span>${T.turnOf(h.esc(name(R, R.cur)))}</span> · <span class="st-colorname">${T.colors[R.color]}</span></p>
         <p class="st-event">${L.card ? card(L.card, 'mini') : ''}${h.esc(event(R, T))}${R.pending ? ` · <b>${T.pending(R.pending)}</b>` : ''}</p></div>
       ${seats}
       <div class="st-deck">${R.deckBack ? card(R.deckBack, 'b2', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) + card(R.deckBack, '', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) : back('b2') + back()}<small>${R.deckLeft}</small></div>
       <div class="st-pile"><div class="halo"></div>${(R.under || []).map((f, i) => card(f, 'under', '', undefined, `--t:${tilt(f, i)}deg;--d:${tilt(f, i) * .7}px`)).join('')}
         ${R.top ? card(R.top, `top ${age < 700 && L.card ? 'fly' : ''}`, '', undefined, `${since(fx.at)};--fx:${(from[0] - 56).toFixed(1)}vw;--fy:${((from[1] - 51) * .85).toFixed(1)}vh`) : ''}</div>
       ${deal}
-      ${sign ? `<div class="st-pop ${lastOne ? 'word' : ''}" style="${since(fx.at)}">${sign}${lastOne ? `<small>${h.esc(name(R, R.last.by))}</small>` : ''}${taker && !L.drew ? `<small>${h.esc(name(R, taker[0]))}</small>` : ''}</div>` : ''}
+      ${one ? `<div class="st-takeover" style="${since(fx.at)}"><div class="rays" style="${since(fx.at)}"></div><div class="tk-face" style="${since(fx.at)}">${h.face(one, 'xl')}</div><h2 style="${since(fx.at)}">${T.last}</h2><p>${h.esc(one.name)}</p></div>` : ''}
+      ${sign ? `<div class="st-pop" style="${since(fx.at)}">${sign}${taker && !L.drew ? `<small>${h.esc(name(R, taker[0]))}</small>` : ''}</div>` : ''}
       <div class="timer" aria-hidden="true"><i></i><b></b></div></section>`;
   }
 

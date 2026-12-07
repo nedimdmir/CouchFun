@@ -193,7 +193,6 @@
     lastKey = '';
     audio?.music(null);
     if (msg) toast(msg);
-    if (wasTv && msg) return createRoom(R?.game || ''); // a TV whose room expired just opens a fresh one
     history.replaceState(null, '', location.pathname);
     home();
   }
@@ -448,7 +447,7 @@
   let lastKey = '';
   // the card game (Ters Yüz) has its own screens in storm.js and borrows these helpers
   const stormHelp = {
-    A, R: () => R, tv: () => !!S.tv, esc, face, act, sfx, joinUrl, setDocLang,
+    A, R: () => R, tv: () => !!S.tv, esc, face, act, sfx, joinUrl, setDocLang, music: k => { if (S.tv) audio?.music(k); }, // music plays on the TV only
     header: () => { $('#room-mark').textContent = R.code ? t().room(R.code) : ''; paintHeader(); },
     after: () => { $('#sheet-open')?.classList.add('hidden'); hydrate(); fitNames(); updateTimers(); }
   };
@@ -1156,7 +1155,7 @@
         <p class="tiny">${T.selfieNote}</p>
         <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
         ${joinImage ? `<button class="btn primary">${T.sit}</button>` : `<button type="button" class="btn primary" data-act="photo">${T.selfieNew}</button><button class="link">${T.noPhoto}</button>`}
-      </form></section>`;
+      </form><button type="button" class="link" data-act="home">${T.homeBtn}</button></section>`;
     $('#jcam').onchange = async e => {
       if (!e.target.files[0]) return;
       try { joinImage = await fileToImage(e.target.files[0], 512, selfieInput(e.target)); } catch { toast(t().photoFail); }
@@ -1339,6 +1338,7 @@
         poll();
       } catch (err) {
         toast(errText(err));
+        if (err.status === 404) { history.replaceState(null, '', location.pathname); home(); } // a wrong code goes back to the start
       } finally {
         busy = false;
       }

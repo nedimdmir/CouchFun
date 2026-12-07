@@ -93,6 +93,9 @@
     // Lighter, bouncier "thinking" loop for answering.
     play: { bpm: 118, chords: [[62, 65, 69], [58, 62, 65], [60, 64, 67], [57, 61, 64]], arp: [0, 2, 1, 2, 0, 2, 1, 2], vol: 0.035 },
     // Bright celebration for the podium.
+    // The card table: a bouncy minor groove (Am–F–C–G); its dark side drops lower and slower (Dm–B♭–Gm–A).
+    cards: { bpm: 112, chords: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]], arp: [0, 2, 1, 2, 3, 2, 1, 2], vol: 0.04 },
+    cardsDark: { bpm: 96, chords: [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]], arp: [0, 1, 2, 3, 2, 1, 2, 1], vol: 0.045 },
     end: { bpm: 132, chords: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], arp: [0, 1, 2, 3, 2, 1, 2, 3], vol: 0.055 }
   };
   let song = null;
