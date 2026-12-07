@@ -1069,7 +1069,7 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 .st-pile .sc { --w: clamp(104px, 9.5vw, 176px); grid-area: 1 / 1; }
 .st-pile .sc.under { transform: translateX(var(--d)) rotate(var(--t)); filter: brightness(.82); }
 .st-pile .sc.top { transform: rotate(-4deg); box-shadow: 0 12px 26px rgba(0,0,0,.5); }
-.st-pile .sc.fly { animation: card-from .6s cubic-bezier(.2, .9, .3, 1) both; } /* from the seat of whoever played it */
+.st-pile .sc.fly { animation: card-from .9s cubic-bezier(.2, .9, .3, 1) both; } /* from the seat of whoever played it */
 @keyframes card-from { from { transform: translate(var(--fx), var(--fy)) rotate(40deg) scale(.4); } }
 .st-seat .tag-now { position: absolute; top: -30px; left: 50%; font-style: normal; font-size: 24px; color: #fff8ec; text-shadow: 0 2px 8px #000; animation: bob .7s ease-in-out infinite alternate; }
 @keyframes bob { from { transform: translate(-50%, 0); } to { transform: translate(-50%, 7px); } }
@@ -1080,8 +1080,8 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 .tag-ev.hit { background: #ff2d55; color: #fff; font-size: 22px; }
 .tag-ev.drew { background: #fff8ec; color: #1b1433; }
 .st-deal { position: absolute; left: 38%; top: 51%; z-index: 4; pointer-events: none; }
-.st-deal .sc { --w: 44px; position: absolute; margin: 0; transform: translate(-50%, -50%); animation: deal .75s cubic-bezier(.3, .7, .3, 1) both; }
-@keyframes deal { to { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) rotate(25deg) scale(.55); opacity: 0; } }
+.st-deal .sc { --w: clamp(50px, 4.6vw, 80px); position: absolute; margin: 0; transform: translate(-50%, -50%); animation: deal .85s cubic-bezier(.35, .6, .3, 1) both; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+@keyframes deal { 0% { transform: translate(-50%, -50%) scale(1.2); } 88% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) rotate(25deg) scale(.45); opacity: 0; } }
 .st-pop small { display: block; margin-top: -.05em; font-size: .2em; -webkit-text-stroke: 0; color: #fff8ec; text-shadow: 0 2px 8px #000; }
 .st-event .sc.mini, .st-log .sc.mini, .st-evline .sc.mini { --w: 1.3em; margin: 0 .4em 0 0; vertical-align: middle; }
 .st-log { position: absolute; top: 2%; inset-inline-start: 2%; z-index: 3; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 26%; text-align: start; font-size: clamp(12px, .95vw, 17px); font-weight: 700; }
@@ -1153,3 +1153,4 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 .st-flyer { position: fixed; z-index: 50; --w: 26px; margin: 0; pointer-events: none; }
 .st-opps span.played { box-shadow: 0 0 0 2px var(--tc), 0 0 14px var(--tc); }
 .st-opps span.hit { background: #ff2d55; color: #fff; animation: shake .45s 2; }
+.st-seat .cnt.up { background: #ff2d55; color: #fff; transform: scale(1.25); transition: transform .15s; }
