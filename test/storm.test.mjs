@@ -104,7 +104,8 @@ test('last card: forget to call and anyone can catch you for two cards; calling 
   send(r, ps[1].token, { type: 'last' });
   send(r, ps[1].token, { type: 'play', card: 'b' });
   assert.equal(r.exposed, null);
-  assert.throws(() => send(r, ps[2].token, { type: 'catch' }), /stale/);
+  assert.equal(send(r, ps[2].token, { type: 'catch' }), false, 'a catch with nobody to catch does nothing');
+  assert.equal(P(1).hand.length, 1);
 });
 
 test('7-0 rule: a 7 swaps hands with a chosen player, a 0 passes every hand along', () => {
@@ -201,4 +202,40 @@ test('the card game speaks every interface language, with the same keys as Turki
     assert.equal(keys(x.rule), keys(tr.rule), l + ' rules');
     assert.equal(x.colors.length, 8);
   }
+});
+
+test('every penalty card hits the next player for its full count and skips them (no stacking)', () => {
+  const cases = [['a', { c: 0, v: 'd1' }, 1], ['a', { c: null, v: 'w2' }, 2], ['b', { c: 4, v: 'd5' }, 5]];
+  for (const [side, f, n] of cases) {
+    const { r, ps, P } = table(3, { flip: true });
+    r.side = side;
+    const off = side === 'b' ? 4 : 0, other = side === 'a' ? 'b' : 'a';
+    const mk = (fc, id) => side === 'a' ? F(fc, { c: 4, v: '1' }, id) : F({ c: 0, v: '1' }, fc, id);
+    set(r, [[mk(f, 'p'), mk({ c: off + 1, v: '2' })], [mk({ c: off + 2, v: '3' })], [mk({ c: off + 3, v: '4' })]], mk({ c: off, v: '5' }), off);
+    if (f.c === null) P(0).hand[1] = mk({ c: off + 1, v: '2' }); // wild penalties only without the table's colour
+    send(r, ps[0].token, { type: 'play', card: 'p', color: off + 2 });
+    assert.equal(P(1).hand.length, 1 + n, f.v + ' gives ' + n);
+    assert.equal(r.cur, 2, f.v + ' skips the one who drew');
+    assert.deepEqual(r.last.hit, { id: P(1).id, n }, f.v + ' tells the table who was hit');
+    assert.equal(r.last.by, P(0).id);
+    void other;
+  }
+});
+
+test('wild penalties need a hand without the table colour', () => {
+  const { r, ps, P } = table(3, { flip: true });
+  set(r, [[F({ c: null, v: 'w2' }, { c: 4, v: '1' }, 'w'), F({ c: 0, v: '9' }, { c: 4, v: '1' })], [F({ c: 1, v: '1' }, { c: 4, v: '1' })], [F({ c: 1, v: '1' }, { c: 4, v: '1' })]], F({ c: 0, v: '5' }, { c: 4, v: '2' }), 0);
+  assert.throws(() => send(r, ps[0].token, { type: 'play', card: 'w', color: 1 }), /cantPlay/);
+  P(0).hand[1] = F({ c: 2, v: '9' }, { c: 4, v: '1' });
+  send(r, ps[0].token, { type: 'play', card: 'w', color: 1 });
+  assert.equal(P(1).hand.length, 3);
+});
+
+test('skip, reverse and skip-everyone move the turn the right way', () => {
+  const { r, ps } = table(4, { flip: true });
+  set(r, [[F({ c: 0, v: 'skip' }, { c: 4, v: '1' }, 's'), F({ c: 0, v: '1' }, { c: 4, v: '1' })], [F({ c: 0, v: '2' }, { c: 4, v: '1' })], [F({ c: 0, v: 'rev' }, { c: 4, v: '1' }, 'r'), F({ c: 0, v: '1' }, { c: 4, v: '1' })], [F({ c: 0, v: '3' }, { c: 4, v: '1' })]], F({ c: 0, v: '5' }, { c: 4, v: '2' }), 0);
+  send(r, ps[0].token, { type: 'play', card: 's' });
+  assert.equal(r.cur, 2);
+  send(r, ps[2].token, { type: 'play', card: 'r' });
+  assert.equal(r.cur, 1, 'reversed: back to the one before');
 });

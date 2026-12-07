@@ -16,6 +16,8 @@
       drew: (a, n) => `${a} ${n} kart çekti`, hit: (a, n) => `${a} +${n} yedi`, caught: a => `${a} yakalandı: +2 kart`, swapped: (a, b) => `${a} ile ${b} ellerini değiştirdi`,
       rotated: 'Bütün eller el değiştirdi', played: a => `${a} oynadı`, wins: n => `${n} eli bitirdi!`, got: n => `+${n} puan`, gameWin: n => `${n} kazandı!`,
       flipped: s => s === 'b' ? 'Masa karanlığa döndü!' : 'Masa aydınlığa döndü!', skipAll: a => `${a} herkesi atladı, yine oynuyor`,
+      threw: 'attı', youGot: n => `+${n} kart çektin!`,
+      catchBtn: 'Yakala!',
       again: 'Yeni oyun', close: 'Odayı kapat', nextHand: 'Sonraki el birazdan', joined: 'Masaya oturdun!', waitStart: 'Kaptan oyunu başlatınca kartların gelecek.',
       dirCw: 'Saat yönü', dirCcw: 'Ters yön', mustColor: 'Önce renk seç', lastTip: 'İkinci son kartını atarken "Son kart!" de, yoksa yakalanırsın.'
     },
@@ -31,6 +33,8 @@
       drew: (a, n) => `${a} drew ${n}`, hit: (a, n) => `${a} takes +${n}`, caught: a => `${a} got caught: +2 cards`, swapped: (a, b) => `${a} and ${b} swapped hands`,
       rotated: 'Every hand moved along', played: a => `${a} played`, wins: n => `${n} emptied their hand!`, got: n => `+${n} points`, gameWin: n => `${n} wins!`,
       flipped: s => s === 'b' ? 'The table flipped to dark!' : 'The table flipped back to light!', skipAll: a => `${a} skipped everyone and goes again`,
+      threw: 'played', youGot: n => `You drew +${n}!`,
+      catchBtn: 'Catch!',
       again: 'New game', close: 'Close the room', nextHand: 'Next hand in a moment', joined: 'You\'re at the table!', waitStart: 'Your cards arrive when the captain starts.',
       dirCw: 'Clockwise', dirCcw: 'Reversed', mustColor: 'Pick a colour first', lastTip: 'Say "Last card!" as you play your second-to-last card, or you can be caught.'
     },
@@ -46,6 +50,8 @@
       drew: (a, n) => `${a} zieht ${n}`, hit: (a, n) => `${a} kassiert +${n}`, caught: a => `${a} erwischt: +2 Karten`, swapped: (a, b) => `${a} und ${b} tauschen die Hände`,
       rotated: 'Alle Hände sind weitergewandert', played: a => `${a} hat gelegt`, wins: n => `${n} hat keine Karten mehr!`, got: n => `+${n} Punkte`, gameWin: n => `${n} gewinnt!`,
       flipped: s => s === 'b' ? 'Der Tisch ist jetzt dunkel!' : 'Der Tisch ist wieder hell!', skipAll: a => `${a} überspringt alle und ist nochmal dran`,
+      threw: 'legt', youGot: n => `Du ziehst +${n}!`,
+      catchBtn: 'Erwischt!',
       again: 'Neues Spiel', close: 'Raum schließen', nextHand: 'Gleich geht die nächste Runde los', joined: 'Du sitzt am Tisch!', waitStart: 'Deine Karten kommen, sobald der Kapitän startet.',
       dirCw: 'Im Uhrzeigersinn', dirCcw: 'Andersherum', mustColor: 'Wähle zuerst eine Farbe', lastTip: 'Sag „Letzte Karte!“, wenn du deine vorletzte Karte legst, sonst wirst du erwischt.'
     },
@@ -61,6 +67,8 @@
       drew: (a, n) => `${a} robó ${n}`, hit: (a, n) => `${a} se come +${n}`, caught: a => `¡Pillado ${a}: +2 cartas!`, swapped: (a, b) => `${a} y ${b} cambiaron sus manos`,
       rotated: 'Todas las manos han pasado al siguiente', played: a => `${a} jugó`, wins: n => `¡${n} se quedó sin cartas!`, got: n => `+${n} puntos`, gameWin: n => `¡Gana ${n}!`,
       flipped: s => s === 'b' ? '¡La mesa se volvió oscura!' : '¡La mesa volvió a la luz!', skipAll: a => `${a} se salta a todos y vuelve a jugar`,
+      threw: 'tira', youGot: n => `¡Robas +${n}!`,
+      catchBtn: '¡Pillado!',
       again: 'Nueva partida', close: 'Cerrar la sala', nextHand: 'La siguiente mano empieza enseguida', joined: '¡Ya estás en la mesa!', waitStart: 'Tus cartas llegarán cuando el capitán empiece.',
       dirCw: 'Sentido horario', dirCcw: 'Sentido contrario', mustColor: 'Primero elige un color', lastTip: 'Di «¡Última carta!» al jugar tu penúltima carta o te pueden pillar.'
     },
@@ -76,6 +84,8 @@
       drew: (a, n) => `${a} pioche ${n}`, hit: (a, n) => `${a} prend +${n}`, caught: a => `${a} attrapé : +2 cartes`, swapped: (a, b) => `${a} et ${b} échangent leurs mains`,
       rotated: 'Toutes les mains ont tourné', played: a => `${a} a joué`, wins: n => `${n} a vidé sa main !`, got: n => `+${n} points`, gameWin: n => `${n} gagne !`,
       flipped: s => s === 'b' ? 'La table passe dans l\'ombre !' : 'La table revient à la lumière !', skipAll: a => `${a} saute tout le monde et rejoue`,
+      threw: 'joue', youGot: n => `Tu pioches +${n} !`,
+      catchBtn: 'Attrapé !',
       again: 'Nouvelle partie', close: 'Fermer la salle', nextHand: 'La manche suivante arrive', joined: 'Tu es à table !', waitStart: 'Tes cartes arrivent quand le capitaine lance la partie.',
       dirCw: 'Sens horaire', dirCcw: 'Sens inverse', mustColor: 'Choisis d\'abord une couleur', lastTip: 'Dis « Dernière carte ! » en posant ton avant-dernière carte, sinon on peut t\'attraper.'
     },
@@ -91,6 +101,8 @@
       drew: (a, n) => `${a} سحب ${n}`, hit: (a, n) => `${a} أخذ +${n}`, caught: a => `أُمسك ${a}: +2 ورقة`, swapped: (a, b) => `${a} و${b} تبادلا الأوراق`,
       rotated: 'انتقلت كل الأيدي', played: a => `${a} لعب`, wins: n => `${n} أنهى أوراقه!`, got: n => `+${n} نقطة`, gameWin: n => `${n} فاز!`,
       flipped: s => s === 'b' ? 'انقلبت الطاولة إلى الظلام!' : 'عادت الطاولة إلى النور!', skipAll: a => `${a} تخطّى الجميع ويلعب مرة أخرى`,
+      threw: 'لعب', youGot: n => `سحبت +${n}!`,
+      catchBtn: 'أمسكتك!',
       again: 'لعبة جديدة', close: 'أغلق الغرفة', nextHand: 'الجولة التالية بعد قليل', joined: 'أنت على الطاولة!', waitStart: 'ستصلك أوراقك عندما يبدأ القائد اللعبة.',
       dirCw: 'مع عقارب الساعة', dirCcw: 'عكس عقارب الساعة', mustColor: 'اختر لونًا أولًا', lastTip: 'قل «آخر ورقة!» وأنت تلعب الورقة قبل الأخيرة، وإلا قد يمسكونك.'
     }
@@ -99,7 +111,7 @@
   const sym = v => SYM[v] ?? v;
   let pick = null; // a wild or 7 waiting for the colour / the swap partner
   let seenN = 0, lastKey = '', SIDE = 'a';
-  const fx = { n: null, at: 0, side: null, flipAt: 0 }; // TV effects survive re-renders: elapsed time becomes a negative delay
+  const fx = { n: null, at: 0, side: null, flipAt: 0 }; const log = []; let prevHand = null; // TV effects survive re-renders: elapsed time becomes a negative delay
 
   // a card face; dark faces are the dark colours, a wild takes the side it lies on (its back shows the other one)
   const card = (f, cls = '', attrs = '', dk = f.c === null ? SIDE === 'b' : f.c >= 4, css = '') =>
@@ -125,9 +137,15 @@
     // sounds and the TV's big pop for what just happened on the table
     if (R.last && R.last.n !== seenN) {
       if (seenN) h.sfx(R.last.caught ? 'sad' : R.last.flip ? 'whoosh' : R.last.hit || R.last.drew > 1 ? 'whoosh' : R.last.card ? 'tap' : 'tick');
-      if (seenN && !h.tv() && R.last.hit?.id === R.me) navigator.vibrate?.([60, 40, 60]);
+      if (seenN && !h.tv() && (R.last.hit?.id === R.me || R.last.caught === R.me)) navigator.vibrate?.([60, 40, 60]);
       seenN = R.last.n;
+      log.unshift({ t: event(R, T), c: R.last.card || null, side: SIDE });
+      log.length = Math.min(log.length, 4);
     }
+    // your turn: the phone buzzes and chimes, like a nudge across the table
+    const mineNow = !h.tv() && R.phase === 'play' && R.cur === R.me;
+    if (mineNow && !draw.mine) { navigator.vibrate?.([40, 30, 40]); h.sfx('join'); }
+    draw.mine = mineNow;
     if (h.tv()) h.A.innerHTML = tv(h, R, T);
     else {
       const key = [R.turn, R.phase, R.side, pick?.id, pick?.step].join(':');
@@ -145,7 +163,7 @@
     if (l.skipAll) return T.skipAll(name(R, l.by));
     if (l.swap) return T.swapped(name(R, l.by), name(R, l.swap));
     if (l.rotate) return T.rotated;
-    if (l.hit) return T.hit(name(R, l.hit.id), l.hit.n);
+    if (l.hit) return `${T.played(name(R, l.by))} → ${T.hit(name(R, l.hit.id), l.hit.n)}`;
     if (l.drew) return T.drew(name(R, l.by), l.drew);
     return T.played(name(R, l.by));
   }
@@ -191,25 +209,44 @@
     const now = Date.now();
     if (R.last?.n !== fx.n) { fx.n = R.last?.n; fx.at = fx.n == null ? 0 : now; }
     if (R.side !== fx.side) { if (fx.side) fx.flipAt = now; fx.side = R.side; }
-    const sign = now - fx.at < 1700 ? popSign(R) : '';
+    const lastOne = R.last?.card && R.players.find(p => p.id === R.last.by)?.count === 1;
+    const sign = now - fx.at < 1700 ? (lastOne ? T.last : popSign(R)) : '';
     const flipping = now - fx.flipAt < 1200;
-    const n = R.players.length;
+    const n = R.players.length, L = R.last || {}, age = now - fx.at;
+    const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 41 * Math.cos(a), 53 + 33 * Math.sin(a)]; }; // first seat at the bottom
+    const at = id => pos(Math.max(0, R.players.findIndex(p => p.id === id)));
+    const pc = L.card ? (L.card.c === null ? COLORS[R.color] : COLORS[L.card.c]) : COLORS[R.color];
+    // who just drew, and how many: those cards fly from the deck to that seat
+    const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
+    let deal = '';
+    if (taker && age < 2200) {
+      const [x, y] = at(taker[0]);
+      deal = `<div class="st-deal" style="--tx:${(x - 38).toFixed(1)}vw;--ty:${((y - 51) * .85).toFixed(1)}vh">${Array.from({ length: Math.min(taker[1], 10) }, (_, i) => `<span class="sc back mini" style="animation-delay:${i * 110 - age}ms"><b>TY</b></span>`).join('')}</div>`;
+    }
     const seats = R.players.map((p, i) => {
-      const a = (90 + i * 360 / n) * Math.PI / 180; // the first seat sits at the bottom, the rest round the table
-      const fan = p.backs ? p.backs.slice(0, 14).map(f => card(f, 'mini', '', f.c === null ? SIDE !== 'b' : f.c >= 4)).join('') : Array.from({ length: Math.min(p.count, 14) }, () => back('mini')).join('');
-      return `<div class="st-seat ${p.id === R.cur ? 'now' : ''} ${p.id === R.exposed ? 'exposed' : ''}" style="--x:${(50 + 41 * Math.cos(a)).toFixed(1)}%;--y:${(53 + 33 * Math.sin(a)).toFixed(1)}%">
+      const [x, y] = pos(i);
+      const played = L.card && p.id === L.by, hit = taker && p.id === taker[0];
+      const tag = hit ? `<i class="tag-ev ${L.drew ? 'drew' : 'hit'}">+${taker[1]}</i>` : played ? `<i class="tag-ev play">${T.threw}</i>` : '';
+      const shown = Math.min(p.count, 14), late = hit && age < 2600 ? Math.min(taker[1], shown) : 0; // the newest cards land with the flying ones
+      const lateCss = k => k >= shown - late ? `animation-delay:${700 + (k - shown + late) * 110 - age}ms` : '';
+      const fan = (p.backs ? p.backs.slice(-shown).map((f, k) => card(f, `mini ${lateCss(k) ? 'land' : ''}`, '', f.c === null ? SIDE !== 'b' : f.c >= 4, lateCss(k)))
+        : Array.from({ length: shown }, (_, k) => `<span class="sc back mini ${lateCss(k) ? 'land' : ''}" style="${lateCss(k)}"><b>TY</b></span>`)).join('');
+      return `<div class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${played ? 'played' : ''} ${hit && !L.drew ? 'hit' : ''} " style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
         <div class="plate">${h.face(p, 'sm')}<span class="tag">${h.esc(p.name)}</span><b class="cnt">${p.count}</b>${p.score ? `<small class="pts">${p.score}</small>` : ''}</div>
-        <div class="fan">${fan}</div>${p.count === 1 && p.safe ? `<i class="lastflag">${T.last}</i>` : ''}</div>`;
+        <div class="fan ${shown > 8 ? 'many' : ''}">${fan}</div>${p.count === 1 ? `<i class="lastflag">${T.last}</i>` : ''}</div>`;
     }).join('');
-    return `<section class="tv st-table side-${SIDE}" style="--tc:${COLORS[R.color]}">
+    const from = L.card ? at(L.by) : [56, 51];
+    return `<section class="tv st-table side-${SIDE}" style="--tc:${COLORS[R.color]};--pc:${pc}">
+      <ol class="st-log">${log.slice(1).map(e => `<li>${e.c ? card(e.c, 'mini', '', e.c.c === null ? e.side === 'b' : e.c.c >= 4) : ''}<span>${h.esc(e.t)}</span></li>`).join('')}</ol>
       <div class="st-arena ${flipping ? 'flipping' : ''}" style="${flipping ? since(fx.flipAt) : ''}"><div class="st-glow"></div>${arrows(R.dir < 0)}</div>
       <div class="st-top"><p class="st-turn">${T.turnOf(h.esc(name(R, R.cur)))} · <span class="st-colorname">${T.colors[R.color]}</span></p>
-        <p class="st-event">${h.esc(event(R, T))}${R.pending ? ` · <b>${T.pending(R.pending)}</b>` : ''}</p></div>
+        <p class="st-event">${L.card ? card(L.card, 'mini') : ''}${h.esc(event(R, T))}${R.pending ? ` · <b>${T.pending(R.pending)}</b>` : ''}</p></div>
       ${seats}
       <div class="st-deck">${R.deckBack ? card(R.deckBack, 'b2', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) + card(R.deckBack, '', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) : back('b2') + back()}<small>${R.deckLeft}</small></div>
       <div class="st-pile"><div class="halo"></div>${(R.under || []).map((f, i) => card(f, 'under', '', undefined, `--t:${tilt(f, i)}deg;--d:${tilt(f, i) * .7}px`)).join('')}
-        ${R.top ? card(R.top, `top ${now - fx.at < 600 && R.last?.card ? 'fly' : ''}`, '', undefined, since(fx.at)) : ''}</div>
-      ${sign ? `<div class="st-pop" style="${since(fx.at)}">${sign}</div>` : ''}
+        ${R.top ? card(R.top, `top ${age < 700 && L.card ? 'fly' : ''}`, '', undefined, `${since(fx.at)};--fx:${(from[0] - 56).toFixed(1)}vw;--fy:${((from[1] - 51) * .85).toFixed(1)}vh`) : ''}</div>
+      ${deal}
+      ${sign ? `<div class="st-pop ${lastOne ? 'word' : ''}" style="${since(fx.at)}">${sign}${lastOne ? `<small>${h.esc(name(R, R.last.by))}</small>` : ''}${taker && !L.drew ? `<small>${h.esc(name(R, taker[0]))}</small>` : ''}</div>` : ''}
       <div class="timer" aria-hidden="true"><i></i><b></b></div></section>`;
   }
 
@@ -235,8 +272,6 @@
     const mine = R.cur === R.me;
     const ok = new Set(R.playable);
     const others = R.players.filter(p => p.id !== R.me);
-    const exposed = R.exposed && R.exposed !== R.me ? R.players.find(p => p.id === R.exposed) : null;
-    const canCall = R.hand.length <= 2 && !me.safe;
     if (pick) {
       const b = SIDE === 'b' ? 4 : 0;
       const sheet = pick.step === 'color'
@@ -245,19 +280,26 @@
       return `${top}<section class="phone center st-pick side-${SIDE}">${card(R.hand.find(c => c.id === pick.id) || { c: null, v: 'wild' }, 'big')}${sheet}<button class="link" data-act="st" data-t="cancel">${T.cancel}</button></section>`;
     }
     // a gentle fan: the cards lean out from the middle and dip at the ends
-    const hand = sorted(R.hand), mid = (hand.length - 1) / 2, step = Math.min(5, 36 / Math.max(1, hand.length));
+    const fresh = new Set(prevHand ? R.hand.filter(c => !prevHand.has(c.id)).map(c => c.id) : []);
+    prevHand = new Set(R.hand.map(c => c.id));
+    const hand = sorted(R.hand), order = R.hand.filter(c => fresh.has(c.id)).map(c => c.id); // drawn order
+    const rows = hand.length > 14 ? [hand.slice(0, Math.ceil(hand.length / 2)), hand.slice(Math.ceil(hand.length / 2))] : [hand]; // a big hand takes two rows, so nothing runs off the screen
     return `${top}<section class="phone st-phone side-${SIDE} ${mine ? 'mine' : ''}" style="--tc:${COLORS[R.color]}">
-      <div class="st-opps">${others.map(p => `<span class="${p.id === R.cur ? 'now' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
+      <div class="st-opps">${others.map(p => `<span class="${p.id === R.cur ? 'now' : ''} ${p.count === 1 ? 'one' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
       <div class="st-mid">${R.top ? card(R.top, 'mid') : ''}<div><p class="st-status">${mine ? T.yourTurn : T.turnOf(h.esc(name(R, R.cur)))}</p>
-        <p class="tiny">${T.colors[R.color]}${R.pending ? ` · <b class="st-pend">${T.pending(R.pending)}</b>` : ''}</p><p class="tiny ev">${h.esc(event(R, T))}</p></div></div>
+        <p class="tiny">${T.colors[R.color]}${R.pending ? ` · <b class="st-pend">${T.pending(R.pending)}</b>` : ''}</p></div></div>
+      ${others.filter(p => p.count === 1).map(p => `<p class="st-oneline">${h.face(p, 'xs')} ${h.esc(p.name)}: ${T.last}</p>`).join('')}
+      <p class="st-evline">${R.last?.card ? card(R.last.card, 'mini') : ''}<span>${h.esc(event(R, T))}</span></p>
+      ${R.last?.hit?.id === R.me || R.last?.caught === R.me ? `<p class="st-hitme">${T.youGot(R.last.hit?.n || 2)}</p>` : ''}
       ${mine ? '<div class="timer" aria-hidden="true"><i></i><b></b></div>' : ''}
-      ${exposed ? `<button class="btn st-catch" data-act="st" data-t="catch">${T.catch(h.esc(exposed.name))}</button>` : ''}
-      <div class="hand" style="--n:${hand.length}">${hand.map((c, i) => card(c, ok.has(c.id) ? 'on' : 'off',
-        ok.has(c.id) ? `data-act="st" data-t="play" data-v="${c.id}" role="button" tabindex="0"` : '', undefined, `--r:${((i - mid) * step).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 2 * step * 0.35).toFixed(1)}px`)).join('')}</div>
-      <div class="st-actions">${canCall ? `<button class="btn st-last" data-act="st" data-t="last">${T.last}</button>` : ''}
+      ${rows.map(row => { const m = (row.length - 1) / 2, st = Math.min(4, 26 / Math.max(1, row.length)); return `<div class="hand" style="--n:${row.length}">${row.map((c, i) => card(c, `${ok.has(c.id) ? 'on' : 'off'} ${fresh.has(c.id) ? 'new' : ''}`,
+        ok.has(c.id) ? `data-act="st" data-t="play" data-v="${c.id}" role="button" tabindex="0"` : '', undefined,
+        `--r:${((i - m) * st).toFixed(1)}deg;--y:${(Math.abs(i - m) ** 2 * st * 0.35).toFixed(1)}px${fresh.has(c.id) ? `;animation-delay:${order.indexOf(c.id) * 170}ms` : ''}`)).join('')}</div>`; }).join('')}
+      <div class="st-actions"><button class="btn st-last ${me.safe ? 'done' : ''}" data-act="st" data-t="last">${T.last}</button><button class="btn st-catch" data-act="st" data-t="catch">${T.catchBtn}</button></div>
+      <div class="st-actions">
         ${mine && !R.drawn ? `<button class="btn primary" data-act="st" data-t="draw">${R.pending ? `+${R.pending}` : T.draw}</button>` : ''}
         ${mine && R.drawn ? `<button class="btn" data-act="st" data-t="pass">${T.pass}</button>` : ''}</div>
-      ${R.hand.length === 3 && mine ? `<p class="tiny center-t">${T.lastTip}</p>` : ''}</section>`;
+</section>`; // no reminders: people keep track of "last card" themselves
   }
 
   async function click(b, h) {
@@ -279,6 +321,6 @@
   }
 
   // shared by app.js: a new room resets the local choices
-  const reset = () => { pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; };
+  const reset = () => { pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; };
   globalThis.MasaStorm = { draw, click, reset, text: lang => TXT[lang] || TXT.en };
 })();

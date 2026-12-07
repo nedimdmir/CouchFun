@@ -11,7 +11,7 @@ const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').repl
 export const MAX = 8;
 export const HAND = 7;
 export const COLORS = 4; // per side: light 0 mercan, 1 güneş, 2 nane, 3 gök; dark 4 fuşya, 5 turkuaz, 6 mandalina, 7 gece
-const TURN_SECS = 25, BOT_MS = [1100, 2300], ROUND_SECS = 12, CATCH_MS = 2600;
+const TURN_SECS = 25, BOT_MS = [2000, 3200], ROUND_SECS = 12, CATCH_MS = 2600;
 const BOT_NAMES = ['Robo Rıza', 'Çip Çiğdem', 'Vida Veli', 'Pixel Pınar', 'Bit Bora', 'Sensör Seda', 'Devre Deniz'];
 export const RULES = { flip: true, stack: false, sevenZero: false, jumpIn: false, drawUntil: false, target: 0 }; // target 0 = one hand
 
@@ -95,7 +95,7 @@ const curP = r => r.players[r.cur];
 export function canPlay(r, p, c) {
   const f = face(r, c), t = face(r, top(r));
   if (r.pending) return f.v in DRAWS && (isWild(f) || f.v === t.v);
-  if (f.v === 'w4') return !p.hand.some(h => face(r, h).c === r.color); // only when nothing in the table's colour
+  if (['w4', 'w2', 'wdc'].includes(f.v)) return !p.hand.some(h => face(r, h).c === r.color); // wild penalties only when nothing in the table's colour
   return isWild(f) || f.c === r.color || f.v === t.v;
 }
 
@@ -304,7 +304,7 @@ export function act(r, token, a, now = Date.now()) {
   }
   if (!p) fail('auth', 403);
   if (t === 'last') { // "Son kart!": called with two cards before playing, or with one before anyone catches it
-    if (p.hand.length > 2) fail('notYet', 409);
+    if (p.hand.length > 2) return false; // too early: nothing happens, the button is always there
     p.safe = true;
     if (r.exposed === p.id) r.exposed = null;
     r.turn++;
@@ -312,7 +312,7 @@ export function act(r, token, a, now = Date.now()) {
   }
   if (t === 'catch') {
     const ex = r.players.find(x => x.id === r.exposed);
-    if (!ex || ex === p || r.phase !== 'play') fail('stale', 409);
+    if (!ex || ex === p || r.phase !== 'play') return false; // nobody to catch: no warning, people have to watch the table themselves
     draw(r, ex, 2);
     r.last = { ...r.last, caught: ex.id, by2: p.id, n: (r.last?.n || 0) + 1 };
     r.exposed = null;

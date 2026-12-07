@@ -57,7 +57,9 @@ Ana sayfadaki **Ters Yüz** düğmesi kendi lobisi olan ayrı bir oda açar; ana
 - **Çevir** kartı bütün masayı (eller, deste, ortadaki kart) öbür yüze çevirir; TV masa ve renkleriyle birlikte döner. TV'de herkesin kartlarının öbür yüzü görünür, böylece çevirince kimin ne alacağı tahmin edilir.
 - Kapatılırsa klasik tek yüzlü deste (108 kart, 0–9, Dur, Ters, +2, Renk, Renk +4; +4 yalnızca ortadaki renkten kart yokken).
 - Çekilen kart uyuyorsa hemen atılabilir, yoksa sıra geçer. İki kişide Ters, Dur gibi çalışır. Ceza ve atlama kartları TV'de büyük bir işaretle (+5, +10, ⊘, ⇄, ⇅) patlar.
-- İkinci son kartını atarken **Son kart!** demezsen, sıradaki kart atılana kadar herkes **Yakala** ile sana 2 kart çektirebilir.
+- İkinci son kartını atarken **Son kart!** demezsen, sıradaki kart atılana kadar herkes **Yakala** ile sana 2 kart çektirebilir. İki düğme de telefonda hep durur ve oyun kimseyi uyarmaz: kimin demediğini masayı izleyen fark eder. Erken ya da boşa basmak bir şey yapmaz.
+- Renk +2 ve Renk +? (Renk +4 gibi) yalnızca elinde masadaki renkten kart yokken atılır.
+- TV'de atılan kart, atan oyuncunun yerinden uçarak gelir; atan oyuncu kartın rengiyle parlar ("attı"), ceza yiyenin üstünde kırmızı "+5" çıkar ve kartlar desteden ona tek tek uçar. Sırası gelenin üstünde ok, sol üstte son hamleler, tek kartı kalanın üstünde "Son kart!" yanıp söner. Telefonda çekilen kartlar ele tek tek gelir; büyük el iki sıraya bölünür.
 - Ev kuralları (lobide açılır): çift yüzlü deste, ceza biriktirme (aynı ceza kartı üst üste ya da renk cezası; +5 +5 +5 = 15), 7-0 (7 ile el değiştir, 0 ile bütün eller sıradakine geçer), araya girme (aynı kartı sırasız atma), uyana kadar çekme. Oyun tek el ya da 200 / 500 puana kadar.
 - Oyuncu yetmezse lobiden **Bot ekle**; sırası gelen oyuncu 25 sn içinde oynamazsa sistem onun yerine kart çeker.
 
