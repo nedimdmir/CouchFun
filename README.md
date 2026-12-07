@@ -49,14 +49,16 @@ Oylamalarda kendi eserine oy veremezsin; çoğunlukla aynı eseri seçen ayrıca
 
 **Dil:** Arayüz metinleri `public/i18n.js`, kartlar (bütün dilleriyle birlikte) `server/cards.mjs`, oyunun kendi cümleleri `server/content.tr.mjs` ve `server/content.en.mjs` içindedir. Yeni dil eklemek için her karta o dilin metnini ekleyip bu iki yere birer kopya koymak ve `server/content.mjs` içinde listelemek yeterli.
 
-## Renk Fırtınası (ayrı kart oyunu)
+## Ters Yüz (ayrı kart oyunu)
 
-Ana sayfadaki **Renk Fırtınası** düğmesi kendi lobisi olan ayrı bir oda açar; ana oyundan bağımsızdır. Herkesin eli kendi telefonuna gelir, ortadaki kart ve sıra TV'de görünür. Rengi ya da işareti eşleştir; elini ilk bitiren eli kazanır ve diğerlerinin elindeki kartların puanını alır (sayı kartı kendi değeri, Dur / Ters / +2 20, Renk / Fırtına +4 50 puan).
+Ana sayfadaki **Ters Yüz** düğmesi kendi lobisi olan ayrı bir oda açar; ana oyundan bağımsızdır. Herkesin eli kendi telefonuna gelir; TV'de parlayan bir masa, çevresinde oyuncular, ortada deste ve atılan kartlar, yönü gösteren dönen oklar vardır. Rengi ya da işareti eşleştir; elini ilk bitiren eli kazanır ve diğerlerinin elindeki kartların puanını alır.
 
-- 108 kart: 4 renk (Mercan, Güneş, Nane, Mor) × 0–9, Dur, Ters, +2; 4 Renk ve 4 Fırtına +4. Fırtına +4 yalnızca elinde ortadaki renkten kart yokken atılır.
-- Çekilen kart uyuyorsa hemen atılabilir, yoksa sıra geçer. İki kişide Ters, Dur gibi çalışır.
+- **Çift yüzlü deste (varsayılan), 112 kart:** her kartın aydınlık ve karanlık yüzü var. Aydınlık: Mercan, Güneş, Nane, Gök × 1–9, +1, Ters, Dur, Çevir; Renk ve Renk +2. Karanlık: Fuşya, Turkuaz, Mandalina, Gece × 1–9, +5, Ters, Herkesi atla, Çevir; Renk ve Renk +? (sıradaki, seçilen renk gelene kadar çeker).
+- **Çevir** kartı bütün masayı (eller, deste, ortadaki kart) öbür yüze çevirir; TV masa ve renkleriyle birlikte döner. TV'de herkesin kartlarının öbür yüzü görünür, böylece çevirince kimin ne alacağı tahmin edilir.
+- Kapatılırsa klasik tek yüzlü deste (108 kart, 0–9, Dur, Ters, +2, Renk, Renk +4; +4 yalnızca ortadaki renkten kart yokken).
+- Çekilen kart uyuyorsa hemen atılabilir, yoksa sıra geçer. İki kişide Ters, Dur gibi çalışır. Ceza ve atlama kartları TV'de büyük bir işaretle (+5, +10, ⊘, ⇄, ⇅) patlar.
 - İkinci son kartını atarken **Son kart!** demezsen, sıradaki kart atılana kadar herkes **Yakala** ile sana 2 kart çektirebilir.
-- Ev kuralları (lobide açılır): ceza biriktirme (+2 üstüne +2, +4 üstüne +4), 7-0 (7 ile el değiştir, 0 ile bütün eller sıradakine geçer), araya girme (aynı kartı sırasız atma), uyana kadar çekme. Oyun tek el ya da 200 / 500 puana kadar.
+- Ev kuralları (lobide açılır): çift yüzlü deste, ceza biriktirme (aynı ceza kartı üst üste ya da renk cezası; +5 +5 +5 = 15), 7-0 (7 ile el değiştir, 0 ile bütün eller sıradakine geçer), araya girme (aynı kartı sırasız atma), uyana kadar çekme. Oyun tek el ya da 200 / 500 puana kadar.
 - Oyuncu yetmezse lobiden **Bot ekle**; sırası gelen oyuncu 25 sn içinde oynamazsa sistem onun yerine kart çeker.
 
 Kurallar herkese açık "renk ya da işaret eşleştirme" kart oyunu ailesindendir; ad, renkler, semboller ve kart tasarımı bu projeye özgüdür, başka bir markanın adı ya da görseli kullanılmaz.
@@ -98,7 +100,7 @@ Sıfırdan kurmak için (GitHub Pages yalnızca dosyaları sunar; odalar için `
 ## Proje yapısı
 
 - `server/game.mjs` — oyun kuralları (saf durum makinesi), `server/cards.mjs` — temalar ve 495 kart (her kart bütün dilleriyle), `server/content.*.mjs` — oyunun dillere göre cümleleri
-- `server/storm.mjs` — Renk Fırtınası kart oyununun kuralları ve botları, `public/storm.js` — onun TV ve telefon ekranları
+- `server/storm.mjs` — Ters Yüz kart oyununun kuralları ve botları, `public/storm.js` — onun TV ve telefon ekranları
 - `server/api.mjs` — HTTP API (Node ve Worker ortak; odanın türüne göre iki oyundan birini çalıştırır), `server/local.mjs` — yerel sunucu + SQLite
 - `public/app.js` — TV ekranı ve telefon kumandası, `public/i18n.js` — arayüz metinleri, `public/sfx.js` — ses ve müzik, `public/style.css`
 

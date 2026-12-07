@@ -1,5 +1,6 @@
-// Renk Fırtınası: a shedding card game in the classic "match the colour or the symbol" family, as its own room type.
-// Our own names, colours and card art; the rules are the public-domain crazy-eights family plus common house rules.
+// Ters Yüz: a shedding card game in the "match the colour or the symbol" family, as its own room type.
+// Every card has a light and a dark face; a flip card turns the whole table over. Our own names, colours and card art;
+// the rules are the public-domain crazy-eights family plus common house rules. The one-faced classic deck is a rule switch.
 // Same room contract as game.mjs (create/join/act/tick/view/actor), so api.mjs can host either.
 import { Fault, VERSION, media } from './game.mjs';
 
@@ -9,13 +10,19 @@ const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').repl
 
 export const MAX = 8;
 export const HAND = 7;
-export const COLORS = 4; // 0 mercan, 1 güneş, 2 nane, 3 mor
+export const COLORS = 4; // per side: light 0 mercan, 1 güneş, 2 nane, 3 gök; dark 4 fuşya, 5 turkuaz, 6 mandalina, 7 gece
 const TURN_SECS = 25, BOT_MS = [1100, 2300], ROUND_SECS = 12, CATCH_MS = 2600;
 const BOT_NAMES = ['Robo Rıza', 'Çip Çiğdem', 'Vida Veli', 'Pixel Pınar', 'Bit Bora', 'Sensör Seda', 'Devre Deniz'];
-export const RULES = { stack: false, sevenZero: false, jumpIn: false, drawUntil: false, target: 0 }; // target 0 = one hand
+export const RULES = { flip: true, stack: false, sevenZero: false, jumpIn: false, drawUntil: false, target: 0 }; // target 0 = one hand
 
-const isWild = c => c.v === 'wild' || c.v === 'w4';
-export const points = c => /^\d$/.test(c.v) ? Number(c.v) : isWild(c) ? 50 : 20;
+const WILD = new Set(['wild', 'w4', 'w2', 'wdc']);
+const DRAWS = { d1: 1, d2: 2, w2: 2, w4: 4, d5: 5 }; // draw cards and how many they give
+const isWild = f => WILD.has(f.v);
+export const points = f => /^\d$/.test(f.v) ? Number(f.v) : f.v === 'wdc' ? 60 : isWild(f) ? 50 : f.v === 'skipAll' ? 30 : 20;
+// a two-faced card shows the face of the side the table is on; a classic card has one face
+export const face = (r, c) => c.a ? c[r.side] : c;
+const other = (r, c) => c.a ? c[r.side === 'a' ? 'b' : 'a'] : null;
+const base = r => r.side === 'b' ? COLORS : 0;
 
 export function deck() {
   const d = [];
@@ -28,6 +35,17 @@ export function deck() {
   for (let i = 0; i < 4; i++) { add(null, 'wild'); add(null, 'w4'); }
   return shuffle(d); // 108 cards
 }
+// 112 two-faced cards: the light and dark faces are shuffled apart, so no face tells you what is on its back
+export function flipDeck() {
+  const side = (acts, wilds, off) => {
+    const s = [];
+    for (let c = 0; c < COLORS; c++) for (const v of ['1', '2', '3', '4', '5', '6', '7', '8', '9', ...acts]) s.push({ c: c + off, v }, { c: c + off, v });
+    for (const v of wilds) for (let i = 0; i < 4; i++) s.push({ c: null, v });
+    return shuffle(s);
+  };
+  const dark = side(['d5', 'rev', 'skipAll', 'flip'], ['wild', 'wdc'], COLORS);
+  return side(['d1', 'rev', 'skip', 'flip'], ['wild', 'w2'], 0).map((a, i) => ({ id: 'k' + i, a, b: dark[i] }));
+}
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
@@ -37,7 +55,7 @@ export function create(code, opts = {}) {
   return {
     v: VERSION, game: 'storm', code, host: uid(), leader: null, players: [], phase: 'lobby', turn: 0,
     lang: typeof opts.lang === 'string' ? opts.lang.slice(0, 2) : 'tr', rules: { ...RULES },
-    deck: [], pile: [], cur: 0, dir: 1, color: 0, pending: 0, drawn: null, exposed: null, exposedAt: 0,
+    deck: [], pile: [], side: 'a', cur: 0, dir: 1, color: 0, pending: 0, drawn: null, exposed: null, exposedAt: 0,
     deadline: 0, botAt: 0, last: null, round: 0, result: null, seen: {}
   };
 }
@@ -75,11 +93,10 @@ const curP = r => r.players[r.cur];
 
 // What may go on the pile now. With a draw penalty waiting (stacking rule) only another draw card can.
 export function canPlay(r, p, c) {
-  const t = top(r);
-  if (r.pending) return c.v === 'w4' || (c.v === 'd2' && t.v === 'd2');
-  if (c.v === 'wild') return true;
-  if (c.v === 'w4') return !p.hand.some(h => h.c === r.color); // only when nothing in the table's colour
-  return c.c === r.color || c.v === t.v;
+  const f = face(r, c), t = face(r, top(r));
+  if (r.pending) return f.v in DRAWS && (isWild(f) || f.v === t.v);
+  if (f.v === 'w4') return !p.hand.some(h => face(r, h).c === r.color); // only when nothing in the table's colour
+  return isWild(f) || f.c === r.color || f.v === t.v;
 }
 
 function draw(r, p, n) {
@@ -105,14 +122,15 @@ function startTurn(r, now) {
 const next = (r, now, steps = 1) => { r.cur = at(r, steps); startTurn(r, now); };
 
 function deal(r, now) {
-  r.deck = deck();
+  r.deck = r.rules.flip ? flipDeck() : deck();
+  r.side = 'a';
   r.pile = [];
   for (const p of r.players) { p.hand = []; p.safe = false; }
   for (let i = 0; i < HAND; i++) for (const p of r.players) p.hand.push(r.deck.pop());
   // the first card is a number, so nobody starts the hand with a penalty
-  let i = r.deck.findIndex(c => /^\d$/.test(c.v));
+  let i = r.deck.findIndex(c => /^\d$/.test(face(r, c).v));
   r.pile.push(r.deck.splice(i, 1)[0]);
-  r.color = top(r).c;
+  r.color = face(r, top(r)).c;
   r.dir = 1; r.pending = 0; r.exposed = null; r.result = null; r.last = null;
   r.round++;
   r.cur = (r.round - 1) % r.players.length; // the first player moves round by round
@@ -121,31 +139,50 @@ function deal(r, now) {
 }
 
 function play(r, p, card, a, now) {
-  const jump = p !== curP(r);
+  const jump = p !== curP(r), f = face(r, card);
   p.hand = p.hand.filter(c => c.id !== card.id);
   r.pile.push(card);
-  r.color = isWild(card) ? a.color : card.c;
+  r.color = isWild(f) ? a.color : f.c;
   if (r.exposed && r.exposed !== p.id) r.exposed = null; // the chance to catch passes with the next card
   if (jump) r.cur = r.players.indexOf(p);
-  r.last = { by: p.id, card, n: (r.last?.n || 0) + 1 };
+  r.last = { by: p.id, card: f, n: (r.last?.n || 0) + 1 };
   if (p.hand.length === 1 && !p.safe) { r.exposed = p.id; r.exposedAt = now; }
   if (!p.hand.length) return finish(r, p, now);
 
-  if (card.v === '7' && r.rules.sevenZero) {
+  if (f.v === 'flip') { // the whole table turns over; the flip card's other face is now on top
+    r.side = r.side === 'a' ? 'b' : 'a';
+    r.color = face(r, card).c ?? f.c + (r.side === 'b' ? COLORS : -COLORS); // a wild back keeps the matching colour
+    r.last.flip = r.side;
+  }
+  if (f.v === '7' && r.rules.sevenZero) {
     const o = r.players.find(x => x.id === a.with && x !== p);
     if (o) { [p.hand, o.hand] = [o.hand, p.hand]; r.last.swap = o.id; fixCalls(r, now); }
   }
-  if (card.v === '0' && r.rules.sevenZero) {
+  if (f.v === '0' && r.rules.sevenZero) {
     const hands = r.players.map(x => x.hand);
     r.players.forEach((x, i) => { x.hand = hands[(i - r.dir + hands.length) % hands.length]; });
     r.last.rotate = true;
     fixCalls(r, now);
   }
   const two = r.players.length === 2;
-  if (card.v === 'rev') { r.dir *= -1; return next(r, now, two ? 2 : 1); } // with two players it works like a stop
-  if (card.v === 'skip') return next(r, now, 2);
-  if (card.v === 'd2' || card.v === 'w4') {
-    const n = card.v === 'd2' ? 2 : 4;
+  if (f.v === 'rev') { r.dir *= -1; return next(r, now, two ? 2 : 1); } // with two players it works like a stop
+  if (f.v === 'skip') return next(r, now, 2);
+  if (f.v === 'skipAll') { r.last.skipAll = true; return next(r, now, 0); } // everyone is skipped: play again
+  if (f.v === 'wdc') { // the next player draws until the chosen colour turns up, and loses the turn
+    const victim = r.players[at(r)];
+    let n = 0;
+    while (n < 40) {
+      const k = victim.hand.length;
+      draw(r, victim, 1);
+      if (victim.hand.length === k) break;
+      n++;
+      if (face(r, victim.hand.at(-1)).c === r.color) break;
+    }
+    r.last.hit = { id: victim.id, n };
+    return next(r, now, 2);
+  }
+  if (f.v in DRAWS) {
+    const n = DRAWS[f.v];
     if (r.rules.stack) { r.pending += n; return next(r, now); }
     const victim = r.players[at(r)];
     draw(r, victim, n);
@@ -164,7 +201,7 @@ function fixCalls(r, now) {
 }
 
 function finish(r, p, now) {
-  const got = r.players.reduce((s, x) => s + x.hand.reduce((t, c) => t + points(c), 0), 0);
+  const got = r.players.reduce((s, x) => s + x.hand.reduce((t, c) => t + points(face(r, c)), 0), 0);
   p.score += got;
   const over = !r.rules.target || p.score >= r.rules.target;
   r.result = { winner: p.id, got, hands: Object.fromEntries(r.players.map(x => [x.id, x.hand])), over };
@@ -191,21 +228,21 @@ function takeDraw(r, p, now) {
 }
 
 // ---------- bots ----------
-function botColor(p) {
-  const n = [0, 0, 0, 0];
-  for (const c of p.hand) if (c.c !== null) n[c.c]++;
-  return n.indexOf(Math.max(...n));
+function botColor(r, hand) {
+  const n = [0, 0, 0, 0], b = base(r);
+  for (const c of hand) { const f = face(r, c); if (f.c !== null) n[f.c - b]++; }
+  return b + n.indexOf(Math.max(...n));
 }
 function botMove(r, p, now) {
   let options = p.hand.filter(c => canPlay(r, p, c));
   if (r.drawn) options = options.filter(c => c.id === r.drawn);
   if (!options.length) return r.drawn ? next(r, now) : takeDraw(r, p, now);
   const nextP = r.players[at(r)];
-  const rank = c => (isWild(c) ? -10 : 0) + (['skip', 'd2', 'rev'].includes(c.v) ? (nextP.hand.length <= 3 ? 30 : -1) : 0) + (/^\d$/.test(c.v) ? Number(c.v) : 5);
+  const rank = c => { const f = face(r, c); return (isWild(f) ? -10 : 0) + (f.v in DRAWS || ['skip', 'skipAll', 'rev'].includes(f.v) ? (nextP.hand.length <= 3 ? 30 : -1) : 0) + (/^\d$/.test(f.v) ? Number(f.v) : 5); };
   const card = options.sort((a, b) => rank(b) - rank(a))[0];
   if (p.hand.length === 2) p.safe = Math.random() < 0.85; // bots forget now and then, so people can catch them
   const fewest = r.players.filter(x => x !== p).sort((a, b) => a.hand.length - b.hand.length)[0];
-  play(r, p, card, { color: isWild(card) ? botColor({ hand: p.hand.filter(c => c !== card) }) : null, with: fewest?.id }, now);
+  play(r, p, card, { color: isWild(face(r, card)) ? botColor(r, p.hand.filter(c => c !== card)) : null, with: fewest?.id }, now);
 }
 
 // Time passes: bots move, the turn clock runs out, the next hand starts. Returns true when anything changed.
@@ -250,7 +287,7 @@ export function act(r, token, a, now = Date.now()) {
     if (r.phase !== 'lobby') fail('stale', 409);
     if (t === 'start') { if (r.players.length < 2) fail('few', 409); return deal(r, now); }
     if (t === 'rules' || t === 'settings') { // 'settings' is the header's language button
-      for (const k of ['stack', 'sevenZero', 'jumpIn', 'drawUntil']) if (typeof a[k] === 'boolean') r.rules[k] = a[k];
+      for (const k of ['flip', 'stack', 'sevenZero', 'jumpIn', 'drawUntil']) if (typeof a[k] === 'boolean') r.rules[k] = a[k];
       if ([0, 200, 500].includes(a.target)) r.rules.target = a.target;
       if (typeof a.lang === 'string' && /^[a-z]{2}$/.test(a.lang)) r.lang = a.lang;
     }
@@ -289,12 +326,12 @@ export function act(r, token, a, now = Date.now()) {
   if (t === 'play') {
     const card = p.hand.find(c => c.id === a.card);
     if (!card) fail('stale', 409);
-    const t0 = top(r);
-    const jump = !mine && r.rules.jumpIn && !r.pending && card.c === t0.c && card.v === t0.v && !isWild(card); // the very same card, out of turn
+    const f = face(r, card), t0 = face(r, top(r));
+    const jump = !mine && r.rules.jumpIn && !r.pending && f.c === t0.c && f.v === t0.v && !isWild(f); // the very same card, out of turn
     if (!mine && !jump) fail('notYourTurn', 409);
     if (mine && r.drawn && card.id !== r.drawn) fail('onlyDrawn', 409);
     if (!jump && !canPlay(r, p, card)) fail('cantPlay', 409);
-    if (isWild(card) && !(Number.isInteger(a.color) && a.color >= 0 && a.color < COLORS)) fail('color');
+    if (isWild(f) && !(Number.isInteger(a.color) && a.color >= base(r) && a.color < base(r) + COLORS)) fail('color');
     return play(r, p, card, a, now);
   }
   fail('invalid');
@@ -304,17 +341,20 @@ export function view(r, token) {
   const who = actor(r, token);
   if (!who) fail('auth', 403);
   const me = r.players.find(x => x.id === who);
-  const t = top(r);
+  const t = top(r) && face(r, top(r));
+  const F = c => ({ id: c.id, ...face(r, c) }); // the side up; nobody gets the ids of other hands
+  const tv = who === 'host' && r.rules.flip;
   return {
     game: 'storm', code: r.code, phase: r.phase, turn: r.turn, now: Date.now(), deadline: r.deadline, timer: TURN_SECS,
     lang: r.lang, leader: r.leader, me: who, role: who === 'host' ? 'tv' : 'player', canControl: who === 'host' || who === r.leader,
-    rules: r.rules, round: r.round, cur: r.players[r.cur]?.id || null, dir: r.dir, color: r.color, pending: r.pending,
-    top: t || null, deckLeft: r.deck.length, last: r.last, exposed: r.exposed, result: r.result,
-    players: r.players.map(x => ({ id: x.id, name: x.name, avatar: x.avatar, image: x.image, bot: x.bot, score: x.score, count: x.hand.length, safe: x.safe })),
-    hand: me ? me.hand : [],
+    rules: r.rules, side: r.side, round: r.round, cur: r.players[r.cur]?.id || null, dir: r.dir, color: r.color, pending: r.pending,
+    top: t || null, under: r.pile.slice(-4, -1).map(c => face(r, c)), deckLeft: r.deck.length, deckBack: r.rules.flip && r.deck.length ? other(r, r.deck.at(-1)) : null,
+    last: r.last, exposed: r.exposed, result: r.result && { ...r.result, hands: Object.fromEntries(Object.entries(r.result.hands).map(([k, h]) => [k, h.map(F)])) },
+    players: r.players.map(x => ({ id: x.id, name: x.name, avatar: x.avatar, image: x.image, bot: x.bot, score: x.score, count: x.hand.length, safe: x.safe, backs: tv ? x.hand.map(c => other(r, c)) : null })), // like the table: everyone sees the other face
+    hand: me ? me.hand.map(F) : [],
     drawn: me && r.players[r.cur] === me ? r.drawn : null,
     playable: me && r.phase === 'play' ? me.hand.filter(c => (r.players[r.cur] === me && (!r.drawn || c.id === r.drawn) && canPlay(r, me, c))
-      || (r.rules.jumpIn && r.players[r.cur] !== me && !r.pending && t && c.c === t.c && c.v === t.v && !isWild(c))).map(c => c.id) : [],
+      || (r.rules.jumpIn && r.players[r.cur] !== me && !r.pending && t && face(r, c).c === t.c && face(r, c).v === t.v && !isWild(t))).map(c => c.id) : [],
     data: {}
   };
 }

@@ -446,7 +446,7 @@
 
   // ---------- render dispatch ----------
   let lastKey = '';
-  // the card game (Renk Fırtınası) has its own screens in storm.js and borrows these helpers
+  // the card game (Ters Yüz) has its own screens in storm.js and borrows these helpers
   const stormHelp = {
     A, R: () => R, tv: () => !!S.tv, esc, face, act, sfx, joinUrl, setDocLang,
     header: () => { $('#room-mark').textContent = R.code ? t().room(R.code) : ''; paintHeader(); },

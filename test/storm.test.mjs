@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { create, join, act, tick, view, deck, canPlay } from '../server/storm.mjs';
+import { create, join, act, tick, view, deck, flipDeck, canPlay } from '../server/storm.mjs';
 
 const op = () => crypto.randomUUID();
 const send = (r, token, a, now) => act(r, token, { op: op(), ...a }, now);
@@ -9,7 +9,7 @@ const C = (c, v, id = 'x' + Math.random()) => ({ id, c, v });
 function table(n = 3, rules = {}) {
   const r = create('ST0RM');
   const ps = Array.from({ length: n }, (_, i) => join(r, { name: 'P' + i }));
-  send(r, r.host, { type: 'rules', ...rules });
+  send(r, r.host, { type: 'rules', flip: false, ...rules }); // the one-faced classic deck unless a test asks for the flip
   send(r, r.host, { type: 'start' });
   return { r, ps, P: i => r.players[i] };
 }
@@ -20,6 +20,7 @@ function set(r, hands, topCard, color = topCard.c) {
   r.color = color;
   r.cur = 0; r.dir = 1; r.pending = 0; r.drawn = null; r.exposed = null;
 }
+const F = (a, b, id = 'f' + Math.random()) => ({ id, a, b }); // a two-faced card: light face, dark face
 
 test('deck: 108 cards, 25 per colour, 8 wild', () => {
   const d = deck();
@@ -139,7 +140,50 @@ test('a table of bots plays a whole game to the end on its own; points go to the
   const w = r.players.find(p => p.id === r.result.winner);
   assert.ok(w.score >= 200);
   const cards = r.players.reduce((s, p) => s + p.hand.length, 0) + r.deck.length + r.pile.length;
-  assert.equal(cards, 108, 'no card lost or doubled');
+  assert.equal(cards, 112, 'no card lost or doubled (the two-faced deck)');
+});
+
+test('flip deck: 112 cards, both faces complete, light and dark colours apart', () => {
+  const d = flipDeck();
+  assert.equal(d.length, 112);
+  for (const s of ['a', 'b']) {
+    const off = s === 'a' ? 0 : 4;
+    for (let c = 0; c < 4; c++) assert.equal(d.filter(x => x[s].c === c + off).length, 26, s + c);
+    assert.equal(d.filter(x => x[s].c === null).length, 8);
+  }
+  assert.equal(d.filter(x => x.a.v === 'flip').length, 8);
+  assert.equal(d.filter(x => x.b.v === 'skipAll').length, 8);
+});
+
+test('a flip card turns the table over: dark faces count, others see your light faces on the TV', () => {
+  const { r, ps, P } = table(3, { flip: true });
+  set(r, [[F({ c: 0, v: 'flip' }, { c: 5, v: '3' }, 'fl'), F({ c: 2, v: '4' }, { c: 6, v: '8' }, 'x')], [F({ c: 1, v: '1' }, { c: 4, v: 'd5' })], [F({ c: 3, v: '1' }, { c: 7, v: '1' })]], F({ c: 0, v: '5' }, { c: 4, v: '2' }), 0);
+  send(r, ps[0].token, { type: 'play', card: 'fl' });
+  assert.equal(r.side, 'b');
+  assert.equal(r.color, 5, 'the flip card shows its dark face now');
+  assert.deepEqual(view(r, ps[0].token).hand.map(c => c.v), ['8']);
+  assert.deepEqual(view(r, r.host).players[0].backs, [{ c: 2, v: '4' }], 'the TV shows the light backs');
+  assert.equal(view(r, ps[0].token).players[0].backs, null, 'phones do not get the backs');
+  assert.throws(() => send(r, ps[1].token, { type: 'play', card: P(1).hand[0].id }), /cantPlay/);
+});
+
+test('dark side: +5 stacks, skip-everyone plays again, wild draw-colour digs for the colour', () => {
+  const { r, ps, P } = table(3, { flip: true, stack: true });
+  r.side = 'b';
+  set(r, [[F({ c: 0, v: '1' }, { c: 4, v: 'd5' }, 'a'), F({ c: 0, v: '2' }, { c: 5, v: 'skipAll' }, 's'), F({ c: 0, v: '3' }, { c: null, v: 'wdc' }, 'w'), F({ c: 0, v: '4' }, { c: 4, v: '1' })],
+    [F({ c: 1, v: '1' }, { c: 5, v: 'd5' }, 'b'), F({ c: 1, v: '2' }, { c: 5, v: '2' })], [F({ c: 3, v: '1' }, { c: 7, v: '1' })]], F({ c: 0, v: '5' }, { c: 4, v: '2' }), 4);
+  send(r, ps[0].token, { type: 'play', card: 'a' });
+  send(r, ps[1].token, { type: 'play', card: 'b' });
+  assert.equal(r.pending, 10);
+  send(r, ps[2].token, { type: 'draw' });
+  assert.equal(P(2).hand.length, 11);
+  send(r, ps[0].token, { type: 'play', card: 's' });
+  assert.equal(r.cur, 0, 'everyone skipped');
+  assert.throws(() => send(r, ps[0].token, { type: 'play', card: 'w', color: 1 }), /color/, 'light colours are off on the dark side');
+  r.deck.push(F({ c: 0, v: '9' }, { c: 6, v: '9' }), F({ c: 0, v: '8' }, { c: 7, v: '8' }));
+  send(r, ps[0].token, { type: 'play', card: 'w', color: 6 });
+  assert.equal(P(1).hand.length, 3, 'drew until the tangerine card came');
+  assert.equal(r.cur, 2);
 });
 
 test('the card game speaks every interface language, with the same keys as Turkish', async () => {
@@ -155,6 +199,6 @@ test('the card game speaks every interface language, with the same keys as Turki
     if (l !== 'en') assert.notEqual(x.name, ctx.MasaStorm.text('en').name, l + ' has its own text, not the English fallback');
     assert.equal(keys(x), keys(tr), l);
     assert.equal(keys(x.rule), keys(tr.rule), l + ' rules');
-    assert.equal(x.colors.length, 4);
+    assert.equal(x.colors.length, 8);
   }
 });

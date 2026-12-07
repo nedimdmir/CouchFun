@@ -1,151 +1,185 @@
-// Renk Fırtınası: the card game's screens. app.js hands over its helpers (h) and calls draw()/click().
-// Our own look: four colours of our own, a tilted diamond on each card, our own symbols and names.
+// Ters Yüz: the card game's screens. app.js hands over its helpers (h) and calls draw()/click().
+// Our own look: two-faced cards (four light and four dark colours of our own), a tilted diamond on each face, an arena table.
 (() => {
   'use strict';
-  const COLORS = ['#ff5d73', '#ffc23d', '#2ed3a5', '#8b6cff'];
+  const COLORS = ['#ff5d73', '#ffc23d', '#2ed3a5', '#3d8bff', '#e0399b', '#12b5b0', '#ff7a1a', '#8a4dff']; // light 0-3, dark 4-7
   const TXT = {
     tr: {
-      name: 'Renk Fırtınası', sub: 'Rengi ya da işareti eşleştir, elindeki kartları ilk sen bitir.',
-      colors: ['Mercan', 'Güneş', 'Nane', 'Mor'], scan: u => `Telefonunla QR kodu okut ya da ${u} adresine girip kodu yaz.`,
+      name: 'Ters Yüz', sub: 'Rengi ya da işareti eşleştir, elini ilk sen bitir. Ters kart bütün masayı çevirir: aydınlık taraf karanlığa döner.',
+      colors: ['Mercan', 'Güneş', 'Nane', 'Gök', 'Fuşya', 'Turkuaz', 'Mandalina', 'Gece'], scan: u => `Telefonunla QR kodu okut ya da ${u} adresine girip kodu yaz.`,
       players: 'Oyuncular', addBot: '+ Bot ekle', start: 'Dağıt ve başla', needTwo: 'En az 2 oyuncu (botlar sayılır)',
       rules: 'Ev kuralları', target: 'Oyun', one: 'Tek el', pts: n => `${n} puana`,
-      rule: { stack: ['Ceza biriktir', '+2 üstüne +2, +4 üstüne +4 atılır; cezayı atamayan hepsini çeker.'], sevenZero: ['7-0', '7 atan biriyle elini değiştirir, 0 atınca bütün eller sıradakine geçer.'],
+      rule: { flip: ['Çift yüzlü deste', 'Her kartın aydınlık ve karanlık yüzü var; Ters kart masayı çevirir. Kapalıysa klasik deste.'], stack: ['Ceza biriktir', '+2 üstüne +2, +4 üstüne +4 atılır; cezayı atamayan hepsini çeker.'], sevenZero: ['7-0', '7 atan biriyle elini değiştirir, 0 atınca bütün eller sıradakine geçer.'],
         jumpIn: ['Araya gir', 'Ortadakinin aynısı sende varsa sıranı beklemeden atabilirsin.'], drawUntil: ['Uyana kadar çek', 'Atacak kartın yoksa uyan kart gelene kadar çekersin.'] },
       bot: 'bot', you: 'sen', yourTurn: 'Sıra sende!', turnOf: n => `Sıra: ${n}`, draw: 'Kart çek', pass: 'Pas geç', last: 'Son kart!', catch: n => `Yakala: ${n} son kartı demedi!`,
       pickColor: 'Renk seç', swapWith: 'Kiminle elini değiştireceksin?', cancel: 'Vazgeç', pending: n => `+${n} ceza birikti`, cards: n => `${n} kart`,
       drew: (a, n) => `${a} ${n} kart çekti`, hit: (a, n) => `${a} +${n} yedi`, caught: a => `${a} yakalandı: +2 kart`, swapped: (a, b) => `${a} ile ${b} ellerini değiştirdi`,
       rotated: 'Bütün eller el değiştirdi', played: a => `${a} oynadı`, wins: n => `${n} eli bitirdi!`, got: n => `+${n} puan`, gameWin: n => `${n} kazandı!`,
+      flipped: s => s === 'b' ? 'Masa karanlığa döndü!' : 'Masa aydınlığa döndü!', skipAll: a => `${a} herkesi atladı, yine oynuyor`,
       again: 'Yeni oyun', close: 'Odayı kapat', nextHand: 'Sonraki el birazdan', joined: 'Masaya oturdun!', waitStart: 'Kaptan oyunu başlatınca kartların gelecek.',
       dirCw: 'Saat yönü', dirCcw: 'Ters yön', mustColor: 'Önce renk seç', lastTip: 'İkinci son kartını atarken "Son kart!" de, yoksa yakalanırsın.'
     },
     en: {
-      name: 'Color Storm', sub: 'Match the colour or the symbol and empty your hand first.',
-      colors: ['Coral', 'Sun', 'Mint', 'Violet'], scan: u => `Scan the QR code with your phone, or open ${u} and type the code.`,
+      name: 'Topsy Turvy', sub: 'Match the colour or the symbol and empty your hand first. A flip card turns the whole table over: light turns dark.',
+      colors: ['Coral', 'Sun', 'Mint', 'Sky', 'Fuchsia', 'Teal', 'Tangerine', 'Night'], scan: u => `Scan the QR code with your phone, or open ${u} and type the code.`,
       players: 'Players', addBot: '+ Add a bot', start: 'Deal and start', needTwo: 'At least 2 players (bots count)',
       rules: 'House rules', target: 'Game', one: 'One hand', pts: n => `To ${n} points`,
-      rule: { stack: ['Stack penalties', '+2 on +2, +4 on +4; whoever can\'t answer draws them all.'], sevenZero: ['7-0', 'A 7 swaps hands with a player you pick; a 0 passes every hand along.'],
+      rule: { flip: ['Two-faced deck', 'Every card has a light and a dark face; a flip card turns the table over. Off: the classic deck.'], stack: ['Stack penalties', '+2 on +2, +4 on +4; whoever can\'t answer draws them all.'], sevenZero: ['7-0', 'A 7 swaps hands with a player you pick; a 0 passes every hand along.'],
         jumpIn: ['Jump in', 'Hold the exact same card as the pile? Throw it in, even out of turn.'], drawUntil: ['Draw till it fits', 'No card to play? Keep drawing until one fits.'] },
       bot: 'bot', you: 'you', yourTurn: 'Your turn!', turnOf: n => `${n}'s turn`, draw: 'Draw a card', pass: 'Pass', last: 'Last card!', catch: n => `Catch ${n}: no "last card" call!`,
       pickColor: 'Pick a colour', swapWith: 'Swap hands with whom?', cancel: 'Cancel', pending: n => `+${n} penalty building`, cards: n => `${n} cards`,
       drew: (a, n) => `${a} drew ${n}`, hit: (a, n) => `${a} takes +${n}`, caught: a => `${a} got caught: +2 cards`, swapped: (a, b) => `${a} and ${b} swapped hands`,
       rotated: 'Every hand moved along', played: a => `${a} played`, wins: n => `${n} emptied their hand!`, got: n => `+${n} points`, gameWin: n => `${n} wins!`,
+      flipped: s => s === 'b' ? 'The table flipped to dark!' : 'The table flipped back to light!', skipAll: a => `${a} skipped everyone and goes again`,
       again: 'New game', close: 'Close the room', nextHand: 'Next hand in a moment', joined: 'You\'re at the table!', waitStart: 'Your cards arrive when the captain starts.',
       dirCw: 'Clockwise', dirCcw: 'Reversed', mustColor: 'Pick a colour first', lastTip: 'Say "Last card!" as you play your second-to-last card, or you can be caught.'
     },
     de: {
-      name: 'Farbsturm', sub: 'Lege gleiche Farbe oder gleiches Zeichen und werde als Erster alle Karten los.',
-      colors: ['Koralle', 'Sonne', 'Minze', 'Violett'], scan: u => `Scanne den QR-Code mit dem Handy oder öffne ${u} und gib den Code ein.`,
+      name: 'Kopfüber', sub: 'Lege gleiche Farbe oder gleiches Zeichen und werde als Erster alle Karten los. Eine Wendekarte dreht den ganzen Tisch um: hell wird dunkel.',
+      colors: ['Koralle', 'Sonne', 'Minze', 'Himmel', 'Fuchsie', 'Türkis', 'Mandarine', 'Nacht'], scan: u => `Scanne den QR-Code mit dem Handy oder öffne ${u} und gib den Code ein.`,
       players: 'Spieler', addBot: '+ Bot hinzufügen', start: 'Austeilen und los', needTwo: 'Mindestens 2 Spieler (Bots zählen)',
       rules: 'Hausregeln', target: 'Spiel', one: 'Eine Runde', pts: n => `Bis ${n} Punkte`,
-      rule: { stack: ['Strafen stapeln', '+2 auf +2, +4 auf +4; wer nicht kontern kann, zieht alles.'], sevenZero: ['7-0', 'Mit einer 7 tauschst du die Hand mit jemandem, mit einer 0 wandern alle Hände weiter.'],
+      rule: { flip: ['Zweiseitiges Deck', 'Jede Karte hat eine helle und eine dunkle Seite; eine Wendekarte dreht den Tisch um. Aus: das klassische Deck.'], stack: ['Strafen stapeln', '+2 auf +2, +4 auf +4; wer nicht kontern kann, zieht alles.'], sevenZero: ['7-0', 'Mit einer 7 tauschst du die Hand mit jemandem, mit einer 0 wandern alle Hände weiter.'],
         jumpIn: ['Dazwischenwerfen', 'Hast du genau die Karte, die oben liegt? Wirf sie, auch wenn du nicht dran bist.'], drawUntil: ['Ziehen bis es passt', 'Keine passende Karte? Zieh, bis eine passt.'] },
       bot: 'Bot', you: 'du', yourTurn: 'Du bist dran!', turnOf: n => `${n} ist dran`, draw: 'Karte ziehen', pass: 'Passen', last: 'Letzte Karte!', catch: n => `Erwischt: ${n} hat „Letzte Karte“ vergessen!`,
       pickColor: 'Farbe wählen', swapWith: 'Mit wem tauschst du die Hand?', cancel: 'Abbrechen', pending: n => `+${n} Strafe wächst`, cards: n => `${n} Karten`,
       drew: (a, n) => `${a} zieht ${n}`, hit: (a, n) => `${a} kassiert +${n}`, caught: a => `${a} erwischt: +2 Karten`, swapped: (a, b) => `${a} und ${b} tauschen die Hände`,
       rotated: 'Alle Hände sind weitergewandert', played: a => `${a} hat gelegt`, wins: n => `${n} hat keine Karten mehr!`, got: n => `+${n} Punkte`, gameWin: n => `${n} gewinnt!`,
+      flipped: s => s === 'b' ? 'Der Tisch ist jetzt dunkel!' : 'Der Tisch ist wieder hell!', skipAll: a => `${a} überspringt alle und ist nochmal dran`,
       again: 'Neues Spiel', close: 'Raum schließen', nextHand: 'Gleich geht die nächste Runde los', joined: 'Du sitzt am Tisch!', waitStart: 'Deine Karten kommen, sobald der Kapitän startet.',
       dirCw: 'Im Uhrzeigersinn', dirCcw: 'Andersherum', mustColor: 'Wähle zuerst eine Farbe', lastTip: 'Sag „Letzte Karte!“, wenn du deine vorletzte Karte legst, sonst wirst du erwischt.'
     },
     es: {
-      name: 'Tormenta de Color', sub: 'Iguala el color o el símbolo y quédate sin cartas antes que nadie.',
-      colors: ['Coral', 'Sol', 'Menta', 'Violeta'], scan: u => `Escanea el código QR con el móvil o abre ${u} y escribe el código.`,
+      name: 'Patas Arriba', sub: 'Iguala el color o el símbolo y quédate sin cartas antes que nadie. Una carta de giro voltea toda la mesa: lo claro se vuelve oscuro.',
+      colors: ['Coral', 'Sol', 'Menta', 'Cielo', 'Fucsia', 'Turquesa', 'Mandarina', 'Noche'], scan: u => `Escanea el código QR con el móvil o abre ${u} y escribe el código.`,
       players: 'Jugadores', addBot: '+ Añadir bot', start: 'Repartir y empezar', needTwo: 'Mínimo 2 jugadores (los bots cuentan)',
       rules: 'Reglas de la casa', target: 'Partida', one: 'Una mano', pts: n => `A ${n} puntos`,
-      rule: { stack: ['Acumular castigos', '+2 sobre +2, +4 sobre +4; quien no pueda responder roba todo.'], sevenZero: ['7-0', 'Con un 7 cambias tu mano con quien elijas; con un 0 todas las manos pasan al siguiente.'],
+      rule: { flip: ['Baraja de dos caras', 'Cada carta tiene una cara clara y otra oscura; una carta de giro voltea la mesa. Apagado: la baraja clásica.'], stack: ['Acumular castigos', '+2 sobre +2, +4 sobre +4; quien no pueda responder roba todo.'], sevenZero: ['7-0', 'Con un 7 cambias tu mano con quien elijas; con un 0 todas las manos pasan al siguiente.'],
         jumpIn: ['Colarse', '¿Tienes la misma carta que la de arriba? Échala aunque no sea tu turno.'], drawUntil: ['Robar hasta que sirva', '¿No puedes jugar? Roba hasta que salga una que sirva.'] },
       bot: 'bot', you: 'tú', yourTurn: '¡Te toca!', turnOf: n => `Turno de ${n}`, draw: 'Robar carta', pass: 'Pasar', last: '¡Última carta!', catch: n => `¡Pilla a ${n}: no dijo «última carta»!`,
       pickColor: 'Elige un color', swapWith: '¿Con quién cambias tu mano?', cancel: 'Cancelar', pending: n => `+${n} de castigo acumulado`, cards: n => `${n} cartas`,
       drew: (a, n) => `${a} robó ${n}`, hit: (a, n) => `${a} se come +${n}`, caught: a => `¡Pillado ${a}: +2 cartas!`, swapped: (a, b) => `${a} y ${b} cambiaron sus manos`,
       rotated: 'Todas las manos han pasado al siguiente', played: a => `${a} jugó`, wins: n => `¡${n} se quedó sin cartas!`, got: n => `+${n} puntos`, gameWin: n => `¡Gana ${n}!`,
+      flipped: s => s === 'b' ? '¡La mesa se volvió oscura!' : '¡La mesa volvió a la luz!', skipAll: a => `${a} se salta a todos y vuelve a jugar`,
       again: 'Nueva partida', close: 'Cerrar la sala', nextHand: 'La siguiente mano empieza enseguida', joined: '¡Ya estás en la mesa!', waitStart: 'Tus cartas llegarán cuando el capitán empiece.',
       dirCw: 'Sentido horario', dirCcw: 'Sentido contrario', mustColor: 'Primero elige un color', lastTip: 'Di «¡Última carta!» al jugar tu penúltima carta o te pueden pillar.'
     },
     fr: {
-      name: 'Tempête de Couleurs', sub: 'Pose la même couleur ou le même symbole et vide ta main le premier.',
-      colors: ['Corail', 'Soleil', 'Menthe', 'Violet'], scan: u => `Scanne le QR code avec ton téléphone ou ouvre ${u} et tape le code.`,
+      name: 'Sens Dessus Dessous', sub: 'Pose la même couleur ou le même symbole et vide ta main le premier. Une carte retournement fait basculer la table : le clair devient sombre.',
+      colors: ['Corail', 'Soleil', 'Menthe', 'Ciel', 'Fuchsia', 'Turquoise', 'Mandarine', 'Nuit'], scan: u => `Scanne le QR code avec ton téléphone ou ouvre ${u} et tape le code.`,
       players: 'Joueurs', addBot: '+ Ajouter un bot', start: 'Distribuer et jouer', needTwo: 'Au moins 2 joueurs (les bots comptent)',
       rules: 'Règles maison', target: 'Partie', one: 'Une manche', pts: n => `En ${n} points`,
-      rule: { stack: ['Cumuler les pénalités', '+2 sur +2, +4 sur +4 ; celui qui ne peut pas répondre pioche tout.'], sevenZero: ['7-0', 'Un 7 échange ta main avec qui tu veux ; un 0 fait passer toutes les mains au suivant.'],
+      rule: { flip: ['Jeu à deux faces', 'Chaque carte a une face claire et une face sombre ; une carte retournement fait basculer la table. Désactivé : le jeu classique.'], stack: ['Cumuler les pénalités', '+2 sur +2, +4 sur +4 ; celui qui ne peut pas répondre pioche tout.'], sevenZero: ['7-0', 'Un 7 échange ta main avec qui tu veux ; un 0 fait passer toutes les mains au suivant.'],
         jumpIn: ['Intercepter', 'Tu as exactement la carte du dessus ? Pose-la, même hors de ton tour.'], drawUntil: ['Piocher jusqu\'à pouvoir jouer', 'Rien à poser ? Pioche jusqu\'à tomber sur une carte jouable.'] },
       bot: 'bot', you: 'toi', yourTurn: 'À toi !', turnOf: n => `Au tour de ${n}`, draw: 'Piocher', pass: 'Passer', last: 'Dernière carte !', catch: n => `Attrape ${n} : pas de « dernière carte » !`,
       pickColor: 'Choisis une couleur', swapWith: 'Avec qui échanger ta main ?', cancel: 'Annuler', pending: n => `+${n} de pénalité en cours`, cards: n => `${n} cartes`,
       drew: (a, n) => `${a} pioche ${n}`, hit: (a, n) => `${a} prend +${n}`, caught: a => `${a} attrapé : +2 cartes`, swapped: (a, b) => `${a} et ${b} échangent leurs mains`,
       rotated: 'Toutes les mains ont tourné', played: a => `${a} a joué`, wins: n => `${n} a vidé sa main !`, got: n => `+${n} points`, gameWin: n => `${n} gagne !`,
+      flipped: s => s === 'b' ? 'La table passe dans l\'ombre !' : 'La table revient à la lumière !', skipAll: a => `${a} saute tout le monde et rejoue`,
       again: 'Nouvelle partie', close: 'Fermer la salle', nextHand: 'La manche suivante arrive', joined: 'Tu es à table !', waitStart: 'Tes cartes arrivent quand le capitaine lance la partie.',
       dirCw: 'Sens horaire', dirCcw: 'Sens inverse', mustColor: 'Choisis d\'abord une couleur', lastTip: 'Dis « Dernière carte ! » en posant ton avant-dernière carte, sinon on peut t\'attraper.'
     },
     ar: {
-      name: 'عاصفة الألوان', sub: 'طابِق اللون أو الرمز، وكن أول من يتخلص من كل أوراقه.',
-      colors: ['مرجاني', 'شمسي', 'نعناعي', 'بنفسجي'], scan: u => `امسح رمز QR بهاتفك أو افتح ${u} واكتب الرمز.`,
+      name: 'رأسًا على عقب', sub: 'طابِق اللون أو الرمز، وكن أول من يتخلص من أوراقه. ورقة القلب تقلب الطاولة كلها: النور يصبح ظلامًا.',
+      colors: ['مرجاني', 'شمسي', 'نعناعي', 'سماوي', 'فوشيا', 'فيروزي', 'برتقالي', 'ليلي'], scan: u => `امسح رمز QR بهاتفك أو افتح ${u} واكتب الرمز.`,
       players: 'اللاعبون', addBot: '+ أضف لاعبًا آليًا', start: 'وزّع وابدأ', needTwo: 'لاعبان على الأقل (الآليون يُحسبون)',
       rules: 'قواعد البيت', target: 'اللعبة', one: 'جولة واحدة', pts: n => `حتى ${n} نقطة`,
-      rule: { stack: ['تكديس العقوبات', '+2 فوق +2، و+4 فوق +4؛ من لا يستطيع الرد يسحبها كلها.'], sevenZero: ['7-0', 'بالـ7 تبادل أوراقك مع من تختار، وبالـ0 تنتقل كل الأيدي إلى التالي.'],
+      rule: { flip: ['أوراق بوجهين', 'لكل ورقة وجه مضيء ووجه مظلم؛ ورقة القلب تقلب الطاولة كلها. عند الإيقاف: الأوراق الكلاسيكية.'], stack: ['تكديس العقوبات', '+2 فوق +2، و+4 فوق +4؛ من لا يستطيع الرد يسحبها كلها.'], sevenZero: ['7-0', 'بالـ7 تبادل أوراقك مع من تختار، وبالـ0 تنتقل كل الأيدي إلى التالي.'],
         jumpIn: ['التدخّل', 'معك الورقة نفسها التي في الأعلى؟ ارمِها حتى لو لم يكن دورك.'], drawUntil: ['اسحب حتى تناسب', 'لا ورقة مناسبة؟ اسحب حتى تأتيك واحدة.'] },
       bot: 'آلي', you: 'أنت', yourTurn: 'دورك!', turnOf: n => `دور ${n}`, draw: 'اسحب ورقة', pass: 'تمرير', last: 'آخر ورقة!', catch: n => `امسك ${n}: لم يقل «آخر ورقة»!`,
       pickColor: 'اختر لونًا', swapWith: 'مع من تتبادل أوراقك؟', cancel: 'إلغاء', pending: n => `عقوبة متراكمة +${n}`, cards: n => `${n} أوراق`,
       drew: (a, n) => `${a} سحب ${n}`, hit: (a, n) => `${a} أخذ +${n}`, caught: a => `أُمسك ${a}: +2 ورقة`, swapped: (a, b) => `${a} و${b} تبادلا الأوراق`,
       rotated: 'انتقلت كل الأيدي', played: a => `${a} لعب`, wins: n => `${n} أنهى أوراقه!`, got: n => `+${n} نقطة`, gameWin: n => `${n} فاز!`,
+      flipped: s => s === 'b' ? 'انقلبت الطاولة إلى الظلام!' : 'عادت الطاولة إلى النور!', skipAll: a => `${a} تخطّى الجميع ويلعب مرة أخرى`,
       again: 'لعبة جديدة', close: 'أغلق الغرفة', nextHand: 'الجولة التالية بعد قليل', joined: 'أنت على الطاولة!', waitStart: 'ستصلك أوراقك عندما يبدأ القائد اللعبة.',
       dirCw: 'مع عقارب الساعة', dirCcw: 'عكس عقارب الساعة', mustColor: 'اختر لونًا أولًا', lastTip: 'قل «آخر ورقة!» وأنت تلعب الورقة قبل الأخيرة، وإلا قد يمسكونك.'
     }
   };
-  const SYM = { skip: '⊘', rev: '⇄', d2: '+2', wild: '✦', w4: '+4' };
+  const SYM = { skip: '⊘', skipAll: '⊘⊘', rev: '⇄', d1: '+1', d2: '+2', d5: '+5', wild: '✦', w2: '+2', w4: '+4', wdc: '+?', flip: '⇅' };
   const sym = v => SYM[v] ?? v;
   let pick = null; // a wild or 7 waiting for the colour / the swap partner
-  let seenN = 0, lastKey = '';
+  let seenN = 0, lastKey = '', SIDE = 'a';
+  const fx = { n: null, at: 0, side: null, flipAt: 0 }; // TV effects survive re-renders: elapsed time becomes a negative delay
 
-  const card = (c, cls = '', attrs = '') => `<span class="sc ${c.c === null ? 'wild' : ''} ${/^\d$/.test(c.v) ? '' : 'act'} ${cls}" style="--cc:${c.c === null ? '#222' : COLORS[c.c]}" ${attrs}>
-    <i class="k1">${sym(c.v)}</i><b>${sym(c.v)}</b><i class="k2">${sym(c.v)}</i></span>`;
+  // a card face; dark faces are the dark colours, a wild takes the side it lies on (its back shows the other one)
+  const card = (f, cls = '', attrs = '', dk = f.c === null ? SIDE === 'b' : f.c >= 4, css = '') =>
+    `<span class="sc ${f.c === null ? 'wild' : ''} ${dk ? 'dk' : ''} ${/^\d$/.test(f.v) ? '' : 'act'} ${f.v === 'skipAll' ? 'two' : ''} ${cls}" style="--cc:${f.c === null ? '#1b1433' : COLORS[f.c]};${css}" ${attrs}>
+    <i class="k1">${sym(f.v)}</i><b>${sym(f.v)}</b><i class="k2">${sym(f.v)}</i></span>`;
   // your hand grouped by colour, numbers before symbols, wild cards last
-  const ORDER = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'rev', 'd2', 'wild', 'w4'];
-  const sorted = hand => [...hand].sort((a, b) => (a.c ?? 9) - (b.c ?? 9) || ORDER.indexOf(a.v) - ORDER.indexOf(b.v));
-  const back = (cls = '') => `<span class="sc back ${cls}"><b>RF</b></span>`;
+  const ORDER = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'skipAll', 'rev', 'flip', 'd1', 'd2', 'd5', 'wild', 'w2', 'w4', 'wdc'];
+  const sorted = hand => [...hand].sort((a, b) => (a.c ?? 99) - (b.c ?? 99) || ORDER.indexOf(a.v) - ORDER.indexOf(b.v));
+  const back = (cls = '') => `<span class="sc back ${cls}"><b>TY</b></span>`;
+  const logo = n => { const i = n.lastIndexOf(' '); return i < 0 ? n : `${n.slice(0, i)} <span class="turn">${n.slice(i + 1)}</span>`; }; // the last word stands on its head
+  const since = at => `animation-delay:-${Math.max(0, Date.now() - at)}ms`;
 
   function draw(h) {
     const R = h.R(), T = TXT[R.lang] || TXT.en;
+    SIDE = R.side || 'a';
     if (pick && !R.hand.some(c => c.id === pick.id)) pick = null; // the card left the hand (swap, turn timer)
     h.setDocLang(R.lang);
     document.body.classList.toggle('is-tv', h.tv());
     document.body.classList.add('storm-on');
-    if (h.tv()) globalThis.MasaStage?.update({ theme: 'lobby', phase: R.phase === 'play' ? 'storm' : 'lobby', turn: 0, route: [] });
-    else globalThis.MasaStage?.hide();
+    if (h.tv() && R.phase !== 'play') globalThis.MasaStage?.update({ theme: 'lobby', phase: 'lobby', turn: 0, route: [] });
+    else globalThis.MasaStage?.hide(); // the table brings its own arena
     h.header();
-    // sounds for what just happened on the table
+    // sounds and the TV's big pop for what just happened on the table
     if (R.last && R.last.n !== seenN) {
-      if (seenN) h.sfx(R.last.caught ? 'sad' : R.last.hit || R.last.drew > 1 ? 'whoosh' : R.last.card ? 'tap' : 'tick');
+      if (seenN) h.sfx(R.last.caught ? 'sad' : R.last.flip ? 'whoosh' : R.last.hit || R.last.drew > 1 ? 'whoosh' : R.last.card ? 'tap' : 'tick');
+      if (seenN && !h.tv() && R.last.hit?.id === R.me) navigator.vibrate?.([60, 40, 60]);
       seenN = R.last.n;
     }
     if (h.tv()) h.A.innerHTML = tv(h, R, T);
     else {
-      const key = [R.turn, R.phase, pick?.id, pick?.step].join(':');
-      if (key !== lastKey) { lastKey = key; h.A.innerHTML = phone(h, R, T); $('.hand .on')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }
+      const key = [R.turn, R.phase, R.side, pick?.id, pick?.step].join(':');
+      if (key !== lastKey) { lastKey = key; h.A.innerHTML = phone(h, R, T); }
     }
     h.after();
   }
-  const $ = s => document.querySelector(s);
 
   const name = (R, id) => R.players.find(p => p.id === id)?.name || '?';
   function event(R, T) {
     const l = R.last;
     if (!l) return '';
     if (l.caught) return T.caught(name(R, l.caught));
+    if (l.flip) return T.flipped(l.flip);
+    if (l.skipAll) return T.skipAll(name(R, l.by));
     if (l.swap) return T.swapped(name(R, l.by), name(R, l.swap));
     if (l.rotate) return T.rotated;
     if (l.hit) return T.hit(name(R, l.hit.id), l.hit.n);
     if (l.drew) return T.drew(name(R, l.by), l.drew);
     return T.played(name(R, l.by));
   }
+  // the one big sign over the pile for an action
+  function popSign(R) {
+    const l = R.last;
+    if (!l || l.drew) return '';
+    if (l.flip) return SYM.flip;
+    if (R.pending) return '+' + R.pending;
+    if (l.caught) return '+2';
+    if (l.hit) return '+' + l.hit.n;
+    if (l.skipAll) return SYM.skipAll;
+    return { skip: SYM.skip, rev: SYM.rev }[l.card?.v] || '';
+  }
   const ruleBtns = (R, T, act) => `<div class="st-rules">${Object.keys(T.rule).map(k => `<button class="btn st-rule ${R.rules[k] ? 'on' : ''}" ${act ? `data-act="st" data-t="rules" data-v='${JSON.stringify({ [k]: !R.rules[k] })}'` : 'disabled'} aria-pressed="${R.rules[k]}"><b>${T.rule[k][0]}</b><small>${T.rule[k][1]}</small></button>`).join('')}</div>
     <div class="seg">${[0, 200, 500].map(n => `<button class="btn sm ${R.rules.target === n ? 'on' : ''}" ${act ? `data-act="st" data-t="rules" data-v='{"target":${n}}'` : 'disabled'}>${n ? T.pts(n) : T.one}</button>`).join('')}</div>`;
   const seatList = (h, R, T, edit) => `<ul class="st-seats">${R.players.map(p => `<li>${h.face(p, 'sm')}<span class="nm">${h.esc(p.name)}</span>${p.bot ? `<em>${T.bot}</em>` : ''}${p.id === R.me ? `<em>${T.you}</em>` : ''}
     ${edit && p.bot ? `<button class="x" data-act="st" data-t="unbot" data-v='{"id":"${p.id}"}' aria-label="×">×</button>` : ''}</li>`).join('')}</ul>`;
+
+  // three curved arrows round the table; mirrored when play runs the other way
+  const ARROWS = [0, 1, 2].map(k => {
+    const p = a => [50 + 44 * Math.cos(a * Math.PI / 180), 50 + 44 * Math.sin(a * Math.PI / 180)].map(n => n.toFixed(2)).join(' ');
+    return `<path d="M ${p(k * 120 + 12)} A 44 44 0 0 1 ${p(k * 120 + 92)}" marker-end="url(#st-head)"/>`;
+  }).join('');
+  const arrows = ccw => `<div class="st-arrows ${ccw ? 'ccw' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="st-head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>${ARROWS}</svg></div>`;
+  // a stable little tilt for each card under the top one
+  const tilt = (f, i) => ((f.v.charCodeAt(0) * 7 + (f.c ?? 3) * 13 + i * 29) % 50) - 25;
 
   // ---------- TV: the table ----------
   function tv(h, R, T) {
     if (R.phase === 'lobby') {
       const url = h.joinUrl();
       return `<section class="tv st-lobby">
-        <div class="join-box"><h1 class="st-logo">${T.name}</h1><p class="lead">${T.sub}</p>
+        <div class="join-box"><h1 class="st-logo">${logo(T.name)}</h1><p class="lead">${T.sub}</p>
           <p class="tiny">${T.scan(h.esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
           <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div><div class="code">${h.esc(R.code)}</div></div>
         <div class="lobby-side"><h2>${T.players} <small>${R.players.length}/8</small></h2>${seatList(h, R, T, true)}
@@ -154,17 +188,28 @@
           <button class="btn primary" data-act="st" data-t="start" data-auto ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwo : T.start}</button></div></section>`;
     }
     if (R.phase !== 'play') return result(h, R, T, true);
-    const fly = R.last?.card && R.last.n !== tv.n;
-    tv.n = R.last?.n;
-    return `<section class="tv st-table" style="--tc:${COLORS[R.color]}">
-      <div class="st-ring">${R.players.map(p => `<div class="st-seat ${p.id === R.cur ? 'now' : ''} ${p.id === R.exposed ? 'exposed' : ''}">
-        ${h.face(p, 'sm')}<span class="nm">${h.esc(p.name)}</span><div class="fan">${Array.from({ length: Math.min(p.count, 12) }, () => back('mini')).join('')}</div>
-        <b class="cnt">${p.count}</b>${p.count === 1 && p.safe ? `<i class="lastflag">${T.last}</i>` : ''}<small class="pts">${p.score}</small></div>`).join('')}</div>
-      <div class="st-center"><div class="st-deck">${back()}${back('b2')}<small>${R.deckLeft}</small></div>
-        <div class="st-pile"><div class="halo"></div>${R.top ? card(R.top, fly ? 'fly' : '') : ''}</div>
-        <div class="st-dir ${R.dir < 0 ? 'ccw' : ''}" title="${R.dir < 0 ? T.dirCcw : T.dirCw}">⟳</div></div>
-      <p class="st-event">${h.esc(event(R, T))}${R.pending ? ` · <b>${T.pending(R.pending)}</b>` : ''}</p>
-      <p class="st-turn">${T.turnOf(h.esc(name(R, R.cur)))} · <span style="color:${COLORS[R.color]}">${T.colors[R.color]}</span></p>
+    const now = Date.now();
+    if (R.last?.n !== fx.n) { fx.n = R.last?.n; fx.at = fx.n == null ? 0 : now; }
+    if (R.side !== fx.side) { if (fx.side) fx.flipAt = now; fx.side = R.side; }
+    const sign = now - fx.at < 1700 ? popSign(R) : '';
+    const flipping = now - fx.flipAt < 1200;
+    const n = R.players.length;
+    const seats = R.players.map((p, i) => {
+      const a = (90 + i * 360 / n) * Math.PI / 180; // the first seat sits at the bottom, the rest round the table
+      const fan = p.backs ? p.backs.slice(0, 14).map(f => card(f, 'mini', '', f.c === null ? SIDE !== 'b' : f.c >= 4)).join('') : Array.from({ length: Math.min(p.count, 14) }, () => back('mini')).join('');
+      return `<div class="st-seat ${p.id === R.cur ? 'now' : ''} ${p.id === R.exposed ? 'exposed' : ''}" style="--x:${(50 + 41 * Math.cos(a)).toFixed(1)}%;--y:${(53 + 33 * Math.sin(a)).toFixed(1)}%">
+        <div class="plate">${h.face(p, 'sm')}<span class="tag">${h.esc(p.name)}</span><b class="cnt">${p.count}</b>${p.score ? `<small class="pts">${p.score}</small>` : ''}</div>
+        <div class="fan">${fan}</div>${p.count === 1 && p.safe ? `<i class="lastflag">${T.last}</i>` : ''}</div>`;
+    }).join('');
+    return `<section class="tv st-table side-${SIDE}" style="--tc:${COLORS[R.color]}">
+      <div class="st-arena ${flipping ? 'flipping' : ''}" style="${flipping ? since(fx.flipAt) : ''}"><div class="st-glow"></div>${arrows(R.dir < 0)}</div>
+      <div class="st-top"><p class="st-turn">${T.turnOf(h.esc(name(R, R.cur)))} · <span class="st-colorname">${T.colors[R.color]}</span></p>
+        <p class="st-event">${h.esc(event(R, T))}${R.pending ? ` · <b>${T.pending(R.pending)}</b>` : ''}</p></div>
+      ${seats}
+      <div class="st-deck">${R.deckBack ? card(R.deckBack, 'b2', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) + card(R.deckBack, '', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) : back('b2') + back()}<small>${R.deckLeft}</small></div>
+      <div class="st-pile"><div class="halo"></div>${(R.under || []).map((f, i) => card(f, 'under', '', undefined, `--t:${tilt(f, i)}deg;--d:${tilt(f, i) * .7}px`)).join('')}
+        ${R.top ? card(R.top, `top ${now - fx.at < 600 && R.last?.card ? 'fly' : ''}`, '', undefined, since(fx.at)) : ''}</div>
+      ${sign ? `<div class="st-pop" style="${since(fx.at)}">${sign}</div>` : ''}
       <div class="timer" aria-hidden="true"><i></i><b></b></div></section>`;
   }
 
@@ -182,7 +227,7 @@
     const me = R.players.find(p => p.id === R.me);
     const top = `<div class="me-bar">${h.face(me, 'sm')}<b class="nm">${h.esc(me?.name)}</b><span>${me?.score ?? 0}</span></div>`;
     if (R.phase === 'lobby') {
-      return `${top}<section class="phone center st-plobby"><h1 class="st-logo sm">${T.name}</h1><p>${R.canControl ? T.sub : T.waitStart}</p>${seatList(h, R, T, R.canControl)}
+      return `${top}<section class="phone center st-plobby"><h1 class="st-logo sm">${logo(T.name)}</h1><p>${R.canControl ? T.sub : T.waitStart}</p>${seatList(h, R, T, R.canControl)}
         ${R.canControl ? `<button class="btn" data-act="st" data-t="bot" ${R.players.length >= 8 ? 'disabled' : ''}>${T.addBot}</button>${ruleBtns(R, T, true)}
         <button class="btn primary" data-act="st" data-t="start" ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwo : T.start}</button>` : ''}</section>`;
     }
@@ -193,18 +238,22 @@
     const exposed = R.exposed && R.exposed !== R.me ? R.players.find(p => p.id === R.exposed) : null;
     const canCall = R.hand.length <= 2 && !me.safe;
     if (pick) {
+      const b = SIDE === 'b' ? 4 : 0;
       const sheet = pick.step === 'color'
-        ? `<h2>${T.pickColor}</h2><div class="st-colors">${COLORS.map((c, i) => `<button class="st-color" style="--cc:${c}" data-act="st" data-t="color" data-v="${i}">${T.colors[i]}</button>`).join('')}</div>`
+        ? `<h2>${T.pickColor}</h2><div class="st-colors">${[0, 1, 2, 3].map(j => `<button class="st-color" style="--cc:${COLORS[b + j]}" data-act="st" data-t="color" data-v="${b + j}">${T.colors[b + j]}</button>`).join('')}</div>`
         : `<h2>${T.swapWith}</h2><div class="st-swap">${others.map(p => `<button class="btn" data-act="st" data-t="swap" data-v="${p.id}">${h.face(p, 'xs')} ${h.esc(p.name)} · ${T.cards(p.count)}</button>`).join('')}</div>`;
-      return `${top}<section class="phone center st-pick">${card(R.hand.find(c => c.id === pick.id) || { c: null, v: 'wild' }, 'big')}${sheet}<button class="link" data-act="st" data-t="cancel">${T.cancel}</button></section>`;
+      return `${top}<section class="phone center st-pick side-${SIDE}">${card(R.hand.find(c => c.id === pick.id) || { c: null, v: 'wild' }, 'big')}${sheet}<button class="link" data-act="st" data-t="cancel">${T.cancel}</button></section>`;
     }
-    return `${top}<section class="phone st-phone ${mine ? 'mine' : ''}" style="--tc:${COLORS[R.color]}">
+    // a gentle fan: the cards lean out from the middle and dip at the ends
+    const hand = sorted(R.hand), mid = (hand.length - 1) / 2, step = Math.min(5, 36 / Math.max(1, hand.length));
+    return `${top}<section class="phone st-phone side-${SIDE} ${mine ? 'mine' : ''}" style="--tc:${COLORS[R.color]}">
       <div class="st-opps">${others.map(p => `<span class="${p.id === R.cur ? 'now' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
       <div class="st-mid">${R.top ? card(R.top, 'mid') : ''}<div><p class="st-status">${mine ? T.yourTurn : T.turnOf(h.esc(name(R, R.cur)))}</p>
-        <p class="tiny">${T.colors[R.color]}${R.pending ? ` · ${T.pending(R.pending)}` : ''}</p><p class="tiny ev">${h.esc(event(R, T))}</p></div></div>
+        <p class="tiny">${T.colors[R.color]}${R.pending ? ` · <b class="st-pend">${T.pending(R.pending)}</b>` : ''}</p><p class="tiny ev">${h.esc(event(R, T))}</p></div></div>
       ${mine ? '<div class="timer" aria-hidden="true"><i></i><b></b></div>' : ''}
       ${exposed ? `<button class="btn st-catch" data-act="st" data-t="catch">${T.catch(h.esc(exposed.name))}</button>` : ''}
-      <div class="hand" style="--n:${R.hand.length}">${sorted(R.hand).map(c => card(c, ok.has(c.id) ? 'on' : 'off', ok.has(c.id) ? `data-act="st" data-t="play" data-v="${c.id}" role="button" tabindex="0"` : '')).join('')}</div>
+      <div class="hand" style="--n:${hand.length}">${hand.map((c, i) => card(c, ok.has(c.id) ? 'on' : 'off',
+        ok.has(c.id) ? `data-act="st" data-t="play" data-v="${c.id}" role="button" tabindex="0"` : '', undefined, `--r:${((i - mid) * step).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 2 * step * 0.35).toFixed(1)}px`)).join('')}</div>
       <div class="st-actions">${canCall ? `<button class="btn st-last" data-act="st" data-t="last">${T.last}</button>` : ''}
         ${mine && !R.drawn ? `<button class="btn primary" data-act="st" data-t="draw">${R.pending ? `+${R.pending}` : T.draw}</button>` : ''}
         ${mine && R.drawn ? `<button class="btn" data-act="st" data-t="pass">${T.pass}</button>` : ''}</div>
@@ -230,6 +279,6 @@
   }
 
   // shared by app.js: a new room resets the local choices
-  const reset = () => { pick = null; seenN = 0; lastKey = ''; };
+  const reset = () => { pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; };
   globalThis.MasaStorm = { draw, click, reset, text: lang => TXT[lang] || TXT.en };
 })();
