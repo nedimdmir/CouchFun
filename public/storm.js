@@ -151,7 +151,7 @@
     if (h.tv()) h.A.innerHTML = tv(h, R, T);
     else {
       const key = [R.turn, R.phase, R.side, pick?.id, pick?.step].join(':');
-      if (key !== lastKey) { lastKey = key; h.A.innerHTML = phone(h, R, T); }
+      if (key !== lastKey) { lastKey = key; h.A.innerHTML = phone(h, R, T); phoneFx(R); }
     }
     h.after();
   }
@@ -290,7 +290,7 @@
     const hand = sorted(R.hand), order = R.hand.filter(c => fresh.has(c.id)).map(c => c.id); // drawn order
     const rows = hand.length > 14 ? [hand.slice(0, Math.ceil(hand.length / 2)), hand.slice(Math.ceil(hand.length / 2))] : [hand]; // a big hand takes two rows, so nothing runs off the screen
     return `${top}<section class="phone st-phone side-${SIDE} ${mine ? 'mine' : ''}" style="--tc:${COLORS[R.color]}">
-      <div class="st-opps">${others.map(p => `<span class="${p.id === R.cur ? 'now' : ''} ${p.count === 1 ? 'one' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
+      <div class="st-opps">${others.map(p => `<span data-id="${p.id}" class="${p.id === R.cur ? 'now' : ''} ${p.count === 1 ? 'one' : ''} ${R.last?.card && R.last.by === p.id ? 'played' : ''} ${(R.last?.hit?.id || R.last?.caught) === p.id ? 'hit' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
       <div class="st-mid">${R.top ? card(R.top, 'mid') : ''}<div><p class="st-status">${mine ? T.yourTurn : T.turnOf(h.esc(name(R, R.cur)))}</p>
         <p class="tiny">${T.colors[R.color]}${R.pending ? ` · <b class="st-pend">${T.pending(R.pending)}</b>` : ''}</p></div></div>
       ${others.filter(p => p.count === 1).map(p => `<p class="st-oneline">${h.face(p, 'xs')} ${h.esc(p.name)}: ${T.last}</p>`).join('')}
@@ -305,6 +305,35 @@
         ${mine && !R.drawn ? `<button class="btn primary" data-act="st" data-t="draw">${R.pending ? `+${R.pending}` : T.draw}</button>` : ''}
         ${mine && R.drawn ? `<button class="btn" data-act="st" data-t="pass">${T.pass}</button>` : ''}</div>
 </section>`; // no reminders: people keep track of "last card" themselves
+  }
+
+  // phone: the played card flies in from whoever played it; drawn cards fly from the pile to whoever draws, one by one
+  function phoneFx(R) {
+    const L = R.last, first = phoneFx.n === undefined;
+    if (!L || L.n === phoneFx.n) return;
+    phoneFx.n = L.n;
+    if (first || R.phase !== 'play' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const top = document.querySelector('.st-mid .sc');
+    const spot = id => id === R.me ? document.querySelector('.hand') : document.querySelector(`.st-opps [data-id="${id}"]`);
+    const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    if (!top) return;
+    const [tx, ty] = mid(top);
+    if (L.card && spot(L.by)) {
+      const [fx0, fy0] = mid(spot(L.by));
+      top.animate([{ transform: `translate(${fx0 - tx}px, ${fy0 - ty}px) rotate(30deg) scale(.4)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2, .9, .3, 1)' });
+    }
+    const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
+    if (!taker || taker[0] === R.me || !spot(taker[0])) return; // your own new cards arrive in your hand one by one
+    const [gx, gy] = mid(spot(taker[0]));
+    for (let i = 0; i < Math.min(taker[1], 10); i++) {
+      const c = document.createElement('span');
+      c.className = 'sc back mini st-flyer';
+      c.innerHTML = '<b>TY</b>';
+      c.style.cssText = `left:${tx}px;top:${ty}px`;
+      document.body.append(c);
+      c.animate([{ transform: 'translate(-50%, -50%) scale(1.6)', opacity: 1 }, { transform: `translate(calc(-50% + ${gx - tx}px), calc(-50% + ${gy - ty}px)) rotate(25deg) scale(.8)`, opacity: .9 }],
+        { duration: 520, delay: 160 + i * 140, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'both' }).onfinish = () => c.remove();
+    }
   }
 
   async function click(b, h) {
@@ -326,6 +355,6 @@
   }
 
   // shared by app.js: a new room resets the local choices
-  const reset = () => { pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; };
+  const reset = () => { phoneFx.n = undefined; pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; };
   globalThis.MasaStorm = { draw, click, reset, text: lang => TXT[lang] || TXT.en };
 })();

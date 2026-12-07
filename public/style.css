@@ -1149,3 +1149,7 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 .st-phone.mine .st-status { font-size: 26px; animation: pulse .7s infinite alternate; }
 .st-phone:not(.mine) .hand { opacity: .72; }
 @media (prefers-reduced-motion: reduce) { .st-phone.mine .st-status { animation: none; } }
+/* phone: who played and who draws, on the row of players */
+.st-flyer { position: fixed; z-index: 50; --w: 26px; margin: 0; pointer-events: none; }
+.st-opps span.played { box-shadow: 0 0 0 2px var(--tc), 0 0 14px var(--tc); }
+.st-opps span.hit { background: #ff2d55; color: #fff; animation: shake .45s 2; }

@@ -1,5 +1,5 @@
 const BASE = new URL('./', self.location.href);
-const CACHE = 'masa-shell-18';
+const CACHE = 'masa-shell-19';
 const shell = ['index.html', 'style.css', 'config.js', 'app.js', 'storm.js', 'stage.js', 'i18n.js', 'sfx.js', 'qr.js', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'].map(p => new URL(p, BASE).href);
 
 self.addEventListener('install', e =>
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   const basePath = BASE.pathname;
   if (u.origin !== self.location.origin || u.pathname.startsWith(basePath + 'api/') || e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' }) // always ask the server (a cheap 304 when unchanged), so an update shows up at once
       .then(r => {
         if (r.ok) {
           const copy = r.clone();
