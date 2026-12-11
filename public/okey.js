@@ -159,8 +159,11 @@
     }
   };
 
+  const COLS = 13, SLOTS = 26;
   let tvKey = '', lastKey = '', dockKey = '';
-  let rackOrder = [], selectedId = null, popover = null, giftTo = null, lastRoundTag = -1;
+  let rackSlots = Array(SLOTS).fill(null), selectedId = null, popover = null, giftTo = null, lastRoundTag = -1;
+  let suppressClickUntil = 0, dragState = null, winDragBound = false;
+  const boundRoots = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
   const isWild = (t, okey) => !!(t && okey && !t.fake && t.c === okey.c && t.n === okey.n);
 
@@ -181,34 +184,119 @@
     return tileHtml(t, okey, 'mini');
   };
 
-  function syncRack(hand) {
+  const effTile = (t, okey) => t.fake && okey ? { c: okey.c, n: okey.n } : { c: t.c, n: t.n };
+  const tileSortKey = (t, okey) => isWild(t, okey) ? 9999 : (effTile(t, okey).c * 100 + effTile(t, okey).n);
+
+  function placeRackGroups(groups, leftovers) {
+    const slots = Array(SLOTS).fill(null);
+    let cursor = 0;
+    const putGroup = g => {
+      if (cursor < COLS && cursor + g.length > COLS) cursor = COLS; // keep group intact on Row 2
+      if (cursor + g.length <= SLOTS) {
+        for (const t of g) slots[cursor++] = t.id;
+        if (cursor < SLOTS && cursor !== COLS) cursor++; // 1-slot breathing gap after group
+        return true;
+      }
+      return false;
+    };
+    const overflow = [];
+    for (const g of groups) if (!putGroup(g)) overflow.push(...g);
+    const tail = [...overflow, ...leftovers];
+    let li = 0;
+    for (let i = Math.min(cursor, SLOTS); i < SLOTS && li < tail.length; i++) {
+      if (!slots[i]) slots[i] = tail[li++].id;
+    }
+    for (let i = 0; i < SLOTS && li < tail.length; i++) {
+      if (!slots[i]) slots[i] = tail[li++].id;
+    }
+    return slots;
+  }
+
+  function syncRack(hand, okey) {
     const ids = new Set(hand.map(t => t.id));
-    rackOrder = rackOrder.filter(id => ids.has(id));
-    const have = new Set(rackOrder);
-    for (const t of hand) if (!have.has(t.id)) rackOrder.push(t.id);
+    for (let i = 0; i < SLOTS; i++) if (rackSlots[i] && !ids.has(rackSlots[i])) rackSlots[i] = null;
+    const placed = new Set(rackSlots.filter(Boolean));
+    const missing = hand.filter(t => !placed.has(t.id));
+    for (const t of missing) {
+      let idx = rackSlots.findIndex((x, i) => !x && i >= COLS);
+      if (idx < 0) idx = rackSlots.findIndex(x => !x);
+      if (idx >= 0) rackSlots[idx] = t.id;
+    }
     if (selectedId && !ids.has(selectedId)) selectedId = null;
   }
 
   function sortRackRuns(hand, okey) {
-    const score = t => {
-      if (isWild(t, okey)) return 9999;
-      if (t.fake) return (okey?.c ?? 4) * 100 + (okey?.n ?? 0);
-      return t.c * 100 + t.n;
-    };
-    rackOrder = [...hand].sort((a, b) => score(a) - score(b)).map(t => t.id);
+    const used = new Set();
+    const groups = [];
+    const wilds = hand.filter(t => isWild(t, okey));
+    const reals = hand.filter(t => !isWild(t, okey));
+
+    // Extract consecutive same-color runs (>= 3)
+    for (let c = 0; c < 4; c++) {
+      const byNum = Array.from({ length: 14 }, () => []);
+      for (const t of reals) {
+        const e = effTile(t, okey);
+        if (e.c === c && !used.has(t.id)) byNum[e.n].push(t);
+      }
+      let prog = true;
+      while (prog) {
+        prog = false;
+        let run = [];
+        for (let n = 1; n <= 13; n++) {
+          if (byNum[n].length) run.push(byNum[n][0]);
+          else {
+            if (run.length >= 3) {
+              for (const t of run) { used.add(t.id); byNum[effTile(t, okey).n].shift(); }
+              groups.push(run); prog = true;
+            }
+            run = [];
+          }
+        }
+        if (run.length >= 3) {
+          for (const t of run) { used.add(t.id); byNum[effTile(t, okey).n].shift(); }
+          groups.push(run); prog = true;
+        }
+      }
+    }
+
+    // Extract same-number sets (>= 3 distinct colors) from remaining reals
+    for (let n = 1; n <= 13; n++) {
+      let prog = true;
+      while (prog) {
+        prog = false;
+        const picked = [];
+        for (let c = 0; c < 4; c++) {
+          const t = reals.find(x => !used.has(x.id) && effTile(x, okey).c === c && effTile(x, okey).n === n);
+          if (t) picked.push(t);
+        }
+        if (picked.length >= 3) {
+          for (const t of picked) used.add(t.id);
+          groups.push(picked);
+          prog = true;
+        }
+      }
+    }
+
+    const leftovers = [...reals.filter(t => !used.has(t.id)).sort((a, b) => tileSortKey(a, okey) - tileSortKey(b, okey)), ...wilds];
+    rackSlots = placeRackGroups(groups, leftovers);
   }
 
   function sortRackPairs(hand, okey) {
-    const keyOf = t => (isWild(t, okey) ? 'wild' : t.fake ? `${okey?.c}:${okey?.n}` : `${t.c}:${t.n}`);
-    const counts = {};
-    for (const t of hand) counts[keyOf(t)] = (counts[keyOf(t)] || 0) + 1;
-    rackOrder = [...hand].sort((a, b) => {
-      const ka = keyOf(a), kb = keyOf(b);
-      const da = ka === 'wild' ? 2 : counts[ka] >= 2 ? 1 : 0;
-      const db = kb === 'wild' ? 2 : counts[kb] >= 2 ? 1 : 0;
-      if (db !== da) return db - da;
-      return (a.c * 20 + a.n) - (b.c * 20 + b.n);
-    }).map(t => t.id);
+    const groups = [], singles = [], byKey = new Map();
+    const wilds = hand.filter(t => isWild(t, okey));
+    for (const t of hand) {
+      if (isWild(t, okey)) continue;
+      const e = effTile(t, okey);
+      const k = `${e.c}:${e.n}`;
+      (byKey.get(k) || byKey.set(k, []).get(k)).push(t);
+    }
+    for (const arr of byKey.values()) {
+      for (let i = 0; i + 1 < arr.length; i += 2) groups.push([arr[i], arr[i + 1]]);
+      if (arr.length % 2 === 1) singles.push(arr.at(-1));
+    }
+    groups.sort((a, b) => tileSortKey(a[0], okey) - tileSortKey(b[0], okey));
+    const leftovers = [...singles.sort((a, b) => tileSortKey(a, okey) - tileSortKey(b, okey)), ...wilds];
+    rackSlots = placeRackGroups(groups, leftovers);
   }
 
   const logo = () => `<span class="ok-logo"><b>OKEY</b><small>&amp; 101</small></span>`;
@@ -324,12 +412,16 @@
   function rackView(h, R, T, isDock) {
     const me = R.players.find(p => p.id === R.me);
     if (!me) return '';
-    if (R.round !== lastRoundTag) { lastRoundTag = R.round; rackOrder = []; selectedId = null; }
-    syncRack(R.hand || []);
+    if (R.round !== lastRoundTag) { lastRoundTag = R.round; selectedId = null; sortRackRuns(R.hand || [], R.okey); }
+    syncRack(R.hand || [], R.okey);
     const byId = new Map((R.hand || []).map(t => [t.id, t]));
-    const tiles = rackOrder.map(id => byId.get(id)).filter(Boolean);
-    const split = Math.ceil(tiles.length / 2);
-    const row1 = tiles.slice(0, split), row2 = tiles.slice(split);
+    const slotHtml = idx => {
+      const tid = rackSlots[idx];
+      const t = tid && byId.get(tid);
+      if (t) return `<div class="ok-slot has" data-act="ok" data-t="slot" data-v="${idx}" data-slot="${idx}" role="button" tabindex="0">${tileHtml(t, R.okey, selectedId === t.id ? 'sel' : '', `data-tid="${t.id}"`)}</div>`;
+      return `<div class="ok-slot empty" data-act="ok" data-t="slot" data-v="${idx}" data-slot="${idx}"></div>`;
+    };
+    const rowHtml = start => `<div class="ok-row">${Array.from({ length: COLS }, (_, k) => slotHtml(start + k)).join('')}</div>`;
 
     const mine = R.cur === R.me && R.phase === 'play';
     const inPlayStep = mine && R.step === 'play';
@@ -354,7 +446,6 @@
       </div>`;
     }
 
-    const rowHtml = list => `<div class="ok-row">${list.map(t => tileHtml(t, R.okey, selectedId === t.id ? 'sel' : '', `data-act="ok" data-t="tile" data-v="${t.id}" role="button" tabindex="0"`)).join('')}</div>`;
     const recentChat = (R.chat || []).slice(-2);
 
     return `<section class="phone ok-phone ${mine ? 'mine' : ''} ${isDock ? 'in-dock' : ''}">
@@ -362,8 +453,8 @@
         <div class="ok-opps">${others.map(p => `<span class="${p.id === R.cur ? 'now' : ''}">${h.face(p, 'xs')}<b>${h.esc(p.name)}</b><small>${p.score}p · ${p.count}</small></span>`).join('')}</div>` : ''}
       ${inDrawStep ? `<div class="ok-banner">${T.drawStep}</div>` : inPlayStep ? `<div class="ok-banner">${T.playStep}</div>` : ''}
       <div class="ok-rack" aria-label="${T.dockTitle}">
-        ${rowHtml(row1)}
-        ${rowHtml(row2)}
+        ${rowHtml(0)}
+        ${rowHtml(COLS)}
       </div>
       <div class="ok-controls">
         ${inDrawStep ? `<button type="button" class="btn primary sm" data-act="ok" data-t="draw-deck">${T.drawDeck}</button>
@@ -399,6 +490,101 @@
     return top + rackView(h, R, T, false);
   }
 
+  function bindRackDrag(root, h, isDock) {
+    if (typeof document === 'undefined' || !root || !boundRoots) return;
+    if (!boundRoots.has(root)) {
+      boundRoots.add(root);
+      root.addEventListener('pointerdown', e => {
+        if (e.button && e.button !== 0) return;
+        const tileEl = e.target.closest('.ok-slot.has .ot');
+        if (!tileEl) return;
+        const slotEl = tileEl.closest('.ok-slot[data-slot]');
+        if (!slotEl) return;
+        dragState = {
+          id: e.pointerId,
+          fromSlot: Number(slotEl.dataset.slot),
+          tileId: tileEl.dataset.tid,
+          tileEl,
+          slotEl,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          ghost: null,
+          overEl: null,
+          h,
+          isDock
+        };
+      });
+    }
+    if (!winDragBound && typeof window !== 'undefined') {
+      winDragBound = true;
+      const clearDrop = d => {
+        if (d.overEl) { d.overEl.classList.remove('drop-over'); d.overEl = null; }
+      };
+      const finishDrag = (e, commit) => {
+        const d = dragState;
+        if (!d || (e && d.id !== e.pointerId)) return;
+        dragState = null;
+        clearDrop(d);
+        d.slotEl?.classList.remove('dragging');
+        if (d.ghost) { d.ghost.remove(); d.ghost = null; }
+        if (!d.active || !commit) return;
+        suppressClickUntil = Date.now() + 260;
+        const hit = e ? document.elementFromPoint(e.clientX, e.clientY) : null;
+        const discardBtn = hit?.closest('[data-act="ok"][data-t="discard"]:not([disabled])');
+        if (discardBtn) {
+          selectedId = null;
+          d.h.sfx('tap');
+          d.h.act('discard', { tile: d.tileId }, d.isDock);
+          return;
+        }
+        const toEl = hit?.closest('.ok-slot[data-slot]');
+        if (toEl) {
+          const toSlot = Number(toEl.dataset.slot);
+          if (toSlot !== d.fromSlot) {
+            [rackSlots[d.fromSlot], rackSlots[toSlot]] = [rackSlots[toSlot], rackSlots[d.fromSlot]];
+            selectedId = null;
+            d.h.sfx('tick');
+            if (d.isDock) { dockKey = ''; drawDock(d.h); }
+            else { lastKey = ''; draw(d.h); }
+          }
+        }
+      };
+      window.addEventListener('pointermove', e => {
+        const d = dragState;
+        if (!d || d.id !== e.pointerId) return;
+        if (!d.active) {
+          if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6) return;
+          d.active = true;
+          d.slotEl?.classList.add('dragging');
+          const r = d.tileEl.getBoundingClientRect();
+          const g = d.tileEl.cloneNode(true);
+          g.classList.remove('sel');
+          g.classList.add('drag-ghost');
+          g.style.width = r.width + 'px';
+          g.style.height = r.height + 'px';
+          g.style.left = e.clientX + 'px';
+          g.style.top = e.clientY + 'px';
+          document.body.append(g);
+          d.ghost = g;
+        }
+        d.ghost.style.left = e.clientX + 'px';
+        d.ghost.style.top = e.clientY + 'px';
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        const target = hit?.closest('.ok-slot[data-slot], [data-act="ok"][data-t="discard"]:not([disabled])') || null;
+        if (target !== d.overEl) {
+          clearDrop(d);
+          if (target && target !== d.slotEl) {
+            target.classList.add('drop-over');
+            d.overEl = target;
+          }
+        }
+      });
+      window.addEventListener('pointerup', e => finishDrag(e, true));
+      window.addEventListener('pointercancel', e => finishDrag(e, false));
+    }
+  }
+
   function draw(h) {
     const R = h.R(), T = TXT[R.lang] || TXT.en;
     h.setDocLang(R.lang);
@@ -415,12 +601,13 @@
         h.A.innerHTML = R.phase === 'lobby' ? tvLobby(h, R, T) : tvTable(h, R, T);
       }
     } else {
-      const key = JSON.stringify([R.turn, R.phase, R.cur, R.step, R.hand, R.tableMelds.length, rackOrder, selectedId, popover, giftTo, (R.chat || []).length]);
+      const key = JSON.stringify([R.turn, R.phase, R.cur, R.step, R.hand, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
       if (key !== lastKey) {
         lastKey = key;
         const prevIn = h.A.querySelector('#ok-chat-in');
         const keepVal = prevIn?.value || '', keepFocus = document.activeElement === prevIn;
         h.A.innerHTML = phoneView(h, R, T);
+        bindRackDrag(h.A, h, false);
         if (keepFocus || keepVal) {
           const nextIn = h.A.querySelector('#ok-chat-in');
           if (nextIn) { nextIn.value = keepVal; if (keepFocus) nextIn.focus(); }
@@ -438,12 +625,13 @@
       return;
     }
     const T = TXT[R.lang] || TXT.en;
-    const key = JSON.stringify([R.turn, R.cur, R.step, R.hand, R.tableMelds.length, rackOrder, selectedId, popover, giftTo, (R.chat || []).length]);
+    const key = JSON.stringify([R.turn, R.cur, R.step, R.hand, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
     if (key === dockKey) return;
     dockKey = key;
     const prevIn = h.D.querySelector('#ok-chat-in');
     const keepVal = prevIn?.value || '', keepFocus = document.activeElement === prevIn;
     h.D.innerHTML = `<div class="dock-okey-wrap">${rackView(h, R, T, true)}</div>`;
+    bindRackDrag(h.D, h, true);
     if (keepFocus || keepVal) {
       const nextIn = h.D.querySelector('#ok-chat-in');
       if (nextIn) { nextIn.value = keepVal; if (keepFocus) nextIn.focus(); }
@@ -457,13 +645,22 @@
     const refresh = () => (isDock ? drawDock(h) : draw(h));
     const send = (type, extra = {}) => h.act(type, extra, isDock);
 
-    if (t === 'tile') {
-      if (!selectedId) selectedId = v;
-      else if (selectedId === v) selectedId = null;
-      else {
-        const i = rackOrder.indexOf(selectedId), j = rackOrder.indexOf(v);
-        if (i >= 0 && j >= 0) [rackOrder[i], rackOrder[j]] = [rackOrder[j], rackOrder[i]];
+    if (t === 'slot') {
+      if (Date.now() < suppressClickUntil) return;
+      const idx = Number(v);
+      const tid = rackSlots[idx];
+      if (!selectedId) {
+        if (tid) selectedId = tid;
+        else return;
+      } else if (tid === selectedId) {
         selectedId = null;
+      } else {
+        const fromIdx = rackSlots.indexOf(selectedId);
+        if (fromIdx >= 0) {
+          [rackSlots[fromIdx], rackSlots[idx]] = [rackSlots[idx], rackSlots[fromIdx]];
+        }
+        selectedId = null;
+        h.sfx('tick');
       }
       if (isDock) dockKey = ''; else lastKey = '';
       return refresh();
@@ -499,6 +696,6 @@
     await h.act('chat', { text: cleanText }, isDock);
   }
 
-  const reset = () => { tvKey = ''; lastKey = ''; dockKey = ''; rackOrder = []; selectedId = null; popover = null; giftTo = null; lastRoundTag = -1; };
+  const reset = () => { tvKey = ''; lastKey = ''; dockKey = ''; rackSlots = Array(SLOTS).fill(null); selectedId = null; popover = null; giftTo = null; lastRoundTag = -1; dragState = null; };
   globalThis.MasaOkey = { draw, drawDock, click, sendChat, reset, text: lang => TXT[lang] || TXT.en };
 })();
