@@ -19,7 +19,8 @@
       threw: 'attı', youGot: n => `+${n} kart çektin!`,
       catchBtn: 'Yakala!',
       again: 'Yeni oyun', close: 'Odayı kapat', nextHand: 'Sonraki el birazdan', joined: 'Masaya oturdun!', waitStart: 'Kaptan oyunu başlatınca kartların gelecek.',
-      dirCw: 'Saat yönü', dirCcw: 'Ters yön', mustColor: 'Önce renk seç', lastTip: 'İkinci son kartını atarken "Son kart!" de, yoksa yakalanırsın.'
+      dirCw: 'Saat yönü', dirCcw: 'Ters yön', mustColor: 'Önce renk seç', lastTip: 'İkinci son kartını atarken "Son kart!" de, yoksa yakalanırsın.',
+      playHere: '🎮 Bu cihazla da oyna'
     },
     en: {
       name: 'Topsy Turvy', sub: 'Match the colour or the symbol and empty your hand first. A flip card turns the whole table over: light turns dark.',
@@ -36,7 +37,8 @@
       threw: 'played', youGot: n => `You drew +${n}!`,
       catchBtn: 'Catch!',
       again: 'New game', close: 'Close the room', nextHand: 'Next hand in a moment', joined: 'You\'re at the table!', waitStart: 'Your cards arrive when the captain starts.',
-      dirCw: 'Clockwise', dirCcw: 'Reversed', mustColor: 'Pick a colour first', lastTip: 'Say "Last card!" as you play your second-to-last card, or you can be caught.'
+      dirCw: 'Clockwise', dirCcw: 'Reversed', mustColor: 'Pick a colour first', lastTip: 'Say "Last card!" as you play your second-to-last card, or you can be caught.',
+      playHere: '🎮 Play on this device too'
     },
     de: {
       name: 'Kopfüber', sub: 'Lege gleiche Farbe oder gleiches Zeichen und werde als Erster alle Karten los. Eine Wendekarte dreht den ganzen Tisch um: hell wird dunkel.',
@@ -53,7 +55,8 @@
       threw: 'legt', youGot: n => `Du ziehst +${n}!`,
       catchBtn: 'Erwischt!',
       again: 'Neues Spiel', close: 'Raum schließen', nextHand: 'Gleich geht die nächste Runde los', joined: 'Du sitzt am Tisch!', waitStart: 'Deine Karten kommen, sobald der Kapitän startet.',
-      dirCw: 'Im Uhrzeigersinn', dirCcw: 'Andersherum', mustColor: 'Wähle zuerst eine Farbe', lastTip: 'Sag „Letzte Karte!“, wenn du deine vorletzte Karte legst, sonst wirst du erwischt.'
+      dirCw: 'Im Uhrzeigersinn', dirCcw: 'Andersherum', mustColor: 'Wähle zuerst eine Farbe', lastTip: 'Sag „Letzte Karte!“, wenn du deine vorletzte Karte legst, sonst wirst du erwischt.',
+      playHere: '🎮 Auch auf diesem Gerät spielen'
     },
     es: {
       name: 'Patas Arriba', sub: 'Iguala el color o el símbolo y quédate sin cartas antes que nadie. Una carta de giro voltea toda la mesa: lo claro se vuelve oscuro.',
@@ -70,7 +73,8 @@
       threw: 'tira', youGot: n => `¡Robas +${n}!`,
       catchBtn: '¡Pillado!',
       again: 'Nueva partida', close: 'Cerrar la sala', nextHand: 'La siguiente mano empieza enseguida', joined: '¡Ya estás en la mesa!', waitStart: 'Tus cartas llegarán cuando el capitán empiece.',
-      dirCw: 'Sentido horario', dirCcw: 'Sentido contrario', mustColor: 'Primero elige un color', lastTip: 'Di «¡Última carta!» al jugar tu penúltima carta o te pueden pillar.'
+      dirCw: 'Sentido horario', dirCcw: 'Sentido contrario', mustColor: 'Primero elige un color', lastTip: 'Di «¡Última carta!» al jugar tu penúltima carta o te pueden pillar.',
+      playHere: '🎮 Jugar también en este dispositivo'
     },
     fr: {
       name: 'Sens Dessus Dessous', sub: 'Pose la même couleur ou le même symbole et vide ta main le premier. Une carte retournement fait basculer la table : le clair devient sombre.',
@@ -87,7 +91,8 @@
       threw: 'joue', youGot: n => `Tu pioches +${n} !`,
       catchBtn: 'Attrapé !',
       again: 'Nouvelle partie', close: 'Fermer la salle', nextHand: 'La manche suivante arrive', joined: 'Tu es à table !', waitStart: 'Tes cartes arrivent quand le capitaine lance la partie.',
-      dirCw: 'Sens horaire', dirCcw: 'Sens inverse', mustColor: 'Choisis d\'abord une couleur', lastTip: 'Dis « Dernière carte ! » en posant ton avant-dernière carte, sinon on peut t\'attraper.'
+      dirCw: 'Sens horaire', dirCcw: 'Sens inverse', mustColor: 'Choisis d\'abord une couleur', lastTip: 'Dis « Dernière carte ! » en posant ton avant-dernière carte, sinon on peut t\'attraper.',
+      playHere: '🎮 Jouer aussi sur cet appareil'
     },
     ar: {
       name: 'رأسًا على عقب', sub: 'طابِق اللون أو الرمز، وكن أول من يتخلص من أوراقه. ورقة القلب تقلب الطاولة كلها: النور يصبح ظلامًا.',
@@ -104,14 +109,15 @@
       threw: 'لعب', youGot: n => `سحبت +${n}!`,
       catchBtn: 'أمسكتك!',
       again: 'لعبة جديدة', close: 'أغلق الغرفة', nextHand: 'الجولة التالية بعد قليل', joined: 'أنت على الطاولة!', waitStart: 'ستصلك أوراقك عندما يبدأ القائد اللعبة.',
-      dirCw: 'مع عقارب الساعة', dirCcw: 'عكس عقارب الساعة', mustColor: 'اختر لونًا أولًا', lastTip: 'قل «آخر ورقة!» وأنت تلعب الورقة قبل الأخيرة، وإلا قد يمسكونك.'
+      dirCw: 'مع عقارب الساعة', dirCcw: 'عكس عقارب الساعة', mustColor: 'اختر لونًا أولًا', lastTip: 'قل «آخر ورقة!» وأنت تلعب الورقة قبل الأخيرة، وإلا قد يمسكونك.',
+      playHere: '🎮 العب على هذا الجهاز أيضًا'
     }
   };
   const SYM = { skip: '⊘', skipAll: '⊘⊘', rev: '⇄', d1: '+1', d2: '+2', d5: '+5', wild: '✦', w2: '+2', w4: '+4', wdc: '+?', flip: '⇅' };
   const sym = v => SYM[v] ?? v;
   let pick = null; // a wild or 7 waiting for the colour / the swap partner
   let seenN = 0, lastKey = '', SIDE = 'a';
-  const fx = { n: null, at: 0, side: null, flipAt: 0 }; const log = []; let prevHand = null; // TV effects survive re-renders: elapsed time becomes a negative delay
+  const fx = { n: null, at: 0, side: null, flipAt: 0 }; const log = []; let prevHand = null, prevSide = null; // TV effects survive re-renders: elapsed time becomes a negative delay
 
   // a card face; dark faces are the dark colours, a wild takes the side it lies on (its back shows the other one)
   const card = (f, cls = '', attrs = '', dk = f.c === null ? SIDE === 'b' : f.c >= 4, css = '') =>
@@ -212,7 +218,8 @@
       return `<section class="tv st-lobby">
         <div class="join-box"><h1 class="st-logo">${logo(T.name)}</h1><p class="lead">${T.sub}</p>
           <p class="tiny">${T.scan(h.esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
-          <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div><div class="code">${h.esc(R.code)}</div></div>
+          <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div><div class="code">${h.esc(R.code)}</div>
+          <button class="btn play-here" data-act="play-here">${T.playHere}</button></div>
         <div class="lobby-side"><div class="st-players-head"><h2>${T.players} <small>${R.players.length}/8</small></h2>
           <button class="btn sm" data-act="st" data-t="bot" ${R.players.length >= 8 ? 'disabled' : ''}>${T.addBot}</button></div>${seatList(h, R, T, true)}
           <h2>${T.rules}</h2>${ruleBtns(R, T, true)}
@@ -235,26 +242,32 @@
     const owed = fresh && taker && !reduced() ? taker[1] : 0; // still in the deck: tvFx deals them one by one
     const seats = R.players.map((p, i) => {
       const [x, y] = pos(i);
-      const played = L.card && p.id === L.by, hit = taker && p.id === taker[0];
-      const tag = hit ? `<i class="tag-ev ${L.drew ? 'drew' : 'hit'}">+${taker[1]}</i>` : played ? `<i class="tag-ev play">${T.threw}</i>` : '';
+      const hit = taker && p.id === taker[0];
+      const tag = hit ? `<i class="tag-ev ${L.drew ? 'drew' : 'hit'}">+${taker[1]}</i>` : '';
       const have = hit ? p.count - owed : p.count; // the count grows card by card as the dealt cards land
       const shown = Math.min(p.count, 14), wait = hit ? Math.min(shown, owed) : 0; // the fan's last `wait` cards appear as they land
       const cls = k => `mini ${k >= shown - wait ? 'wait' : ''}`;
       const fan = (p.backs ? p.backs.slice(-shown).map((f, k) => card(f, cls(k), '', f.c === null ? SIDE !== 'b' : f.c >= 4))
         : Array.from({ length: shown }, (_, k) => `<span class="sc back ${cls(k)}"><b>TY</b></span>`)).join('');
-      return `<div data-id="${p.id}" class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${played ? 'played' : ''} ${hit && !L.drew ? 'hit' : ''} " style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
+      return `<div data-id="${p.id}" class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${hit && !L.drew ? 'hit' : ''}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
         <div class="plate">${h.face(p, 'sm')}<span class="tag">${h.esc(p.name)}</span><b class="cnt ${hit && owed ? 'up' : ''}" data-to="${p.count}">${have}</b>${p.score ? `<small class="pts">${p.score}</small>` : ''}</div>
         <div class="fan ${shown > 8 ? 'many' : ''}">${fan}</div>${p.count === 1 ? `<i class="lastflag">${T.last}</i>` : ''}</div>`;
     }).join('');
-    return `<section class="tv st-table side-${SIDE}" style="--tc:${COLORS[R.color]};--pc:${pc}">
+    const heavyHit = Boolean(L.n && now - fx.at < 900 && (L.flip || L.caught || (L.hit?.n >= 4) || L.skipAll || ['d5', 'wdc', 'w4'].includes(L.card?.v)));
+    const softHit = Boolean(!heavyHit && L.n && now - fx.at < 700 && (L.hit || (L.drew && L.drew > 1)));
+    const impact = Boolean(L.card && now - fx.at < 850);
+    const deckCard = cls => R.deckBack ? card(R.deckBack, cls, '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) : back(cls);
+    return `<section class="tv st-table side-${SIDE} ${heavyHit ? 'shake-hard' : softHit ? 'shake-soft' : ''}" style="--tc:${COLORS[R.color]};--pc:${pc}">
+      <div class="st-floor" aria-hidden="true"></div>
       <ol class="st-log">${log.slice(1).map(e => `<li>${e.c ? card(e.c, 'mini', '', e.c.c === null ? e.side === 'b' : e.c.c >= 4) : ''}<span>${h.esc(e.t)}</span></li>`).join('')}</ol>
-      <div class="st-arena ${flipping ? 'flipping' : ''}" style="${flipping ? since(fx.flipAt) : ''}"><div class="st-glow"></div>${arrows(R.dir < 0)}</div>
+      <div class="st-arena ${flipping ? 'flipping' : ''}" style="${flipping ? since(fx.flipAt) : ''}"><div class="st-ring"></div><div class="st-glow"></div>${arrows(R.dir < 0)}</div>
       <div class="st-top"><p class="st-turn">${curP ? h.face(curP, 'sm') : ''}<span>${T.turnOf(h.esc(name(R, R.cur)))}</span> · <span class="st-colorname">${T.colors[R.color]}</span></p>
         <p class="st-event">${L.card ? card(L.card, 'mini') : ''}${h.esc(event(R, T))}${R.pending ? ` · <b>${T.pending(R.pending)}</b>` : ''}</p></div>
       ${seats}
-      <div class="st-deck">${R.deckBack ? card(R.deckBack, 'b2', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) + card(R.deckBack, '', '', R.deckBack.c === null ? SIDE !== 'b' : R.deckBack.c >= 4) : back('b2') + back()}<small>${R.deckLeft}</small></div>
-      <div class="st-pile"><div class="halo"></div>${(R.under || []).map((f, i) => card(f, 'under', '', undefined, `--t:${tilt(f, i)}deg;--d:${tilt(f, i) * .7}px`)).join('')}
+      <div class="st-deck">${deckCard('b3')}${deckCard('b2')}${deckCard('')}<small>${R.deckLeft}</small></div>
+      <div class="st-pile"><div class="halo"></div>${impact ? `<div class="st-shockwave" style="${since(fx.at)}"></div><div class="st-sparks" style="${since(fx.at)}"><i></i><i></i><i></i><i></i><i></i><i></i></div>` : ''}${(R.under || []).map((f, i) => card(f, 'under', '', undefined, `--t:${tilt(f, i)}deg;--d:${tilt(f, i) * .7}px`)).join('')}
         ${R.top ? card(R.top, 'top') : ''}</div>
+      ${flipping ? `<div class="st-flipbanner" style="${since(fx.flipAt)}"><span>${h.esc(T.flipped(SIDE))}</span></div>` : ''}
       ${one ? `<div class="st-takeover" style="${since(fx.at)}"><div class="rays" style="${since(fx.at)}"></div><div class="tk-face" style="${since(fx.at)}">${h.face(one, 'xl')}</div><h2 style="${since(fx.at)}">${T.last}</h2><p>${h.esc(one.name)}</p></div>` : ''}
       ${sign ? `<div class="st-pop" style="${since(fx.at)}">${sign}${taker && !L.drew ? `<small>${h.esc(name(R, taker[0]))}</small>` : ''}</div>` : ''}
       <div class="timer" aria-hidden="true"><i></i><b></b></div></section>`;
@@ -274,7 +287,9 @@
     const me = R.players.find(p => p.id === R.me);
     const top = `<div class="me-bar">${h.face(me, 'sm')}<b class="nm">${h.esc(me?.name)}</b><span>${me?.score ?? 0}</span></div>`;
     if (R.phase === 'lobby') {
-      return `${top}<section class="phone center st-plobby"><h1 class="st-logo sm">${logo(T.name)}</h1><p>${R.canControl ? T.sub : T.waitStart}</p>${seatList(h, R, T, R.canControl)}
+      return `${top}<section class="phone center st-plobby"><h1 class="st-logo sm">${logo(T.name)}</h1>
+        <div class="room-code-pill"><span>${h.esc(R.code)}</span>${globalThis.roomQR ? `<details class="qr-toggle"><summary>QR</summary><div class="qr sm">${roomQR(h.joinUrl())}</div></details>` : ''}</div>
+        <p>${R.canControl ? T.sub : T.waitStart}</p>${seatList(h, R, T, R.canControl)}
         ${R.canControl ? `<button class="btn" data-act="st" data-t="bot" ${R.players.length >= 8 ? 'disabled' : ''}>${T.addBot}</button>${ruleBtns(R, T, true)}
         <button class="btn primary" data-act="st" data-t="start" ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwo : T.start}</button>` : ''}</section>`;
     }
@@ -293,16 +308,18 @@
     const fresh = new Set(prevHand ? R.hand.filter(c => !prevHand.has(c.id)).map(c => c.id) : []);
     prevHand = new Set(R.hand.map(c => c.id));
     const hand = sorted(R.hand), order = R.hand.filter(c => fresh.has(c.id)).map(c => c.id); // drawn order
+    const sideFlipped = Boolean(prevSide && prevSide !== SIDE);
+    prevSide = SIDE;
     const rows = hand.length > 14 ? [hand.slice(0, Math.ceil(hand.length / 2)), hand.slice(Math.ceil(hand.length / 2))] : [hand]; // a big hand takes two rows, so nothing runs off the screen
     return `${top}<section class="phone st-phone side-${SIDE} ${mine ? 'mine' : ''}" style="--tc:${COLORS[R.color]}">
-      <div class="st-opps">${others.map(p => `<span data-id="${p.id}" class="${p.id === R.cur ? 'now' : ''} ${p.count === 1 ? 'one' : ''} ${R.last?.card && R.last.by === p.id ? 'played' : ''} ${(R.last?.hit?.id || R.last?.caught) === p.id ? 'hit' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
+      <div class="st-opps">${others.map(p => `<span data-id="${p.id}" class="${p.id === R.cur ? 'now' : ''} ${p.count === 1 ? 'one' : ''} ${(R.last?.hit?.id || R.last?.caught) === p.id ? 'hit' : ''}">${h.face(p, 'xs')}<b>${p.count}</b></span>`).join('')}</div>
       <div class="st-mid">${R.top ? card(R.top, 'mid') : ''}<div><p class="st-status">${mine ? T.yourTurn : T.turnOf(h.esc(name(R, R.cur)))}</p>
         <p class="tiny">${T.colors[R.color]}${R.pending ? ` · <b class="st-pend">${T.pending(R.pending)}</b>` : ''}</p></div></div>
       ${others.filter(p => p.count === 1).map(p => `<p class="st-oneline">${h.face(p, 'xs')} ${h.esc(p.name)}: ${T.last}</p>`).join('')}
       <p class="st-evline">${R.last?.card ? card(R.last.card, 'mini') : ''}<span>${h.esc(event(R, T))}</span></p>
       ${R.last?.hit?.id === R.me || R.last?.caught === R.me ? `<p class="st-hitme">${T.youGot(R.last.hit?.n || 2)}</p>` : ''}
       ${mine ? '<div class="timer" aria-hidden="true"><i></i><b></b></div>' : ''}
-      ${rows.map(row => { const m = (row.length - 1) / 2, st = Math.min(4, 26 / Math.max(1, row.length)); return `<div class="hand" style="--n:${row.length}">${row.map((c, i) => card(c, `${ok.has(c.id) ? 'on' : 'off'} ${fresh.has(c.id) ? 'new' : ''}`,
+      ${rows.map(row => { const m = (row.length - 1) / 2, st = Math.min(4, 26 / Math.max(1, row.length)); return `<div class="hand ${sideFlipped ? 'side-flip' : ''}" style="--n:${row.length}">${row.map((c, i) => card(c, `${ok.has(c.id) ? 'on' : 'off'} ${fresh.has(c.id) ? 'new' : ''}`,
         ok.has(c.id) ? `data-act="st" data-t="play" data-v="${c.id}" role="button" tabindex="0"` : '', undefined,
         `--r:${((i - m) * st).toFixed(1)}deg;--y:${(Math.abs(i - m) ** 2 * st * 0.35).toFixed(1)}px${fresh.has(c.id) ? `;animation-delay:${order.indexOf(c.id) * 170}ms` : ''}`)).join('')}</div>`; }).join('')}
       <div class="st-actions"><button class="btn st-last ${me.safe ? 'done' : ''}" data-act="st" data-t="last">${T.last}</button><button class="btn st-catch" data-act="st" data-t="catch">${T.catchBtn}</button></div>
@@ -356,7 +373,7 @@
         { transform: 'rotate(-4deg)', filter: 'none' }], { duration: 760, easing: 'cubic-bezier(.25, .8, .3, 1)' });
     }
     const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
-    const deck = A.querySelector('.st-deck .sc:not(.b2)'), to = taker && seat(taker[0]);
+    const deck = A.querySelector('.st-deck .sc:not(.b2):not(.b3)'), to = taker && seat(taker[0]);
     if (!to || !deck) return;
     const flights = Math.min(taker[1], 12), [dx, dy] = mid(deck), w = deck.getBoundingClientRect().width;
     const [gx, gy] = mid(to.querySelector('.fan') || to);
@@ -402,6 +419,6 @@
   }
 
   // shared by app.js: a new room resets the local choices
-  const reset = () => { tvKey = ''; phoneFx.n = undefined; pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; };
+  const reset = () => { tvKey = ''; phoneFx.n = undefined; pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; prevSide = null; };
   globalThis.MasaStorm = { draw, click, reset, text: lang => TXT[lang] || TXT.en };
 })();

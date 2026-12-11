@@ -641,4 +641,16 @@ export const CARDS_FR = {
   "story-1icyqu3": "Quand le GPS a dit « Dans 500 mètres, embarquez dans l'avion », on s'est tous regardés.",
   "story-dwmmba": "Soudain, le tapis de course de la salle s'est mis à tourner à l'envers.",
   "story-1rszj5c": "En plein concert, le chanteur nous a tendu le micro et a dit : « À vous. »",
+  "who-496kl7": "Qui fait toujours une grimace sur les selfies de groupe ?",
+  "who-1mfrgbb": "Qui a le plus de captures d'écran improbables dans sa galerie ?",
+  "who-1n0987v": "Qui risque de devenir célèbre par accident un jour ?",
+  "draw-rc38va": "{name} s'est transformé en méchant de dessin animé ! Dessine-lui une moustache en croc, un masque et des sourcils diaboliques !",
+  "draw-ppkva7": "{name} est agent secret ! Dessine-lui des lunettes noires, une oreillette et un chapeau d'espion !",
+  "draw-1lye0as": "{name} a essayé de se déguiser mais c'est raté ! Dessine-lui un faux nez, des lunettes et une perruque ridicule !",
+  "selfie-7umy9x": "Regarde la caméra comme si tu venais d'entendre un gros secret croustillant !",
+  "selfie-d1gnqg": "Prends la pose comme une star surprise par les paparazzi sur le tapis rouge !",
+  "selfie-bzswvz": "Tu viens de te réveiller et tu réalises que la caméra est allumée ! Fais cette tête.",
+  "caption-1ck8596": "Avec quelle réplique de film {name} posterait cette photo ?",
+  "caption-1kjrza0": "Si cette photo passait au journal télévisé, quel serait le bandeau en bas ?",
+  "caption-759akb": "Quelle est la toute première pensée dans la tête de {name} à cet instant ?"
 };

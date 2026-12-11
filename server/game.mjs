@@ -183,10 +183,10 @@ export function seconds(r, name, data = {}) {
   const clamp = (v, lo, hi) => Math.round(Math.min(hi, Math.max(lo, v)));
   if (name === 'reveal') {
     const items = data.options?.length || data.gallery?.length || data.answers?.length || data.guesses?.length || n;
-    return clamp(7 + items * 1.6 + (data.story ? 6 : 0), 9, 24);
+    return clamp(5 + items * 1.1 + (data.story ? 4 : 0), 6, 13);
   }
-  if (name === 'standings') return clamp(6 + n * 0.9, 8, 14);
-  if (name === 'intro') return 9;
+  if (name === 'standings') return clamp(5 + n * 0.6, 6, 9);
+  if (name === 'intro') return 5;
   if (name === 'vote') return clamp(16 + (data.gallery?.length || n) * 4, 20, base);
   if (!ANSWER.includes(name) || ['fast', 'fastready'].includes(name)) return base;
   const text = String(data.prompt || '') + (data.options || []).join(' ');

@@ -142,6 +142,7 @@
 
   function apply(j) {
     if (!j?.state) return;
+    if (j.rev != null && rev && j.rev < rev) return;
     R = j.state;
     R.players.forEach(p => pic(p.image));
     rev = j.rev;
@@ -162,11 +163,11 @@
       if (e.status === 403 || e.status === 404) return leave(e.status === 404 ? t().roomGone : t().sessionGone);
       if (++fails > 2) { $('#net').textContent = t().net; $('#net').classList.remove('hidden'); }
     }
-    pollTimer = setTimeout(poll, document.hidden ? 3000 : 900);
+    pollTimer = setTimeout(poll, document.hidden ? 3000 : 500);
   }
 
   async function act(type, extra = {}) {
-    if (busy) return;
+    if (busy) return false;
     busy = true;
     try {
       const j = await call('/rooms/' + S.code + '/action', { type, ...extra, turn: R.turn, op: uid() });
@@ -174,8 +175,9 @@
       apply(j);
       return true;
     } catch (e) {
+      if (e.message === 'stale' || e.message === 'submitted') { poll(); return false; }
       toast(errText(e));
-      if (e.message === 'stale') poll();
+      return false;
     } finally {
       busy = false;
     }
@@ -183,8 +185,8 @@
 
   function leave(msg) {
     clearTimeout(pollTimer);
-    const wasTv = S.tv;
     S = {};
+    rev = 0;
     store.set('masa.session', null);
     R = null;
     closeSheet();
@@ -243,7 +245,7 @@
   // When time is nearly up, hand in whatever the player has made instead of losing it.
   let autoSentTurn = -1;
   function autoSend(ms) {
-    if (S.tv || !R || R.mine || ms > (R.phase === 'fast' ? 1200 : 2500) || autoSentTurn === R.turn || !R.needed.includes(R.me)) return;
+    if (busy || S.tv || !R || R.mine || ms > (R.phase === 'fast' ? 1200 : 2500) || autoSentTurn === R.turn || !R.needed.includes(R.me)) return;
     let value = null;
     if (canvasApi?.dirty()) value = canvasApi.export();
     else if (['word', 'caption', 'write', 'fast', 'story'].includes(R.phase)) value = $('#text')?.value.trim() || null;
@@ -270,10 +272,19 @@
   const picture = p => p?.image || (p ? avatarImage(p) : '');
 
   function exportCanvas(c, max = 85000) {
-    let q = 0.85;
-    let out = c.toDataURL('image/jpeg', q);
-    while (out.length > max && q > 0.25) out = c.toDataURL('image/jpeg', (q -= 0.1));
-    return out;
+    let cur = c;
+    for (let step = 0; step < 4; step++) {
+      let q = 0.85;
+      let out = cur.toDataURL('image/jpeg', q);
+      while (out.length > max && q > 0.25) out = cur.toDataURL('image/jpeg', (q -= 0.1));
+      if (out.length <= max || Math.max(cur.width, cur.height) <= 96) return out;
+      const next = document.createElement('canvas');
+      next.width = Math.max(1, Math.round(cur.width * 0.75));
+      next.height = Math.max(1, Math.round(cur.height * 0.75));
+      next.getContext('2d').drawImage(cur, 0, 0, next.width, next.height);
+      cur = next;
+    }
+    return cur.toDataURL('image/jpeg', 0.25);
   }
 
   // Keeps the photo's own shape (no crop); only the long side is scaled down.
@@ -300,9 +311,164 @@
   // a selfie taken on a phone with the front camera (desktop "capture" opens a file picker: leave those alone)
   const selfieInput = input => input.hasAttribute('capture') && matchMedia('(pointer: coarse)').matches;
 
-  // Photo filters the player picks on the phone; they are baked into the picture, so the TV shows exactly that.
-  const PHOTO_FX = ['none', 'bw', 'old', 'pop', 'cool', 'tall', 'wide', 'wave'];
-  function photoFx(img, key, max = 512) {
+  // Photo filters and props the player picks on the phone; baked into the picture so TV and phone show the exact same shot.
+  const PHOTO_FX = ['none', 'pop', 'bw', 'old', 'cool', 'bulge', 'pinch', 'swirl', 'mirror', 'tall', 'wide', 'wave', 'comic', 'pixel'];
+  const PHOTO_PROPS = ['none', 'polaroid', 'crown', 'shades', 'hat', 'hearts', 'fire', 'stars'];
+  const PROP_ICON = { none: '∅', polaroid: '🖼️', crown: '👑', shades: '🕶️', hat: '🎩', hearts: '💖', fire: '🔥', stars: '✨' };
+
+  function warpPixels(g, w, h, fn) {
+    const src = g.getImageData(0, 0, w, h), out = g.createImageData(w, h);
+    const s = src.data, o = out.data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const [sx, sy] = fn(x, y, w, h);
+        const ix = Math.min(w - 1, Math.max(0, Math.round(sx)));
+        const iy = Math.min(h - 1, Math.max(0, Math.round(sy)));
+        const dst = (y * w + x) * 4, srcIdx = (iy * w + ix) * 4;
+        o[dst] = s[srcIdx]; o[dst + 1] = s[srcIdx + 1]; o[dst + 2] = s[srcIdx + 2]; o[dst + 3] = 255;
+      }
+    }
+    g.putImageData(out, 0, 0);
+  }
+
+  function drawStar(g, cx, cy, r, spikes = 4, inner = 0.42) {
+    g.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const rad = i % 2 ? r * inner : r;
+      const a = (i * Math.PI) / spikes - Math.PI / 2;
+      g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    g.closePath();
+    g.fill();
+  }
+
+  function drawHeart(g, cx, cy, s) {
+    g.beginPath();
+    g.moveTo(cx, cy + s * 0.35);
+    g.bezierCurveTo(cx - s * 0.9, cy - s * 0.2, cx - s * 0.55, cy - s * 0.95, cx, cy - s * 0.32);
+    g.bezierCurveTo(cx + s * 0.55, cy - s * 0.95, cx + s * 0.9, cy - s * 0.2, cx, cy + s * 0.35);
+    g.fill();
+  }
+
+  function drawProp(g, w, h, prop) {
+    if (!prop || prop === 'none') return;
+    const s = Math.min(w, h);
+    g.save();
+    if (prop === 'polaroid') {
+      const snap = document.createElement('canvas');
+      snap.width = w; snap.height = h;
+      snap.getContext('2d').drawImage(g.canvas, 0, 0);
+      g.fillStyle = '#f8f5ec';
+      g.fillRect(0, 0, w, h);
+      const pad = Math.round(s * 0.065), bot = Math.round(s * 0.2);
+      const iw = w - pad * 2, ih = h - pad - bot;
+      g.fillStyle = '#14172a';
+      g.fillRect(pad - 2, pad - 2, iw + 4, ih + 4);
+      g.drawImage(snap, pad, pad, iw, ih);
+      g.fillStyle = 'rgba(255, 224, 130, 0.72)';
+      g.save();
+      g.translate(w * 0.5, pad * 0.45);
+      g.rotate(-0.04);
+      g.fillRect(-w * 0.14, -pad * 0.36, w * 0.28, pad * 0.72);
+      g.restore();
+      g.fillStyle = '#ff5d8f';
+      drawHeart(g, w * 0.5, h - bot * 0.48, s * 0.032);
+    } else if (prop === 'crown') {
+      g.translate(w * 0.5, h * 0.13);
+      g.rotate(-0.07);
+      const cw = s * 0.34, ch = s * 0.18;
+      g.fillStyle = '#ffd166';
+      g.strokeStyle = '#6b3e00';
+      g.lineWidth = Math.max(2, s * 0.014);
+      g.beginPath();
+      g.moveTo(-cw * 0.5, ch * 0.45);
+      g.lineTo(-cw * 0.55, -ch * 0.35);
+      g.lineTo(-cw * 0.22, ch * 0.05);
+      g.lineTo(0, -ch * 0.55);
+      g.lineTo(cw * 0.22, ch * 0.05);
+      g.lineTo(cw * 0.55, -ch * 0.35);
+      g.lineTo(cw * 0.5, ch * 0.45);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      for (const [gx, gy, col] of [[-cw * 0.3, ch * 0.2, '#ff5d8f'], [0, ch * 0.12, '#00bbf9'], [cw * 0.3, ch * 0.2, '#2ec4b6']]) {
+        g.fillStyle = col;
+        g.beginPath(); g.arc(gx, gy, s * 0.022, 0, Math.PI * 2); g.fill();
+      }
+    } else if (prop === 'shades') {
+      const y = h * 0.36, gw = s * 0.24, gh = s * 0.12, gap = s * 0.045;
+      g.fillStyle = '#111422';
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = Math.max(2, s * 0.012);
+      for (const sx of [w * 0.5 - gap - gw, w * 0.5 + gap]) {
+        g.beginPath();
+        g.roundRect ? g.roundRect(sx, y, gw, gh, s * 0.028) : g.rect(sx, y, gw, gh);
+        g.fill();
+        g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.42)';
+        g.fillRect(sx + gw * 0.18, y + gh * 0.18, gw * 0.22, gh * 0.22);
+        g.fillStyle = '#111422';
+      }
+      g.fillRect(w * 0.5 - gap, y + gh * 0.22, gap * 2, s * 0.025);
+    } else if (prop === 'hat') {
+      g.translate(w * 0.5, h * 0.14);
+      g.rotate(0.06);
+      g.fillStyle = '#181a2a';
+      g.strokeStyle = '#090a12';
+      g.lineWidth = Math.max(2, s * 0.012);
+      g.fillRect(-s * 0.16, -s * 0.12, s * 0.32, s * 0.18);
+      g.strokeRect(-s * 0.16, -s * 0.12, s * 0.32, s * 0.18);
+      g.fillStyle = '#ff5d8f';
+      g.fillRect(-s * 0.16, s * 0.01, s * 0.32, s * 0.045);
+      g.fillStyle = '#181a2a';
+      g.beginPath(); g.ellipse(0, s * 0.065, s * 0.27, s * 0.036, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (prop === 'hearts') {
+      for (const [hx, hy, hs, col, rot] of [
+        [w * 0.16, h * 0.2, s * 0.09, '#ff5d8f', -0.25],
+        [w * 0.84, h * 0.18, s * 0.075, '#ff85a1', 0.22],
+        [w * 0.14, h * 0.8, s * 0.07, '#ff70a6', 0.18],
+        [w * 0.85, h * 0.82, s * 0.095, '#ff477e', -0.2],
+        [w * 0.5, h * 0.1, s * 0.055, '#ffd166', 0]
+      ]) {
+        g.save(); g.translate(hx, hy); g.rotate(rot); g.fillStyle = col;
+        drawHeart(g, 0, 0, hs); g.restore();
+      }
+    } else if (prop === 'fire') {
+      const grad = g.createLinearGradient(0, h * 0.62, 0, h);
+      grad.addColorStop(0, 'rgba(255,90,30,0)');
+      grad.addColorStop(1, 'rgba(255,60,20,0.45)');
+      g.fillStyle = grad; g.fillRect(0, h * 0.62, w, h * 0.38);
+      for (let i = 0; i < 9; i++) {
+        const fx = (i + 0.5) * (w / 9), fh = s * (0.14 + (i % 3) * 0.045);
+        g.fillStyle = i % 2 ? '#ff6b2b' : '#ff9f1c';
+        g.beginPath();
+        g.moveTo(fx - s * 0.08, h);
+        g.quadraticCurveTo(fx - s * 0.04, h - fh * 0.7, fx, h - fh);
+        g.quadraticCurveTo(fx + s * 0.04, h - fh * 0.7, fx + s * 0.08, h);
+        g.fill();
+        g.fillStyle = '#ffe066';
+        g.beginPath();
+        g.moveTo(fx - s * 0.04, h);
+        g.quadraticCurveTo(fx, h - fh * 0.55, fx + s * 0.04, h);
+        g.fill();
+      }
+    } else if (prop === 'stars') {
+      for (const [sx, sy, sr, col] of [
+        [w * 0.15, h * 0.16, s * 0.075, '#ffd166'],
+        [w * 0.85, h * 0.18, s * 0.085, '#00bbf9'],
+        [w * 0.24, h * 0.28, s * 0.04, '#ffffff'],
+        [w * 0.78, h * 0.78, s * 0.075, '#ffd166'],
+        [w * 0.16, h * 0.82, s * 0.065, '#ff5d8f'],
+        [w * 0.5, h * 0.09, s * 0.055, '#ffe66d']
+      ]) {
+        g.fillStyle = col;
+        drawStar(g, sx, sy, sr, 4, 0.36);
+      }
+    }
+    g.restore();
+  }
+
+  function photoFx(img, key, max = 512, prop = 'none') {
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
     const c = document.createElement('canvas');
@@ -311,20 +477,67 @@
     const W = img.naturalWidth, H = img.naturalHeight;
     if (key === 'tall') g.drawImage(img, 0, H * .17, W, H * .66, 0, 0, w, h); // the middle band stretched: a long face
     else if (key === 'wide') g.drawImage(img, W * .17, 0, W * .66, H, 0, 0, w, h); // a wide face
-    else if (key === 'wave') {
+    else if (key === 'mirror') {
+      const hw = Math.floor(w / 2);
+      g.drawImage(img, 0, 0, W / 2, H, 0, 0, hw, h);
+      g.save();
+      g.translate(w, 0);
+      g.scale(-1, 1);
+      g.drawImage(img, 0, 0, W / 2, H, 0, 0, w - hw, h);
+      g.restore();
+    } else if (key === 'pixel') {
+      const pw = Math.max(12, Math.round(w / 14)), ph = Math.max(12, Math.round(h / 14));
+      const tmp = document.createElement('canvas');
+      tmp.width = pw; tmp.height = ph;
+      tmp.getContext('2d').drawImage(img, 0, 0, pw, ph);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(tmp, 0, 0, w, h);
+      g.imageSmoothingEnabled = true;
+    } else if (key === 'wave') {
       g.drawImage(img, 0, 0, w, h);
-      const src = g.getImageData(0, 0, w, h), out = g.createImageData(w, h);
-      for (let y = 0; y < h; y++) {
-        const dx = Math.round(Math.sin(y / h * Math.PI * 3) * w * .06);
-        for (let x = 0; x < w; x++) {
-          const sx = Math.min(w - 1, Math.max(0, x + dx)), o = (y * w + x) * 4, i = (y * w + sx) * 4;
-          out.data[o] = src.data[i]; out.data[o + 1] = src.data[i + 1]; out.data[o + 2] = src.data[i + 2]; out.data[o + 3] = 255;
+      warpPixels(g, w, h, (x, y) => [x + Math.sin(y / h * Math.PI * 3) * w * .06, y]);
+    } else if (key === 'bulge' || key === 'pinch' || key === 'swirl') {
+      g.drawImage(img, 0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.5, R = Math.min(w, h) * 0.48;
+      warpPixels(g, w, h, (x, y) => {
+        const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
+        if (r >= R || r < 1e-3) return [x, y];
+        const t = r / R;
+        if (key === 'bulge') {
+          const factor = 1 - 0.52 * (1 - t * t);
+          return [cx + dx * factor, cy + dy * factor];
         }
-      }
-      g.putImageData(out, 0, 0);
+        if (key === 'pinch') {
+          const factor = 1 + 0.62 * (1 - t);
+          return [cx + dx * factor, cy + dy * factor];
+        }
+        const a = (1 - t) * 2.5, ca = Math.cos(a), sa = Math.sin(a);
+        return [cx + dx * ca - dy * sa, cy + dx * sa + dy * ca];
+      });
     } else {
       g.drawImage(img, 0, 0, w, h);
-      if (key !== 'none') {
+      if (key === 'comic') {
+        const d = g.getImageData(0, 0, w, h), p = d.data;
+        const copy = new Uint8ClampedArray(p);
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            const r = copy[i], gr = copy[i + 1], b = copy[i + 2];
+            const rx = copy[(y * w + Math.min(w - 1, x + 2)) * 4 + 1];
+            const ry = copy[(Math.min(h - 1, y + 2) * w + x) * 4 + 1];
+            const edge = Math.abs(gr - rx) + Math.abs(gr - ry) > 46;
+            if (edge) {
+              p[i] = 18; p[i + 1] = 20; p[i + 2] = 36;
+            } else {
+              const l = .3 * r + .59 * gr + .11 * b;
+              p[i] = Math.round(((l + (r - l) * 1.65)) / 52) * 52;
+              p[i + 1] = Math.round(((l + (gr - l) * 1.65)) / 52) * 52;
+              p[i + 2] = Math.round(((l + (b - l) * 1.65)) / 52) * 52;
+            }
+          }
+        }
+        g.putImageData(d, 0, 0);
+      } else if (key !== 'none') {
         const d = g.getImageData(0, 0, w, h), p = d.data;
         for (let i = 0; i < p.length; i += 4) {
           const r = p[i], gr = p[i + 1], b = p[i + 2], l = .3 * r + .59 * gr + .11 * b;
@@ -338,14 +551,28 @@
         g.putImageData(d, 0, 0);
       }
     }
+    drawProp(g, w, h, prop);
     return c;
   }
-  // a fresh photo: keep the original so filters can be swapped, and make a small preview for every filter
+
+  function fxThumbsOf(img) {
+    return Object.fromEntries(PHOTO_FX.map(key => [key, photoFx(img, key, 96).toDataURL('image/jpeg', .72)]));
+  }
+  function fxStudioHtml(T, thumbs, fxKey, propKey, fxAct, propAct) {
+    return `<div class="fx-studio">
+      <div class="fx-head"><span class="tiny">${T.filters}</span></div>
+      <div class="fx-strip" role="radiogroup" aria-label="${T.filters}">${PHOTO_FX.map(key => `<button type="button" class="fx-chip ${key === fxKey ? 'on' : ''}" data-act="${fxAct}" data-v="${key}" role="radio" aria-checked="${key === fxKey}"><img src="${thumbs[key]}" alt=""><small>${T.fx[key]}</small></button>`).join('')}</div>
+      <div class="fx-head"><span class="tiny">${T.propsLabel}</span></div>
+      <div class="fx-strip prop-strip" role="radiogroup" aria-label="${T.propsLabel}">${PHOTO_PROPS.map(key => `<button type="button" class="fx-chip prop-chip ${key === propKey ? 'on' : ''}" data-act="${propAct}" data-v="${key}" role="radio" aria-checked="${key === propKey}"><span class="prop-ico">${PROP_ICON[key]}</span><small>${T.props[key]}</small></button>`).join('')}</div>
+    </div>`;
+  }
+  // a fresh photo: keep the original so filters & props can be swapped, and make a small preview for every filter
   async function takePhoto(dataUrl) {
     photoSrc = await loadImg(dataUrl);
     photoKey = 'none';
+    photoProp = 'none';
     photo = dataUrl;
-    photoThumbs = Object.fromEntries(PHOTO_FX.map(key => [key, photoFx(photoSrc, key, 96).toDataURL('image/jpeg', .7)]));
+    photoThumbs = fxThumbsOf(photoSrc);
   }
 
   // ---------- narrator (TV only) ----------
@@ -395,7 +622,7 @@
     if (R.turn === lastTurn) return;
     lastTurn = R.turn;
     jokerOn = false;
-    photo = ''; photoSrc = null;
+    photo = ''; photoSrc = null; photoKey = 'none'; photoProp = 'none';
     const d = R.data;
     const k = R.phase;
     const T = t();
@@ -584,14 +811,15 @@
         <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}</div>${timer()}</section>`;
     }
     if (k === 'reveal') {
-      return `<section class="tv reveal">${header()}<p class="eyebrow">${T.phase[d.kind] || ''}</p><h2 class="prompt sm">${esc(d.prompt)}</h2>
+      const banner = revealBanner(d, T);
+      return `<section class="tv reveal">${header()}<p class="eyebrow">${T.phase[d.kind] || ''}</p><h2 class="prompt sm">${esc(d.prompt)}</h2>${banner}
         <div class="split"><div class="main">${revealBody()}</div><aside>${scoreboard(d.points)}</aside></div>
         <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}</div>${timer()}</section>`;
     }
     const focus = pl(d.focus);
     let body = '';
     const ownPic = d.image ? `<img class="photo-big own-pic" ${srcOf(d.image)} alt="">` : '';
-    if (k === 'who' || k === 'author') body = `${ownPic}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'lg')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
+    if (k === 'who' || k === 'author') body = `${ownPic}${k === 'author' ? `<blockquote class="quote">“${esc(d.text)}”</blockquote>` : ''}<div class="grid players">${R.players.map((p, i) => `<div class="pcard" style="--tilt:${tiltDeg(i)}">${face(p, 'lg')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
     const card = `<div class="focus-card">${face(focus, 'lg')}<b>${nm(d.focus)}</b></div>`;
     if (k === 'guess' || k === 'picture' || k === 'truth') body = `<div class="focus-row">${card}${optionGrid(d.options)}</div>`;
     if (k === 'rather') body = `<div class="focus-row">${card}${optionGrid(d.options, () => '', 'two')}</div>`;
@@ -605,20 +833,39 @@
     if (k === 'selfie') body = `<p class="hint big-emoji">${icon('poser')}</p><p class="hint">${T.tvSelfie}</p>`;
     if (k === 'mimic') body = `<div class="mimic-wrap">${mimicPic(d.target)}</div><p class="hint">${T.tvMimic}</p>`;
     if (k === 'final') body = `<p class="hint big-emoji">${icon('brush')}</p><p class="hint">${T.tvFinal(d.leg, d.legs)}</p>`;
-    if (k === 'vote') body = `<div class="grid gallery">${d.gallery.map((g, i) => `<figure>${media(g)}<figcaption>${String.fromCharCode(65 + i)}${g.subject ? ' · ' + nm(g.subject) : ''}</figcaption></figure>`).join('')}</div>`;
+    if (k === 'vote') body = `<div class="grid gallery">${d.gallery.map((g, i) => `<figure style="--tilt:${tiltDeg(i)}">${media(g)}<figcaption>${String.fromCharCode(65 + i)}${g.subject ? ' · ' + nm(g.subject) : ''}</figcaption></figure>`).join('')}</div>`;
     if (k === 'fastready') body = `<p class="hint big-emoji">${icon('timer')}</p><p class="hint">${T.tvFastReady}</p>`;
     if (k === 'fast') body = `<p class="hint">${T.tvFast}</p>`;
-    if (k === 'buyer') body = `${product(d.product)}<div class="grid players">${R.players.map(p => `<div class="pcard">${face(p, 'md')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
+    if (k === 'buyer') body = `${product(d.product)}<div class="grid players">${R.players.map((p, i) => `<div class="pcard" style="--tilt:${tiltDeg(i)}">${face(p, 'md')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
     if (k === 'estimate') body = `<p class="hint">${T.tvEstimate(esc(d.unit))}</p>`;
     if (k === 'quiz') body = `<p class="eyebrow">${T.levels[d.level - 1]}</p>${optionGrid(d.options)}`;
     if (k === 'impostor') body = `<div class="giant-word">${esc(d.category)}</div><p class="hint">${T.tvImpostor}</p>`;
-    if (k === 'impostorvote') body = `<h2>${T.impostorWho}</h2><div class="grid gallery">${d.gallery.map(g => `<figure>${media(g)}<figcaption>${nm(g.by)}</figcaption></figure>`).join('')}</div>`;
+    if (k === 'impostorvote') body = `<h2>${T.impostorWho}</h2><div class="grid gallery">${d.gallery.map((g, i) => `<figure style="--tilt:${tiltDeg(i)}">${media(g)}<figcaption>${nm(g.by)}</figcaption></figure>`).join('')}</div>`;
     if (k === 'zoom') body = `<div class="zoom-box"><img ${srcOf(d.image)} alt="" style="--cx:${d.cx * 100}%;--cy:${d.cy * 100}%;animation-duration:${R.timer}s;animation-delay:-${elapsed()}s"></div><p class="hint">${T.zoomHint}</p>`;
     if (k === 'story') body = `<p class="hint">${T.tvStory}</p><div class="center">${face(pl(d.writer), 'lg')}<h2>${T.storyWriting(nm(d.writer))}</h2><p class="tiny">${T.storyStep(d.step, d.steps)}</p></div>`;
     if (k === 'vote' && d.story) body = story(d.story) + body;
     const by = d.by ? `<p class="tiny center-t">${T.customBy(nm(d.by))}</p>` : '';
     return `<section class="tv play">${header()}<p class="eyebrow">${T.phase[k]}</p><h1 class="prompt">${esc(d.prompt)}</h1>${by}
       ${body}${k === 'author' && d.left ? `<p class="tiny center-t">${T.left(d.left)}</p>` : ''}${waiting()}${timer()}</section>`;
+  }
+
+  const tiltDeg = i => ((i % 2 ? 1 : -1) * (0.9 + (i * 7) % 13 * 0.12)).toFixed(1) + 'deg';
+  function revealBanner(d, T) {
+    if (!T.react) return '';
+    let msg = '';
+    if ((d.kind === 'who' || d.kind === 'buyer') && d.counts) {
+      const total = Object.keys(d.picks || {}).length;
+      const nonZero = Object.values(d.counts).filter(Boolean);
+      const max = Math.max(0, ...nonZero);
+      if (total >= 2 && max === total) msg = T.react.unanimous;
+      else if (nonZero.length >= 3) msg = T.react.split;
+    } else if (d.options && isFocusQ(d.kind, d) && d.truth !== null) {
+      const others = Object.entries(d.picks || {}).filter(([id]) => id !== d.focus);
+      if (others.length >= 2 && others.every(([, v]) => v === d.truth)) msg = T.react.mindRead;
+    } else if ((d.kind === 'impostor' && !d.caught) || (d.kind === 'author' && Object.values(d.picks || {}).filter(v => v === d.author).length === 0)) {
+      msg = T.react.fooled;
+    }
+    return msg ? `<div class="react-banner">${esc(msg)}</div>` : '';
   }
 
   // Who picked what: a photo + name chip per voter, so the room can read it from the sofa.
@@ -652,7 +899,7 @@
     if (d.kind === 'who' || d.kind === 'buyer') {
       const ranked = R.players.map(p => ({ p, n: d.counts[p.id] || 0 })).sort((a, b) => b.n - a.n);
       const max = Math.max(1, ...ranked.map(x => x.n));
-      return `<div class="vote-board ${ranked.length > 4 ? 'many' : ''}">${ranked.map(({ p, n }, i) => `<div class="vcard ${n && n === max ? 'win' : ''} ${n ? '' : 'none'}" style="--i:${i}">
+      return `<div class="vote-board ${ranked.length > 4 ? 'many' : ''}">${ranked.map(({ p, n }, i) => `<div class="vcard ${n && n === max ? 'win' : ''} ${n ? '' : 'none'}" style="--i:${i};--tilt:${tiltDeg(i)}">
         <div class="vwho">${face(p, 'lg')}<b class="vcount">${n}</b><span class="vname">${esc(p.name)}</span></div>
         <div class="vtray voters">${pickers(d.picks, p.id)}</div></div>`).join('')}</div>`;
     }
@@ -695,9 +942,11 @@
     return `<section class="tv lobby">
       <div class="join-box">
         <h1 class="logo"><img class="art-logo" src="scenes/logo.webp" alt="MASA!"></h1>
+        <p class="eyebrow game-badge">${T.partyName}</p>
         <p class="lead">${T.scan(esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
         <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div>
         <div class="code" aria-label="${T.room(R.code)}">${esc(R.code)}</div>
+        <button class="btn play-here" data-act="play-here">${T.playHere}</button>
       </div>
       <div class="lobby-side">
         <h2>${T.players} <small>${R.players.length}/8</small></h2>
@@ -736,7 +985,7 @@
   // ================= PHONE =================
   let jokerOn = false;
   let canvasApi = null;
-  let photo = '', photoSrc = null, photoKey = 'none', photoThumbs = {};
+  let photo = '', photoSrc = null, photoKey = 'none', photoProp = 'none', photoThumbs = {};
   let selfDraw = -1; // the turn in which this player chose to draw themselves instead of a selfie
 
   function phoneKey() {
@@ -764,7 +1013,9 @@
 
   function phoneLobby(top) {
     const T = t();
-    return `${top}<section class="phone center"><div class="big-emoji">${icon('sofa')}</div><h1>${T.inside}</h1><p>${T.onTv}</p>
+    return `${top}<section class="phone center"><div class="big-emoji">${icon('sofa')}</div><h1>${T.inside}</h1>
+      <div class="room-code-pill"><span>${esc(R.code)}</span>${globalThis.roomQR ? `<details class="qr-toggle"><summary>QR</summary><div class="qr sm">${roomQR(joinUrl())}</div></details>` : ''}</div>
+      <p>${T.onTv}</p>
       <div class="waiting">${R.players.map(x => `<div class="w done">${face(x, 'sm')}<span class="nm">${esc(x.name)}</span></div>`).join('')}</div>
       ${R.canControl
         ? `<p class="eyebrow">${T.captain}</p>${langButtons(true)}
@@ -797,10 +1048,10 @@
     if (k === 'reveal') {
       const got = d.points[R.me] || 0;
       const mine = d.picks?.[R.me];
-      const pickLabel = mine === undefined ? '' : PICK_PLAYER.includes(d.kind) ? `${face(pl(mine), 'sm')}${nm(mine)}` : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
+      const pickLabel = mine == null ? '' : PICK_PLAYER.includes(d.kind) ? `${face(pl(mine), 'sm')}${nm(mine)}` : d.options ? esc(d.options[mine]) : d.kind === 'scale' ? mine
         : (() => { const g = (d.gallery || []).find(g => g.key === mine); return !g ? (typeof mine === 'object' || String(mine).length > 60 ? '' : esc(String(mine))) : g.img ? `<img class="pick-thumb" ${srcOf(g.img)} alt="">` : esc(g.text); })();
       return `${top}<section class="phone center"><div class="score-coin ${got ? 'hit' : 'miss'}">${got ? '+' + got : '0'}</div><h1>${got ? T.plus(got) : T.noLuck}</h1>
-        ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${readyBtn()}</section>`;
+        ${pickLabel !== '' ? `<p class="your-pick">${T.yourPick(pickLabel)}</p>` : ''}<p>${d.jokers?.includes(R.me) ? T.usedJoker : ''}${T.resultsTv}</p>${readyBtn()}<div class="phone-reveal">${revealBody()}</div></section>`;
     }
     if (k === 'end') {
       const rank = d.ranking.findIndex(x => x.id === R.me) + 1;
@@ -828,7 +1079,7 @@
     const textForm = (extra = '') => `${extra}<form class="stack" data-form="text"><input id="text" maxlength="80" autocomplete="off" placeholder="${T.wordPh}" required>
         <button class="btn primary">${T.send}</button></form></section>`;
     const camera = extra => `${extra}<div class="photo">${photo ? `<img src="${photo}" alt="">` : '<span>📷</span>'}</div>
-        ${photoSrc ? `<div class="fx-strip" role="radiogroup" aria-label="${T.filters}">${PHOTO_FX.map(key => `<button class="fx-chip ${key === photoKey ? 'on' : ''}" data-act="fx" data-v="${key}" role="radio" aria-checked="${key === photoKey}"><img src="${photoThumbs[key]}" alt=""><small>${T.fx[key]}</small></button>`).join('')}</div>` : ''}
+        ${photoSrc ? fxStudioHtml(T, photoThumbs, photoKey, photoProp, 'fx', 'prop') : ''}
         <label class="btn">${photo ? T.retake : T.openCam}<input id="cam" class="pic-in" type="file" accept="image/*" capture="user" hidden></label>
         <button class="btn primary" data-act="send-photo" ${photo ? '' : 'disabled'}>${T.send}</button>
         <div class="no-cam"><p class="tiny">${T.cameraAlt}</p><div class="seg">
@@ -1135,7 +1386,7 @@
 
   // ================= HOME & JOIN =================
   let joinAvatar = Math.floor(Math.random() * AV.length);
-  let joinImage = '';
+  let joinImage = '', joinSrc = null, joinFx = 'none', joinProp = 'none', joinThumbs = {};
 
   function home() {
     if (packaged && !params.has('room')) return createRoom();
@@ -1164,7 +1415,7 @@
       </div>
       ${note}
       <div class="cards" ${playable ? '' : 'hidden'}>
-        <button class="card-btn tv-card" data-act="tv" data-auto><span class="card-ic" aria-hidden="true">📺</span><b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
+        <button class="card-btn party-btn" data-act="tv" data-auto><span class="mini-polaroids" aria-hidden="true"><i></i><i></i></span><b>${T.partyName}</b><small>${T.partySub}</small></button>
         <button class="card-btn storm-btn" data-act="tv-storm"><span class="mini-cards" aria-hidden="true"><i></i><i></i><i></i></span><b>${globalThis.MasaStorm?.text(lang()).name}</b><small>${globalThis.MasaStorm?.text(lang()).sub}</small></button>
         <form class="card-btn join-card" data-form="code"><span class="card-ic" aria-hidden="true">📱</span><b>${T.joinBtn}</b>
           <input id="code" maxlength="5" placeholder="${T.codePh}" autocomplete="off" autocapitalize="characters" value="${esc(params.get('room') || '')}" aria-label="${T.codePh}">
@@ -1177,6 +1428,22 @@
     A.querySelector('[data-auto]')?.focus();
   }
 
+  function syncStudioUi(imgSel, dataUrl, fxAct, fxKey, propAct, propKey, btn) {
+    const img = $(imgSel, A);
+    if (img) img.src = dataUrl;
+    for (const el of A.querySelectorAll(`[data-act="${fxAct}"]`)) {
+      const on = el.dataset.v === fxKey;
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-checked', on);
+    }
+    for (const el of A.querySelectorAll(`[data-act="${propAct}"]`)) {
+      const on = el.dataset.v === propKey;
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-checked', on);
+    }
+    btn?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+
   function joinForm(code) {
     screen = () => { const n = $('#name')?.value; joinForm(code); if (n) $('#name').value = n; };
     document.body.classList.remove('at-home', 'at-lobby');
@@ -1187,6 +1454,7 @@
       <p class="eyebrow">${T.room(esc(code))}</p><h1>${T.whoPlaying}</h1>
       <form class="stack" data-form="join" data-code="${esc(code)}">
         <label class="photo-add ${joinImage ? 'has' : ''}">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="cam">📷</span><b>${T.tapPhoto}</b>`}<input id="jcam" type="file" accept="image/*" capture="user" hidden></label>
+        ${joinSrc ? fxStudioHtml(T, joinThumbs, joinFx, joinProp, 'jfx', 'jprop') : ''}
         ${joinImage ? `<button type="button" class="link" data-act="photo">${T.selfieRetake}</button>` : ''}
         <p class="tiny">${T.selfieNote}</p>
         <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
@@ -1194,7 +1462,13 @@
       </form><button type="button" class="link" data-act="home">${T.homeBtn}</button></section>`;
     $('#jcam').onchange = async e => {
       if (!e.target.files[0]) return;
-      try { joinImage = await fileToImage(e.target.files[0], 512, selfieInput(e.target)); } catch { toast(t().photoFail); }
+      try {
+        const raw = await fileToImage(e.target.files[0], 512, selfieInput(e.target));
+        joinSrc = await loadImg(raw);
+        joinFx = 'none'; joinProp = 'none';
+        joinThumbs = fxThumbsOf(joinSrc);
+        joinImage = raw;
+      } catch { toast(t().photoFail); }
       screen();
     };
   }
@@ -1202,6 +1476,7 @@
   async function createRoom(game = S.game || store.get('masa.game') || '') {
     screen = () => createRoom(game);
     store.set('masa.game', game || null);
+    rev = 0;
     tvKey = '';
     tvSceneKey = '';
     globalThis.MasaStorm?.reset();
@@ -1281,6 +1556,16 @@
   const handlers = {
     tv: () => { store.set('masa.session', null); S = {}; createRoom(''); },
     'tv-storm': () => { store.set('masa.session', null); S = {}; createRoom('storm'); },
+    'play-here': () => {
+      if (!R?.code) return;
+      clearTimeout(pollTimer);
+      const code = R.code;
+      R = null; S = {}; rev = 0; lastKey = ''; tvKey = ''; tvSceneKey = '';
+      store.set('masa.session', null);
+      document.body.classList.remove('is-tv', 'at-lobby', 'storm-on');
+      history.replaceState(null, '', location.pathname + '?room=' + code);
+      joinForm(code);
+    },
     st: b => globalThis.MasaStorm.click(b, stormHelp),
     where: b => { store.set('masa.where', b.dataset.v); home(); },
     retry: () => createRoom(),
@@ -1298,7 +1583,13 @@
     kick: b => act('remove', { id: b.dataset.id }),
     leave: () => leave(),
     joker: b => { jokerOn = !jokerOn; b.classList.toggle('on', jokerOn); b.setAttribute('aria-pressed', jokerOn); },
-    ans: b => submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v),
+    ans: b => {
+      if (busy) return;
+      b.classList.add('launching');
+      sfx('tap');
+      navigator.vibrate?.(20);
+      submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v).then(ok => { if (!ok) b.classList.remove('launching'); });
+    },
     color: b => { pen(b)?.color(b.dataset.v); markOn('.palette .sw', b); },
     size: b => { pen(b)?.size(Number(b.dataset.v)); markOn('.sizes .size-dot', b); },
     tool: b => { pen(b)?.tool(b.dataset.v); markOn('.toolbar [data-act=tool]', b); },
@@ -1309,7 +1600,10 @@
     big: b => { const on = b.closest('.paint-area').classList.toggle('full'); b.setAttribute('aria-pressed', on); pen(b)?.unzoom(); fitPhone(); },
     'send-canvas': () => canvasApi && submit(canvasApi.export()),
     'send-photo': () => photo && submit(photo),
-    fx: b => { if (!photoSrc) return; photoKey = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey), 60000); lastKey = ''; draw(); $('.fx-chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
+    fx: b => { if (!photoSrc) return; photoKey = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey, 512, photoProp), 60000); syncStudioUi('.photo img', photo, 'fx', photoKey, 'prop', photoProp, b); },
+    prop: b => { if (!photoSrc) return; photoProp = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey, 512, photoProp), 60000); syncStudioUi('.photo img', photo, 'fx', photoKey, 'prop', photoProp, b); },
+    jfx: b => { if (!joinSrc) return; joinFx = b.dataset.v; joinImage = exportCanvas(photoFx(joinSrc, joinFx, 512, joinProp), 60000); syncStudioUi('.photo-add img', joinImage, 'jfx', joinFx, 'jprop', joinProp, b); },
+    jprop: b => { if (!joinSrc) return; joinProp = b.dataset.v; joinImage = exportCanvas(photoFx(joinSrc, joinFx, 512, joinProp), 60000); syncStudioUi('.photo-add img', joinImage, 'jfx', joinFx, 'jprop', joinProp, b); },
     'self-draw': () => { selfDraw = R.turn; lastKey = ''; draw(); },
     skip: async () => { if (await act('answer', { skip: true })) toast(t().skipped); },
     ready: async b => { b.disabled = true; await act('ready'); },
@@ -1321,10 +1615,12 @@
   const pen = b => (b?.closest('#sheet') ? sheetCanvas : canvasApi);
 
   async function submit(value) {
-    if (await act('answer', { value, joker: jokerOn })) {
+    const ok = await act('answer', { value, joker: jokerOn });
+    if (ok) {
       sfx('submit');
       navigator.vibrate?.(30);
     }
+    return !!ok;
   }
 
   document.addEventListener('click', e => {
@@ -1371,8 +1667,11 @@
         const code = f.dataset.code;
         const j = await call('/rooms/' + code + '/join', { name, avatar: joinAvatar, image: joinImage || undefined }, '');
         store.set('masa.name', name);
+        joinImage = ''; joinSrc = null; joinFx = 'none'; joinProp = 'none'; joinThumbs = {};
+        rev = 0;
         S = { code, token: j.token, tv: false };
         store.set('masa.session', S);
+        history.replaceState(null, '', location.pathname + '?room=' + code);
         sfx('join');
         apply(j);
         poll();

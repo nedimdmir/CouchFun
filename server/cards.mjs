@@ -690,7 +690,20 @@ export const CARDS = [
   cardDef('story', 'school', { tr: "Öğretmen tahtaya yazdığı soruyu okuyunca bütün sınıf aynı anda ayağa kalktı.", en: "When the teacher read out the question on the board, the whole class stood up at once." }),
   cardDef('story', 'roadtrip', { tr: "Navigasyon \"500 metre sonra uçağa binin\" dediğinde hepimiz birbirimize baktık.", en: "When the sat-nav said \"In 500 metres, board the plane\", we all looked at each other." }),
   cardDef('story', 'gym', { tr: "Spor salonundaki koşu bandı birden geri geri gitmeye başladı.", en: "Suddenly the treadmill at the gym started running backwards." }),
-  cardDef('story', 'concert', { tr: "Konserin ortasında solist mikrofonu bize uzattı ve \"şimdi siz söyleyin\" dedi.", en: "In the middle of the concert the singer held out the mic to us and said, \"Your turn.\"" })
+  cardDef('story', 'concert', { tr: "Konserin ortasında solist mikrofonu bize uzattı ve \"şimdi siz söyleyin\" dedi.", en: "In the middle of the concert the singer held out the mic to us and said, \"Your turn.\"" }),
+  // ---- Polaroid & party spotlight cards ----
+  cardDef('who', null, { tr: "Grup selfie'si çekilirken hep komik surat yapan kim?", en: "Who always pulls a silly face in group selfies?" }),
+  cardDef('who', null, { tr: "Telefon galerisinde en çok rastgele ekran görüntüsü olan kim?", en: "Who has the most random screenshots in their phone gallery?" }),
+  cardDef('who', null, { tr: "Bir gün yanlışlıkla ünlü olacak kişi kim?", en: "Who is most likely to become famous by accident one day?" }),
+  cardDef('draw', null, { tr: "{name} bir çizgi film kötü karakterine dönüştü! Yüzüne sivri bıyık, maske ve şeytani kaşlar çiz!", en: "{name} turned into a cartoon villain! Draw a twirly moustache, a mask and evil eyebrows!" }),
+  cardDef('draw', null, { tr: "{name} gizli ajan oldu! Yüzüne havalı güneş gözlüğü, kulaklık ve casus şapkası çiz!", en: "{name} is a secret agent! Draw cool sunglasses, an earpiece and a spy hat!" }),
+  cardDef('draw', null, { tr: "{name} kılık değiştirmeye çalışıyor ama pek beceremedi! Yüzüne sahte burun, gözlük ve komik peruk çiz!", en: "{name} tried to go undercover and failed! Draw a fake nose, glasses and a silly wig!" }),
+  cardDef('selfie', null, { tr: "Gizli bir sırrı duymuş gibi kameraya şaşkın ve dedikoducu bir bakış at!", en: "Look at the camera like you just heard a juicy secret!" }),
+  cardDef('selfie', null, { tr: "Kırmızı halıda paparazzilere yakalanmış bir film yıldızı gibi poz ver!", en: "Pose like a film star caught by paparazzi on the red carpet!" }),
+  cardDef('selfie', null, { tr: "Yeni uyandın ve kameranın açık olduğunu fark ettin! O yüzü yap.", en: "You just woke up and realised the camera is on! Make that face." }),
+  cardDef('caption', null, { tr: "{name} bu fotoğrafı hangi film repliğiyle paylaşırdı?", en: "Which film quote would {name} post this photo with?" }),
+  cardDef('caption', null, { tr: "Bu fotoğraf bir haber bültenine çıksa alt yazı ne olurdu?", en: "If this photo appeared on the evening news, what would the ticker say?" }),
+  cardDef('caption', null, { tr: "{name}'ın kafasının içinden o an geçen ilk düşünce ne?", en: "What is the very first thought inside {name}'s head right now?" })
 ];
 
 // Other languages live in cards.<lang>.mjs, keyed by id. Picture cards translate only the question; the emoji stay.

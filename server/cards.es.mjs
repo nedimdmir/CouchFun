@@ -641,4 +641,16 @@ export const CARDS_ES = {
   "story-1icyqu3": "Cuando el GPS dijo «En 500 metros, suba al avión», todos nos miramos.",
   "story-dwmmba": "De repente, la cinta de correr del gimnasio empezó a ir hacia atrás.",
   "story-1rszj5c": "En mitad del concierto, el cantante nos tendió el micro y dijo: «Os toca».",
+  "who-496kl7": "¿Quién pone siempre una cara graciosa en los selfis de grupo?",
+  "who-1mfrgbb": "¿Quién tiene más capturas de pantalla aleatorias en su galería?",
+  "who-1n0987v": "¿Quién acabará haciéndose famoso por accidente algún día?",
+  "draw-rc38va": "¡{name} se ha convertido en un villano de dibujos! ¡Dibújale un bigote retorcido, un antifaz y cejas malvadas!",
+  "draw-ppkva7": "¡{name} es agente secreto! ¡Dibújale gafas de sol, un pinganillo y sombrero de espía!",
+  "draw-1lye0as": "¡{name} intentó disfrazarse pero le salió fatal! ¡Dibújale nariz falsa, gafas y una peluca absurda!",
+  "selfie-7umy9x": "¡Mira a la cámara como si acabaras de escuchar un secreto jugoso!",
+  "selfie-d1gnqg": "¡Posa como una estrella de cine pillada por los paparazzi en la alfombra roja!",
+  "selfie-bzswvz": "¡Te acabas de despertar y te das cuenta de que la cámara está encendida! Pon esa cara.",
+  "caption-1ck8596": "¿Con qué frase de película compartiría {name} esta foto?",
+  "caption-1kjrza0": "Si esta foto saliera en el telediario, ¿qué pondría el rótulo de abajo?",
+  "caption-759akb": "¿Cuál es el primer pensamiento en la cabeza de {name} en este momento?"
 };

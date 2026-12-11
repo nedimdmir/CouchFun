@@ -641,4 +641,16 @@ export const CARDS_DE = {
   "story-1icyqu3": "Als das Navi sagte „In 500 Metern ins Flugzeug einsteigen“, schauten wir uns alle an.",
   "story-dwmmba": "Plötzlich lief das Laufband im Fitnessstudio rückwärts.",
   "story-1rszj5c": "Mitten im Konzert hielt uns der Sänger das Mikro hin und sagte: „Ihr seid dran.“",
+  "who-496kl7": "Wer zieht auf Gruppenselfies immer eine Grimasse?",
+  "who-1mfrgbb": "Wer hat die meisten zufälligen Screenshots in der Fotogalerie?",
+  "who-1n0987v": "Wer wird eines Tages aus Versehen berühmt?",
+  "draw-rc38va": "{name} hat sich in einen Zeichentrick-Bösewicht verwandelt! Mal einen gezwirbelten Schnurrbart, eine Maske und fiese Augenbrauen!",
+  "draw-ppkva7": "{name} ist Geheimagent! Mal eine coole Sonnenbrille, einen Knopf im Ohr und einen Spionhut!",
+  "draw-1lye0as": "{name} versucht, sich zu tarnen, aber es klappt nicht ganz! Mal eine falsche Nase, eine Brille und eine verrückte Perücke!",
+  "selfie-7umy9x": "Schau in die Kamera, als hättest du gerade ein richtig saftiges Geheimnis gehört!",
+  "selfie-d1gnqg": "Posiere wie ein Filmstar auf dem roten Teppich vor den Paparazzi!",
+  "selfie-bzswvz": "Du bist gerade aufgewacht und merkst, dass die Kamera an ist! Mach genau dieses Gesicht.",
+  "caption-1ck8596": "Mit welchem Filmzitat würde {name} dieses Foto teilen?",
+  "caption-1kjrza0": "Wenn dieses Foto in den Abendnachrichten liefe, was stünde in der Laufzeile?",
+  "caption-759akb": "Was ist in diesem Moment der allererste Gedanke im Kopf von {name}?"
 };
