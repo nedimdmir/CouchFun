@@ -46,6 +46,8 @@ body.at-home .brand, body.at-lobby .brand { visibility: hidden; pointer-events: 
 .room-mark:empty { display: none; }
 .icon-button { background: var(--surface-hi); border: 1px solid var(--border-soft); border-radius: 12px; width: clamp(36px, 4.6vh, 50px); height: clamp(36px, 4.6vh, 50px); cursor: pointer; backdrop-filter: blur(10px); transition: transform .15s, background .15s, border-color .15s; }
 .icon-button:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+.leave-room { border-color: rgba(255, 93, 143, .38); }
+.leave-room:hover { border-color: var(--hot); }
 .icon-button[aria-pressed=false] { opacity: .45; }
 .tv-only { display: none; }
 .is-tv .tv-only { display: inline-block; }

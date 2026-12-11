@@ -1686,6 +1686,12 @@
     A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${T.preparing}</p></section>`;
     try {
       const j = await call('/rooms', { length: 'normal', lang: prefLang(), ...(game ? { game } : {}) }, '');
+      if (game && j.state?.game !== game) {
+        A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${T.serverOutdated}</p>
+          <button class="btn primary" data-act="home" data-auto>${T.homeBtn}</button></section>`;
+        A.querySelector('[data-auto]')?.focus();
+        return;
+      }
       S = { code: j.code, token: j.token, tv: true, joinBase: j.joinBase, game };
       store.set('masa.session', S);
       history.replaceState(null, '', location.pathname + '?tv=1');
@@ -1711,11 +1717,21 @@
     $('#music-button').title = T.music;
     $('#speak-button').title = T.speak;
     $('#speak-button').classList.toggle('hidden', R?.game === 'storm' || R?.game === 'okey');
+    // Any player or TV host can leave back to Home at any time.
+    const leaveBtn = $('#leave-button');
+    if (leaveBtn) {
+      leaveBtn.classList.toggle('hidden', !(R || S.code));
+      leaveBtn.textContent = '🚪';
+      leaveBtn.title = leaveBtn.ariaLabel = T.leave;
+    }
     // TV and captain can close the room from any screen.
     const close = $('#close-button');
     close.classList.toggle('hidden', !(R && R.canControl));
     if (!close.classList.contains('armed')) { close.textContent = '🗑️'; close.title = close.ariaLabel = T.closeRoom; }
   }
+
+  $('#leave-button').onclick = () => leave();
+  if (brand) brand.onclick = e => { if (R || S.code) { e.preventDefault(); leave(); } };
 
   $('#lang-button').onclick = () => {
     const langs = Object.keys(TEXT);
