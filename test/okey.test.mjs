@@ -70,7 +70,7 @@ test('101 okey: open >= 101, side discard guard, layoff, and finish scoring', ()
     T(1, 9, 'a1'), T(1, 10, 'a2'), T(1, 11, 'a3'), T(1, 12, 'a4'), T(1, 13, 'a5'),
     T(0, 12, 'b1'), T(2, 12, 'b2'), T(3, 12, 'b3'),
     T(2, 4, 'c1'), T(2, 5, 'c2'), T(2, 6, 'c3'),
-    T(3, 2, 'd1')
+    T(0, 2, 'd1')
   ];
   r.players[1].hand = [T(3, 12, 'x1'), T(2, 13, 'x2')];
   r.cur = 0; r.step = 'play';
@@ -167,4 +167,64 @@ test('okey UI speaks all 6 languages with identical keys', async () => {
   const keys = o => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map(x => k + '.' + x) : [k]).sort();
   const want = keys(globalThis.MasaOkey.text('tr'));
   for (const l of LANGS) assert.deepEqual(keys(globalThis.MasaOkey.text(l)), want, l);
+});
+
+test('101 okey: additional melds after opening, mustOpen after side draw, okey swap, and pair penalty', () => {
+  const r = create('OK101R');
+  const p1 = join(r, { name: 'Ada' });
+  const p2 = join(r, { name: 'Bora' });
+  send(r, r.host, { type: 'rules', variant: '101', rounds: 1 });
+  send(r, r.host, { type: 'start' });
+  r.okey = { c: 0, n: 5 }; // red 5 is wild okey
+
+  // Side draw forces opening before discarding
+  r.players[0].hand = [
+    T(1, 9, 'a1'), T(1, 10, 'a2'), T(1, 11, 'a3'), T(1, 12, 'a4'),
+    T(0, 12, 'b1'), T(2, 12, 'b2'), T(3, 12, 'b3'),
+    T(2, 4, 'c1'), T(2, 5, 'c2'), T(2, 6, 'c3'),
+    T(0, 2, 'd1')
+  ];
+  r.players[1].discards = [T(1, 13, 'side13')];
+  r.cur = 0; r.step = 'draw';
+  send(r, p1.token, { type: 'draw', from: 'side' });
+  assert.equal(r.mustOpen, true);
+  assert.throws(() => send(r, p1.token, { type: 'discard', tile: 'd1' }), /mustOpen/);
+
+  // Open initial 106 pts -> clears mustOpen; later turn allows additional smaller meld (<101)
+  send(r, p1.token, { type: 'open', mode: 'runs' });
+  assert.equal(r.mustOpen, false);
+  r.players[0].hand.push(T(3, 3, 'e1'), T(3, 4, 'e2'), T(3, 5, 'e3'));
+  assert.ok(view(r, p1.token).canOpenRuns > 0);
+  send(r, p1.token, { type: 'open', mode: 'runs' });
+  assert.equal(r.tableMelds.length, 4);
+
+  // Wildcard swap ("okey alma") returns wild okey to hand
+  r.tableMelds.push({
+    id: 'w1', owner: r.players[1].id, kind: 'run',
+    tiles: [T(2, 7, 'w7'), { ...T(0, 5, 'wild5'), ec: 2, en: 8, wildAs: { c: 2, n: 8 } }, T(2, 9, 'w9')]
+  });
+  r.players[0].hand.push(T(2, 8, 'real8'));
+  const mIdx = r.tableMelds.length - 1;
+  send(r, p1.token, { type: 'layoff', tile: 'real8', meld: mIdx });
+  assert.ok(r.players[0].hand.some(x => x.id === 'wild5'));
+  assert.equal(r.tableMelds[mIdx].tiles.find(x => x.en === 8).id, 'real8');
+
+  // Pair opener pays 2x leftover penalty on loss
+  r.players[0].hand = [T(0, 2, 'd1')];
+  r.players[1].opened = true;
+  r.players[1].openedPairs = true;
+  r.players[1].hand = [T(3, 10, 'p10')]; // 10 * 2 (own pairs) = 20
+  send(r, p1.token, { type: 'discard', tile: 'd1' });
+  assert.equal(r.phase, 'end');
+  assert.equal(r.players[1].score, 20);
+});
+
+test('long runs (8+ tiles) work in bestMelds and canFinishClassic', () => {
+  const okey = { c: 0, n: 13 };
+  const longRun = Array.from({ length: 8 }, (_, k) => T(2, k + 1, 'l' + k));
+  const m = bestMelds(longRun, okey, false);
+  assert.equal(m.runs.length, 1);
+  assert.equal(m.runs[0].tiles.length, 8);
+  const hand14 = [...longRun, T(1, 5, 'x1'), T(1, 6, 'x2'), T(1, 7, 'x3'), T(3, 9, 'y1'), T(0, 9, 'y2'), T(2, 9, 'y3')];
+  assert.ok(canFinishClassic(hand14, okey));
 });

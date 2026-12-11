@@ -715,7 +715,7 @@
   let lastKey = '', tvKey = '', tvSceneKey = '';
   // the card game (Ters Yüz) has its own screens in storm.js and borrows these helpers
   const stormHelp = {
-    A, D: null, R: () => R, tv: () => !!S.tv, hasPlayer: () => !!S.playerToken, esc, face, act, sfx, joinUrl, setDocLang, music: k => { if (S.tv) audio?.music(k); }, // music plays on the TV only
+    A, D: null, R: () => R, PR: () => PR, tv: () => !!S.tv, hasPlayer: () => !!S.playerToken, esc, face, act, sfx, joinUrl, setDocLang, music: k => { if (S.tv) audio?.music(k); }, // music plays on the TV only
     header: () => { $('#room-mark').textContent = R.code ? t().room(R.code) : ''; paintHeader(); },
     after: () => { $('#sheet-open')?.classList.add('hidden'); hydrate(); fitNames(); updateTimers(); }
   };
@@ -1783,8 +1783,7 @@
     },
     'dock-toggle': () => {
       if (!S.tv || !S.playerToken || !PR) return;
-      if (PR.game === 'storm') dockManual = !dockOpen;
-      else dockManual = !dockOpen;
+      dockManual = !dockOpen;
       drawDock();
     },
     st: b => {
@@ -1799,7 +1798,16 @@
     },
     where: b => { store.set('masa.where', b.dataset.v); home(); },
     retry: () => createRoom(),
-    home: () => { history.replaceState(null, '', location.pathname); home(); },
+    home: () => {
+      clearTimeout(pollTimer);
+      S = {}; rev = 0; R = null; PR = null; pRev = 0;
+      store.set('masa.session', null);
+      hideDock();
+      globalThis.MasaStorm?.reset();
+      globalThis.MasaOkey?.reset();
+      history.replaceState(null, '', location.pathname);
+      home();
+    },
     photo: b => $('#jcam', b?.closest('#play-dock') || document)?.click(),
     start: () => act('start'),
     next: () => act('next'),

@@ -26,7 +26,8 @@
       yourTurn: 'Sıra sende!', turnOf: n => `Sıra: ${n}`,
       drawStep: 'Yer\'den ya da yandan taş çek', playStep: 'Taş seç ve at (veya el aç / bitir)',
       drawDeck: 'Yer\'den Çek', drawSide: 'Yandan Al', discard: 'Taş At', finish: '🏆 Bitir!',
-      openRuns: n => `El Aç (${n})`, openPairs: n => `Çift Aç (${n})`, layoff: 'Taş İşle',
+      openRuns: n => `El Aç (${n})`, openPairs: n => `Çift Aç (${n})`, openMore: n => `Per Aç (${n}p)`, openMorePairs: n => `Çift Aç (${n})`, layoff: 'Taş İşle',
+      dropDiscard: '⬆ Taşı ıstaka dışına bırak: Taş At', dropFinish: '🏆 Buraya bırak: Oyunu Bitir!', dragDrawHint: 'Sürükleyip ıstakanda istediğin yere koy',
       sortRuns: 'Seri Diz', sortPairs: 'Çift Diz', pickTile: 'Atmak için ıstakadan bir taş seç',
       giftBtn: '🎁 Hediye', chatBtn: '💬 Sohbet', giftTitle: 'Kime hediye göndereceksin?', chatPh: 'Masaya mesaj yaz…', send: 'Gönder',
       openedTag: 'Açtı ✓', pairsTag: 'Çift ✓', deckLeft: 'Yer', indicator: 'Gösterge', okeyTile: 'Okey',
@@ -50,7 +51,8 @@
       yourTurn: 'Your turn!', turnOf: n => `${n}'s turn`,
       drawStep: 'Draw from centre or take left tile', playStep: 'Pick a tile to discard (or open / finish)',
       drawDeck: 'Draw Stack', drawSide: 'Take Side', discard: 'Discard', finish: '🏆 Finish!',
-      openRuns: n => `Open (${n})`, openPairs: n => `Pairs (${n})`, layoff: 'Lay Off',
+      openRuns: n => `Open (${n})`, openPairs: n => `Pairs (${n})`, openMore: n => `Add Meld (${n})`, openMorePairs: n => `Add Pairs (${n})`, layoff: 'Lay Off',
+      dropDiscard: '⬆ Drop outside rack to Discard', dropFinish: '🏆 Drop here to Finish!', dragDrawHint: 'Drag onto any slot on your rack',
       sortRuns: 'Sort Runs', sortPairs: 'Sort Pairs', pickTile: 'Tap a tile on your rack to discard or lay off',
       giftBtn: '🎁 Gift', chatBtn: '💬 Chat', giftTitle: 'Send a gift to:', chatPh: 'Write to the table…', send: 'Send',
       openedTag: 'Opened ✓', pairsTag: 'Pairs ✓', deckLeft: 'Deck', indicator: 'Indicator', okeyTile: 'Okey',
@@ -74,7 +76,8 @@
       yourTurn: 'Du bist dran!', turnOf: n => `${n} ist dran`,
       drawStep: 'Vom Stapel oder links ziehen', playStep: 'Stein abwerfen oder eröffnen',
       drawDeck: 'Ziehen', drawSide: 'Links nehmen', discard: 'Abwerfen', finish: '🏆 Beenden!',
-      openRuns: n => `Eröffnen (${n})`, openPairs: n => `Paare (${n})`, layoff: 'Anlegen',
+      openRuns: n => `Eröffnen (${n})`, openPairs: n => `Paare (${n})`, openMore: n => `Ablegen (${n})`, openMorePairs: n => `Paare (${n})`, layoff: 'Anlegen',
+      dropDiscard: '⬆ Außerhalb ablegen: Abwerfen', dropFinish: '🏆 Hier ablegen: Beenden!', dragDrawHint: 'Ziehe den Stein auf ein Feld',
       sortRuns: 'Reihen', sortPairs: 'Paare', pickTile: 'Wähle einen Stein auf deiner Bank',
       giftBtn: '🎁 Geschenk', chatBtn: '💬 Chat', giftTitle: 'Geschenk senden an:', chatPh: 'Nachricht an den Tisch…', send: 'Senden',
       openedTag: 'Offen ✓', pairsTag: 'Paare ✓', deckLeft: 'Stapel', indicator: 'Zeiger', okeyTile: 'Okey',
@@ -98,7 +101,8 @@
       yourTurn: '¡Tu turno!', turnOf: n => `Turno de ${n}`,
       drawStep: 'Roba del centro o toma la de la izquierda', playStep: 'Elige una ficha para descartar o abrir',
       drawDeck: 'Robar', drawSide: 'Tomar lado', discard: 'Descartar', finish: '🏆 ¡Ganar!',
-      openRuns: n => `Abrir (${n})`, openPairs: n => `Pares (${n})`, layoff: 'Añadir',
+      openRuns: n => `Abrir (${n})`, openPairs: n => `Pares (${n})`, openMore: n => `Bajar (${n})`, openMorePairs: n => `Pares (${n})`, layoff: 'Añadir',
+      dropDiscard: '⬆ Suelta fuera para Descartar', dropFinish: '🏆 ¡Suelta aquí para Ganar!', dragDrawHint: 'Arrastra a cualquier hueco del atril',
       sortRuns: 'Series', sortPairs: 'Pares', pickTile: 'Toca una ficha de tu atril',
       giftBtn: '🎁 Regalo', chatBtn: '💬 Chat', giftTitle: 'Enviar regalo a:', chatPh: 'Escribe a la mesa…', send: 'Enviar',
       openedTag: 'Abrió ✓', pairsTag: 'Pares ✓', deckLeft: 'Mazo', indicator: 'Indicador', okeyTile: 'Okey',
@@ -122,7 +126,8 @@
       yourTurn: 'À toi !', turnOf: n => `Tour de ${n}`,
       drawStep: 'Pioche au centre ou prends à gauche', playStep: 'Choisis une tuile à défausser ou ouvrir',
       drawDeck: 'Piocher', drawSide: 'Prendre côté', discard: 'Défausser', finish: '🏆 Finir !',
-      openRuns: n => `Ouvrir (${n})`, openPairs: n => `Paires (${n})`, layoff: 'Poser',
+      openRuns: n => `Ouvrir (${n})`, openPairs: n => `Paires (${n})`, openMore: n => `Poser (${n})`, openMorePairs: n => `Paires (${n})`, layoff: 'Compléter',
+      dropDiscard: '⬆ Lâcher hors du chevalet : Défausser', dropFinish: '🏆 Lâcher ici : Finir !', dragDrawHint: 'Glisse la tuile sur une case du chevalet',
       sortRuns: 'Suites', sortPairs: 'Paires', pickTile: 'Touche une tuile de ton chevalet',
       giftBtn: '🎁 Cadeau', chatBtn: '💬 Chat', giftTitle: 'Envoyer un cadeau à :', chatPh: 'Écris à la table…', send: 'Envoyer',
       openedTag: 'Ouvert ✓', pairsTag: 'Paires ✓', deckLeft: 'Pioche', indicator: 'Témoin', okeyTile: 'Okey',
@@ -146,7 +151,8 @@
       yourTurn: 'دورك!', turnOf: n => `دور ${n}`,
       drawStep: 'اسحب من الوسط أو خذ من اليسار', playStep: 'اختر قطعة للرمي أو افتح يدك',
       drawDeck: 'اسحب', drawSide: 'خذ الجانب', discard: 'ارمِ', finish: '🏆 أنهِ!',
-      openRuns: n => `افتح (${n})`, openPairs: n => `أزواج (${n})`, layoff: 'أضف',
+      openRuns: n => `افتح (${n})`, openPairs: n => `أزواج (${n})`, openMore: n => `أنزل (${n})`, openMorePairs: n => `أزواج (${n})`, layoff: 'أضف',
+      dropDiscard: '⬆ أفلت خارج الحامل للرمي', dropFinish: '🏆 أفلت هنا للإنهاء!', dragDrawHint: 'اسحب القطعة إلى أي مكان في حاملك',
       sortRuns: 'ترتيب متسلسل', sortPairs: 'ترتيب أزواج', pickTile: 'اختر قطعة من حاملك أولاً',
       giftBtn: '🎁 هدية', chatBtn: '💬 دردشة', giftTitle: 'أرسل هدية إلى:', chatPh: 'اكتب للطاولة…', send: 'إرسال',
       openedTag: 'فتح ✓', pairsTag: 'أزواج ✓', deckLeft: 'السحب', indicator: 'المؤشر', okeyTile: 'أوكي',
@@ -161,7 +167,7 @@
 
   const COLS = 13, SLOTS = 26;
   let tvKey = '', lastKey = '', dockKey = '';
-  let rackSlots = Array(SLOTS).fill(null), selectedId = null, popover = null, giftTo = null, lastRoundTag = -1;
+  let rackSlots = Array(SLOTS).fill(null), selectedId = null, popover = null, giftTo = null, lastRoundTag = -1, pendingDrawSlot = null;
   let suppressClickUntil = 0, dragState = null, winDragBound = false;
   const boundRoots = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
@@ -217,10 +223,22 @@
     for (let i = 0; i < SLOTS; i++) if (rackSlots[i] && !ids.has(rackSlots[i])) rackSlots[i] = null;
     const placed = new Set(rackSlots.filter(Boolean));
     const missing = hand.filter(t => !placed.has(t.id));
-    for (const t of missing) {
-      let idx = rackSlots.findIndex((x, i) => !x && i >= COLS);
-      if (idx < 0) idx = rackSlots.findIndex(x => !x);
-      if (idx >= 0) rackSlots[idx] = t.id;
+    if (missing.length === 1 && pendingDrawSlot !== null && pendingDrawSlot >= 0 && pendingDrawSlot < SLOTS) {
+      const target = pendingDrawSlot;
+      pendingDrawSlot = null;
+      if (rackSlots[target]) {
+        let alt = rackSlots.findIndex((x, i) => !x && i >= COLS);
+        if (alt < 0) alt = rackSlots.findIndex(x => !x);
+        if (alt >= 0) rackSlots[alt] = rackSlots[target];
+      }
+      rackSlots[target] = missing[0].id;
+    } else {
+      pendingDrawSlot = null;
+      for (const t of missing) {
+        let idx = rackSlots.findIndex((x, i) => !x && i >= COLS);
+        if (idx < 0) idx = rackSlots.findIndex(x => !x);
+        if (idx >= 0) rackSlots[idx] = t.id;
+      }
     }
     if (selectedId && !ids.has(selectedId)) selectedId = null;
   }
@@ -359,9 +377,18 @@
       </div>`;
     }).join('');
 
+    const P = h.PR?.();
+    const dockDraw = !!(P && P.phase === 'play' && P.cur === P.me && P.step === 'draw');
+    const dockPlay = !!(P && P.phase === 'play' && P.cur === P.me && P.step === 'play');
+    const meIdx = P ? R.players.findIndex(x => x.id === P.me) : -1;
+    const prevIdx = meIdx >= 0 ? (meIdx - 1 + n) % n : -1;
+
     const discards = R.players.map((p, i) => {
       const [dx, dy] = cornerSlots[i];
-      return `<div class="ok-discard" style="--x:${dx}%;--y:${dy}%">${p.topDiscard ? tileHtml(p.topDiscard, R.okey, 'mini') : '<span class="ot empty"></span>'}</div>`;
+      const canDragSide = dockDraw && i === prevIdx && p.topDiscard;
+      const sideCls = canDragSide ? (P.canTakeSide ? 'draggable' : 'side-locked') : '';
+      const sideAttrs = canDragSide ? `data-draw-src="side" ${P.canTakeSide ? '' : 'data-disabled="1"'}` : '';
+      return `<div class="ok-discard ${sideCls}" style="--x:${dx}%;--y:${dy}%" ${sideAttrs}>${p.topDiscard ? tileHtml(p.topDiscard, R.okey, 'mini') : '<span class="ot empty"></span>'}</div>`;
     }).join('');
 
     const meldsHtml = R.tableMelds.length
@@ -370,6 +397,7 @@
 
     const curP = R.players.find(x => x.id === R.cur);
     const chatList = (R.chat || []).slice(-3);
+    const indDrop = dockPlay && R.rules.variant === 'classic' && P?.canFinish;
     return `<section class="tv ok-table">
       <div class="ok-rim" aria-hidden="true"></div>
       <div class="ok-top">
@@ -378,8 +406,8 @@
       </div>
       <div class="ok-center">
         <div class="ok-stack-group">
-          <div class="ok-ind"><small>${T.indicator}</small>${R.indicator ? tileHtml(R.indicator, R.okey, 'sm') : ''}</div>
-          <div class="ok-deck"><span class="ot back b2"></span><span class="ot back"><b>${R.deckLeft}</b></span><small>${T.deckLeft}</small></div>
+          <div class="ok-ind ${indDrop ? 'can-finish' : ''}" ${indDrop ? 'data-drop="finish"' : ''}><small>${T.indicator}</small>${R.indicator ? tileHtml(R.indicator, R.okey, 'sm') : ''}</div>
+          <div class="ok-deck ${dockDraw ? 'draggable' : ''}" ${dockDraw ? 'data-draw-src="deck"' : ''}><span class="ot back b2"></span><span class="ot back"><b>${R.deckLeft}</b></span><small>${T.deckLeft}</small></div>
         </div>
         ${meldsHtml}
       </div>
@@ -412,7 +440,7 @@
   function rackView(h, R, T, isDock) {
     const me = R.players.find(p => p.id === R.me);
     if (!me) return '';
-    if (R.round !== lastRoundTag) { lastRoundTag = R.round; selectedId = null; sortRackRuns(R.hand || [], R.okey); }
+    if (R.round !== lastRoundTag) { lastRoundTag = R.round; selectedId = null; pendingDrawSlot = null; sortRackRuns(R.hand || [], R.okey); }
     syncRack(R.hand || [], R.okey);
     const byId = new Map((R.hand || []).map(t => [t.id, t]));
     const slotHtml = idx => {
@@ -447,11 +475,21 @@
     }
 
     const recentChat = (R.chat || []).slice(-2);
+    const drawTray = inDrawStep ? `<div class="ok-draw-tray" title="${T.dragDrawHint}">
+      <div class="ok-draw-src" data-draw-src="deck" data-act="ok" data-t="draw-deck" role="button" tabindex="0"><span class="ot back sm"><b>${R.deckLeft}</b></span><small>${T.deckLeft}</small></div>
+      ${R.prevTop ? `<div class="ok-draw-src ${R.canTakeSide ? '' : 'disabled'}" data-draw-src="side" ${R.canTakeSide ? 'data-act="ok" data-t="draw-side" role="button" tabindex="0"' : 'data-disabled="1" aria-disabled="true"'}>${tileHtml(R.prevTop, R.okey, 'sm')}<small>${T.drawSide}</small></div>` : ''}
+      <span class="ok-drag-tip">${T.dragDrawHint}</span>
+    </div>` : '';
+    const dropBar = inPlayStep ? `<div class="ok-drop-bar">
+      <div class="ok-drop-zone discard" data-drop="discard">${T.dropDiscard}</div>
+      ${R.rules.variant === 'classic' && R.canFinish ? `<div class="ok-drop-zone finish" data-drop="finish">${T.dropFinish}</div>` : ''}
+    </div>` : '';
 
     return `<section class="phone ok-phone ${mine ? 'mine' : ''} ${isDock ? 'in-dock' : ''}">
       ${!isDock ? `<div class="ok-phead"><span class="ok-var">${T.variants[R.rules.variant]}</span><b>${mine ? T.yourTurn : T.turnOf(h.esc(curName))}</b><span class="tiny">${T.deckLeft}: ${R.deckLeft} · ${T.okeyTile}: ${R.okey?.n ?? ''}</span></div>
         <div class="ok-opps">${others.map(p => `<span class="${p.id === R.cur ? 'now' : ''}">${h.face(p, 'xs')}<b>${h.esc(p.name)}</b><small>${p.score}p · ${p.count}</small></span>`).join('')}</div>` : ''}
       ${inDrawStep ? `<div class="ok-banner">${T.drawStep}</div>` : inPlayStep ? `<div class="ok-banner">${T.playStep}</div>` : ''}
+      ${drawTray}${dropBar}
       <div class="ok-rack" aria-label="${T.dockTitle}">
         ${rowHtml(0)}
         ${rowHtml(COLS)}
@@ -463,7 +501,9 @@
           ${R.rules.variant === 'classic' ? `<button type="button" class="btn ok-win sm" data-act="ok" data-t="finish" ${selectedId && R.canFinish ? '' : 'disabled'}>${T.finish}</button>` : ''}
           ${R.rules.variant === '101' && !me.opened ? `<button type="button" class="btn ok-open sm" data-act="ok" data-t="open-runs" ${R.canOpenRuns >= 101 ? '' : 'disabled'}>${T.openRuns(R.canOpenRuns)}</button>
             <button type="button" class="btn sm" data-act="ok" data-t="open-pairs" ${R.canOpenPairs >= 5 ? '' : 'disabled'}>${T.openPairs(R.canOpenPairs)}</button>` : ''}
-          ${R.rules.variant === '101' && me.opened && R.tableMelds.length ? `<button type="button" class="btn sm" data-act="ok" data-t="layoff" ${selectedId ? '' : 'disabled'}>${T.layoff}</button>` : ''}` : ''}
+          ${R.rules.variant === '101' && me.opened && !me.openedPairs && R.canOpenRuns > 0 ? `<button type="button" class="btn ok-open sm" data-act="ok" data-t="open-runs">${T.openMore(R.canOpenRuns)}</button>` : ''}
+          ${R.rules.variant === '101' && me.opened && me.openedPairs && R.canOpenPairs > 0 ? `<button type="button" class="btn ok-open sm" data-act="ok" data-t="open-pairs">${T.openMorePairs(R.canOpenPairs)}</button>` : ''}
+          ${R.rules.variant === '101' && me.opened && !me.openedPairs && R.tableMelds.length ? `<button type="button" class="btn sm" data-act="ok" data-t="layoff" ${selectedId ? '' : 'disabled'}>${T.layoff}</button>` : ''}` : ''}
         <button type="button" class="btn sm" data-act="ok" data-t="sort-runs">${T.sortRuns}</button>
         <button type="button" class="btn sm" data-act="ok" data-t="sort-pairs">${T.sortPairs}</button>
         <button type="button" class="btn sm ${popover === 'gift' ? 'on' : ''}" data-act="ok" data-t="pop" data-v="gift">${T.giftBtn}</button>
@@ -483,6 +523,7 @@
         <div class="room-code-pill"><span>${h.esc(R.code)}</span>${globalThis.roomQR ? `<details class="qr-toggle"><summary>QR</summary><div class="qr sm">${roomQR(h.joinUrl())}</div></details>` : ''}</div>
         <p>${R.canControl ? T.sub : T.waitStart}</p>${seats}
         ${R.canControl ? `<div class="seg">${['101', 'classic'].map(v => `<button class="btn sm ${R.rules.variant === v ? 'on' : ''}" data-act="ok" data-t="rules" data-v='${JSON.stringify({ variant: v })}'>${T.variants[v]}</button>`).join('')}</div>
+          <div class="seg">${[1, 3, 5].map(n => `<button class="btn sm ${R.rules.rounds === n ? 'on' : ''}" data-act="ok" data-t="rules" data-v='${JSON.stringify({ rounds: n })}'>${T.rounds(n)}</button>`).join('')}</div>
           <button class="btn" data-act="ok" data-t="bot" ${R.players.length >= 4 ? 'disabled' : ''}>${T.addBot}</button>
           <button class="btn primary" data-act="ok" data-t="start" ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwo : T.start}</button>` : ''}</section>`;
     }
@@ -496,16 +537,42 @@
       boundRoots.add(root);
       root.addEventListener('pointerdown', e => {
         if (e.button && e.button !== 0) return;
+        const drawSrc = e.target.closest('[data-draw-src]');
+        if (drawSrc && !drawSrc.hasAttribute('data-disabled')) {
+          const st = h.PR?.() || h.R();
+          if (!st || st.phase !== 'play' || st.cur !== st.me || st.step !== 'draw') return;
+          const tileEl = drawSrc.querySelector('.ot:not(.b2)') || drawSrc.querySelector('.ot');
+          if (!tileEl) return;
+          dragState = {
+            mode: 'draw',
+            id: e.pointerId,
+            from: drawSrc.dataset.drawSrc === 'side' ? 'side' : 'deck',
+            srcEl: drawSrc,
+            tileEl,
+            startX: e.clientX,
+            startY: e.clientY,
+            active: false,
+            ghost: null,
+            overEl: null,
+            h,
+            isDock: isDock || !!h.PR?.()
+          };
+          return;
+        }
         const tileEl = e.target.closest('.ok-slot.has .ot');
         if (!tileEl) return;
         const slotEl = tileEl.closest('.ok-slot[data-slot]');
-        if (!slotEl) return;
+        const rackEl = tileEl.closest('.ok-rack');
+        if (!slotEl || !rackEl) return;
         dragState = {
+          mode: 'tile',
           id: e.pointerId,
           fromSlot: Number(slotEl.dataset.slot),
           tileId: tileEl.dataset.tid,
           tileEl,
           slotEl,
+          rackEl,
+          rackRect: rackEl.getBoundingClientRect(),
           startX: e.clientX,
           startY: e.clientY,
           active: false,
@@ -521,26 +588,61 @@
       const clearDrop = d => {
         if (d.overEl) { d.overEl.classList.remove('drop-over'); d.overEl = null; }
       };
+      const curState = d => (d.isDock && d.h.PR ? d.h.PR() : d.h.R());
+      const classifyTileDrop = (d, e, hit) => {
+        const st = curState(d);
+        const inPlay = !!(st && st.phase === 'play' && st.cur === st.me && st.step === 'play');
+        const finTarget = inPlay && st.rules?.variant === 'classic' && st.canFinish
+          ? hit?.closest('[data-drop="finish"], [data-act="ok"][data-t="finish"]:not([disabled])')
+          : null;
+        if (finTarget) return { kind: 'finish', el: finTarget };
+        const toSlot = hit?.closest('.ok-slot[data-slot]');
+        if (toSlot) return { kind: 'slot', el: toSlot };
+        const explicitDiscard = inPlay ? hit?.closest('[data-drop="discard"], [data-act="ok"][data-t="discard"]:not([disabled])') : null;
+        if (explicitDiscard) return { kind: 'discard', el: explicitDiscard };
+        if (inPlay && !hit?.closest('.ok-rack') && (hit?.closest('.ok-table') || e.clientY < d.rackRect.top - 14 || e.clientY > d.rackRect.bottom + 24)) {
+          const fallbackEl = document.querySelector('[data-drop="discard"], [data-act="ok"][data-t="discard"]:not([disabled]), .ok-table');
+          return { kind: 'discard', el: fallbackEl };
+        }
+        return { kind: 'none', el: null };
+      };
       const finishDrag = (e, commit) => {
         const d = dragState;
         if (!d || (e && d.id !== e.pointerId)) return;
         dragState = null;
         clearDrop(d);
+        document.body.classList.remove('ok-dragging-play', 'ok-dragging-draw');
         d.slotEl?.classList.remove('dragging');
         if (d.ghost) { d.ghost.remove(); d.ghost = null; }
-        if (!d.active || !commit) return;
-        suppressClickUntil = Date.now() + 260;
-        const hit = e ? document.elementFromPoint(e.clientX, e.clientY) : null;
-        const discardBtn = hit?.closest('[data-act="ok"][data-t="discard"]:not([disabled])');
-        if (discardBtn) {
+        if (!d.active || !commit || !e) return;
+        suppressClickUntil = Date.now() + 280;
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+
+        if (d.mode === 'draw') {
+          const toSlot = hit?.closest('.ok-slot[data-slot]');
+          const toRack = hit?.closest('.ok-rack');
+          if (!toSlot && !toRack) return;
+          pendingDrawSlot = toSlot ? Number(toSlot.dataset.slot) : null;
+          d.h.sfx('tick');
+          d.h.act('draw', { from: d.from }, d.isDock);
+          return;
+        }
+
+        const drop = classifyTileDrop(d, e, hit);
+        if (drop.kind === 'finish') {
+          selectedId = null;
+          d.h.sfx('win');
+          d.h.act('finish', { tile: d.tileId }, d.isDock);
+          return;
+        }
+        if (drop.kind === 'discard') {
           selectedId = null;
           d.h.sfx('tap');
           d.h.act('discard', { tile: d.tileId }, d.isDock);
           return;
         }
-        const toEl = hit?.closest('.ok-slot[data-slot]');
-        if (toEl) {
-          const toSlot = Number(toEl.dataset.slot);
+        if (drop.kind === 'slot') {
+          const toSlot = Number(drop.el.dataset.slot);
           if (toSlot !== d.fromSlot) {
             [rackSlots[d.fromSlot], rackSlots[toSlot]] = [rackSlots[toSlot], rackSlots[d.fromSlot]];
             selectedId = null;
@@ -557,12 +659,15 @@
           if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6) return;
           d.active = true;
           d.slotEl?.classList.add('dragging');
+          const st = curState(d);
+          if (d.mode === 'draw') document.body.classList.add('ok-dragging-draw');
+          else if (st && st.phase === 'play' && st.cur === st.me && st.step === 'play') document.body.classList.add('ok-dragging-play');
           const r = d.tileEl.getBoundingClientRect();
           const g = d.tileEl.cloneNode(true);
-          g.classList.remove('sel');
+          g.classList.remove('sel', 'mini', 'sm');
           g.classList.add('drag-ghost');
-          g.style.width = r.width + 'px';
-          g.style.height = r.height + 'px';
+          g.style.width = Math.max(36, Math.min(54, r.width)) + 'px';
+          g.style.height = Math.max(50, Math.min(76, r.height)) + 'px';
           g.style.left = e.clientX + 'px';
           g.style.top = e.clientY + 'px';
           document.body.append(g);
@@ -571,7 +676,9 @@
         d.ghost.style.left = e.clientX + 'px';
         d.ghost.style.top = e.clientY + 'px';
         const hit = document.elementFromPoint(e.clientX, e.clientY);
-        const target = hit?.closest('.ok-slot[data-slot], [data-act="ok"][data-t="discard"]:not([disabled])') || null;
+        const target = d.mode === 'draw'
+          ? (hit?.closest('.ok-slot[data-slot], .ok-rack') || null)
+          : classifyTileDrop(d, e, hit).el;
         if (target !== d.overEl) {
           clearDrop(d);
           if (target && target !== d.slotEl) {
@@ -595,13 +702,15 @@
     h.header();
     h.music?.(R.phase === 'play' ? 'lobby' : R.phase === 'lobby' ? 'lobby' : 'end');
     if (h.tv()) {
-      const key = JSON.stringify([R, R.phase === 'lobby' && h.joinUrl(), !!h.hasPlayer?.()]);
+      const P = h.PR?.();
+      const key = JSON.stringify([R, R.phase === 'lobby' && h.joinUrl(), !!h.hasPlayer?.(), P?.phase, P?.cur, P?.step, !!P?.canTakeSide, !!P?.canFinish]);
       if (key !== tvKey) {
         tvKey = key;
         h.A.innerHTML = R.phase === 'lobby' ? tvLobby(h, R, T) : tvTable(h, R, T);
+        if (R.phase === 'play' && h.hasPlayer?.()) bindRackDrag(h.A, h, true);
       }
     } else {
-      const key = JSON.stringify([R.turn, R.phase, R.cur, R.step, R.hand, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
+      const key = JSON.stringify([R.turn, R.phase, R.cur, R.step, R.hand, R.prevTop?.id, R.canTakeSide, R.canOpenRuns, R.canOpenPairs, R.canFinish, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
       if (key !== lastKey) {
         lastKey = key;
         const prevIn = h.A.querySelector('#ok-chat-in');
@@ -625,7 +734,7 @@
       return;
     }
     const T = TXT[R.lang] || TXT.en;
-    const key = JSON.stringify([R.turn, R.cur, R.step, R.hand, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
+    const key = JSON.stringify([R.turn, R.cur, R.step, R.hand, R.prevTop?.id, R.canTakeSide, R.canOpenRuns, R.canOpenPairs, R.canFinish, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
     if (key === dockKey) return;
     dockKey = key;
     const prevIn = h.D.querySelector('#ok-chat-in');
@@ -640,13 +749,13 @@
   }
 
   async function click(b, h) {
+    if (Date.now() < suppressClickUntil) return;
     const R = h.R(), t = b.dataset.t, v = b.dataset.v;
     const isDock = !!h.isDock;
     const refresh = () => (isDock ? drawDock(h) : draw(h));
     const send = (type, extra = {}) => h.act(type, extra, isDock);
 
     if (t === 'slot') {
-      if (Date.now() < suppressClickUntil) return;
       const idx = Number(v);
       const tid = rackSlots[idx];
       if (!selectedId) {
@@ -696,6 +805,6 @@
     await h.act('chat', { text: cleanText }, isDock);
   }
 
-  const reset = () => { tvKey = ''; lastKey = ''; dockKey = ''; rackSlots = Array(SLOTS).fill(null); selectedId = null; popover = null; giftTo = null; lastRoundTag = -1; dragState = null; };
+  const reset = () => { tvKey = ''; lastKey = ''; dockKey = ''; rackSlots = Array(SLOTS).fill(null); selectedId = null; popover = null; giftTo = null; lastRoundTag = -1; pendingDrawSlot = null; dragState = null; document.body?.classList?.remove('ok-dragging-play', 'ok-dragging-draw'); };
   globalThis.MasaOkey = { draw, drawDock, click, sendChat, reset, text: lang => TXT[lang] || TXT.en };
 })();

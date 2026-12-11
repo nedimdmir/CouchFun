@@ -1377,6 +1377,30 @@ body.dock-okey-open.is-tv main > .ok-table { height: calc(100vh - clamp(300px, 4
 .ok-controls .btn.drop-over { outline: 3px solid #fbbf24; box-shadow: 0 0 22px rgba(251, 191, 36, .75); transform: scale(1.06); }
 .ok-controls .ok-win { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1b1433; font-weight: 900; }
 .ok-controls .ok-open { background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-weight: 900; }
+.ok-draw-tray { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 10px; border-radius: 14px;
+  background: rgba(16, 185, 129, .14); border: 1px dashed rgba(52, 211, 153, .45); }
+.ok-draw-src { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: 12px;
+  background: rgba(8, 38, 28, .85); border: 1.5px solid rgba(56, 189, 248, .5); cursor: grab; touch-action: none; user-select: none;
+  transition: transform .15s, border-color .15s, box-shadow .15s; }
+.ok-draw-src:hover:not(.disabled) { transform: translateY(-2px); border-color: #fbbf24; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+.ok-draw-src:active:not(.disabled) { cursor: grabbing; }
+.ok-draw-src.disabled { opacity: .45; filter: grayscale(.6); cursor: not-allowed; border-color: rgba(255,255,255,.15); }
+.ok-draw-src small { font-size: 12px; font-weight: 800; color: #fff8ec; }
+.ok-drag-tip { font-size: 11px; font-weight: 700; opacity: .78; display: none; }
+@media (min-width: 680px) { .ok-drag-tip { display: inline; } }
+.ok-deck.draggable .ot, .ok-discard.draggable .ot { cursor: grab; touch-action: none; outline: 2.5px solid #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, .65); }
+.ok-discard.side-locked .ot { opacity: .68; cursor: not-allowed; }
+.ok-ind.can-finish .ot { outline: 2.5px solid #fbbf24; box-shadow: 0 0 18px rgba(251, 191, 36, .75); }
+.ok-rack.drop-over { outline: 3px solid #38bdf8; box-shadow: inset 0 2px 0 rgba(255,230,190,.28), 0 0 24px rgba(56, 189, 248, .55); }
+.ok-drop-bar { display: none; gap: 8px; justify-content: center; }
+body.ok-dragging-play .ok-drop-bar { display: flex; }
+.ok-drop-zone { flex: 1; padding: 7px 12px; border-radius: 12px; text-align: center; font-size: 12px; font-weight: 900;
+  border: 2px dashed rgba(251, 191, 36, .65); background: rgba(251, 191, 36, .14); color: #fde68a; transition: transform .12s, background .12s, border-color .12s; }
+.ok-drop-zone.finish { border-color: #34d399; background: rgba(16, 185, 129, .18); color: #a7f3d0; }
+.ok-drop-zone.drop-over { transform: scale(1.03); background: rgba(251, 191, 36, .35); border-color: #fbbf24; color: #fff; box-shadow: 0 0 20px rgba(251, 191, 36, .6); }
+.ok-drop-zone.finish.drop-over { background: rgba(16, 185, 129, .42); border-color: #34d399; box-shadow: 0 0 22px rgba(16, 185, 129, .75); }
+.ok-table.drop-over { box-shadow: inset 0 0 90px rgba(251, 191, 36, .28), inset 0 0 0 4px #fbbf24, 0 22px 50px rgba(0,0,0,.6); }
+.ok-ind.drop-over { transform: scale(1.12); }
 .ok-popover { display: grid; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(12, 16, 32, .96); border: 1.5px solid var(--border-hi); box-shadow: 0 12px 30px rgba(0,0,0,.55); }
 .ok-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
 .ok-recip, .ok-quick { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1397,3 +1421,9 @@ body.dock-okey-open.is-tv main > .ok-table { height: calc(100vh - clamp(300px, 4
 .play-dock.dock-okey .dock-head { display: none; }
 .dock-okey-wrap .ok-phone.in-dock { margin: 0; gap: 5px; }
 .dock-okey-wrap .ok-rack { padding: clamp(5px, .8vh, 10px) clamp(6px, .8vw, 12px) clamp(6px, 1vh, 12px); gap: clamp(3px, .6vh, 6px); }
+@media (max-width: 720px) {
+  .play-dock.dock-okey, .play-dock.dock-storm { left: 8px; right: 8px; bottom: 54px; transform: none; width: auto; max-width: none; padding: 6px 8px 8px; border-radius: 18px; }
+  body.dock-okey-open.is-tv main > .ok-table { height: calc(100vh - clamp(270px, 39vh, 360px)); }
+  body.dock-storm-open.is-tv main > .st-table { height: calc(100vh - 280px); --sk: .74; }
+  .dock-toggle { bottom: 10px; right: 10px; }
+}

@@ -90,6 +90,12 @@ globalThis.MasaText = {
       invalidMedia: 'Görsel geçersiz ya da çok büyük.', tooLarge: 'Görsel çok büyük.', stale: 'Ekran güncellendi, tekrar dene.',
       badNumber: 'Geçerli bir sayı yaz.', emptyQuestion: 'Önce sorunu yaz.', tooLong: 'Çok uzun: en fazla 120 karakter.', badOptions: 'En az 2 farklı seçenek yaz (her biri en fazla 40 karakter).', emptyDrawing: 'Önce bir şey çiz.',
       own: 'Kendine oy veremezsin.', noJoker: 'Jokerin kalmadı.', submitted: 'Zaten cevapladın.', auth: 'Oturumun sona erdi.',
+      busy: 'Sunucu şu an meşgul, tekrar dene.', few: 'Başlamak için en az 2 oyuncu gerekli.', empty: 'Burası boş.', color: 'Bir renk seçmelisin.',
+      cantPlay: 'Bu kart şu an oynanamaz.', onlyDrawn: 'Sadece az önce çektiğin kartı oynayabilirsin.', cantTakeSide: 'Yandan taş almak için el açabiliyor olmalısın (101+ ya da 5 çift).',
+      cantOpen: 'Şu an el açamazsın.', invalidMeld: 'Seçilen taşlar geçerli bir per veya çift oluşturmuyor.', need101: 'El açmak için en az 101 puan gerekir.',
+      needFivePairs: 'Çift açmak için en az 5 çift gerekir.', mustOpen: 'Yandan taş aldığın için atmadan önce elini açmalısın.',
+      cantLayoff: 'Bu taş masadaki açık perlere işlenemiyor.', cantFinish: 'Elini bitirmek için kalan 14 taşın tamamı per veya 7 çift olmalı.',
+      notYourTurn: 'Sıra sende değil.', invalid: 'Geçersiz işlem.', noMedia: 'Görsel bulunamadı.', method: 'Geçersiz istek.', unknown: 'Bilinmeyen sunucu hatası.',
       origin: 'Sunucu bağlantıyı reddetti.', network: 'Sunucuya ulaşılamıyor. Aynı Wi-Fi\'da mısın?', other: c => `Bir şeyler ters gitti (${c}).`
     }
   },
@@ -183,6 +189,12 @@ globalThis.MasaText = {
       invalidMedia: 'The image is invalid or too large.', tooLarge: 'The image is too large.', stale: 'The screen moved on, try again.',
       badNumber: 'Type a valid number.', emptyQuestion: 'Write your question first.', tooLong: 'Too long: 120 characters at most.', badOptions: 'Write at least 2 different options (40 characters each at most).', emptyDrawing: 'Draw something first.',
       own: 'You can\'t vote for yourself.', noJoker: 'No jokers left.', submitted: 'You already answered.', auth: 'Your session has ended.',
+      busy: 'Server is busy, try again.', few: 'At least 2 players are needed.', empty: 'This pile is empty.', color: 'Pick a colour.',
+      cantPlay: 'That card cannot be played right now.', onlyDrawn: 'You can only play the card you just drew.', cantTakeSide: 'To take the side tile, you must be able to open (101+ or 5 pairs).',
+      cantOpen: 'You cannot open right now.', invalidMeld: 'Those tiles do not form a valid run, set or pair.', need101: 'You need at least 101 points to open.',
+      needFivePairs: 'You need at least 5 pairs to open pairs.', mustOpen: 'You took the side tile, so you must open before discarding.',
+      cantLayoff: 'That tile cannot be laid off on any table meld.', cantFinish: 'All remaining 14 tiles must form valid runs/sets or 7 pairs to finish.',
+      notYourTurn: 'It is not your turn.', invalid: 'Invalid action.', noMedia: 'Media not found.', method: 'Unsupported request.', unknown: 'Unknown server error.',
       origin: 'The server refused the connection.', network: 'Can\'t reach the server. Are you on the same Wi-Fi?', other: c => `Something went wrong (${c}).`
     }
   },
@@ -276,6 +288,12 @@ globalThis.MasaText = {
       invalidMedia: 'Das Bild ist ungültig oder zu groß.', tooLarge: 'Das Bild ist zu groß.', stale: 'Der Bildschirm ist weiter, versuch es nochmal.',
       badNumber: 'Gib eine gültige Zahl ein.', emptyQuestion: 'Schreib zuerst deine Frage.', tooLong: 'Zu lang: höchstens 120 Zeichen.', badOptions: 'Schreib mindestens 2 verschiedene Antworten (je höchstens 40 Zeichen).', emptyDrawing: 'Zeichne zuerst etwas.',
       own: 'Du kannst nicht für dich selbst stimmen.', noJoker: 'Keine Joker mehr.', submitted: 'Du hast schon geantwortet.', auth: 'Deine Sitzung ist beendet.',
+      busy: 'Server beschäftigt, versuch es nochmal.', few: 'Mindestens 2 Spieler nötig.', empty: 'Dieser Stapel ist leer.', color: 'Wähle eine Farbe.',
+      cantPlay: 'Diese Karte kann jetzt nicht gespielt werden.', onlyDrawn: 'Du kannst nur die gezogene Karte spielen.', cantTakeSide: 'Zum Nehmen von links musst du eröffnen können (101+ oder 5 Paare).',
+      cantOpen: 'Du kannst jetzt nicht eröffnen.', invalidMeld: 'Diese Steine bilden keine gültige Reihe oder Paar.', need101: 'Mindestens 101 Punkte zum Eröffnen nötig.',
+      needFivePairs: 'Mindestens 5 Paare zum Eröffnen nötig.', mustOpen: 'Du hast von links genommen und musst vor dem Abwerfen eröffnen.',
+      cantLayoff: 'Dieser Stein passt an keine offene Reihe.', cantFinish: 'Alle übrigen 14 Steine müssen gültige Reihen oder 7 Paare sein.',
+      notYourTurn: 'Du bist nicht dran.', invalid: 'Ungültige Aktion.', noMedia: 'Bild nicht gefunden.', method: 'Ungültige Anfrage.', unknown: 'Unbekannter Serverfehler.',
       origin: 'Der Server hat die Verbindung abgelehnt.', network: 'Der Server ist nicht erreichbar. Seid ihr im selben WLAN?', other: c => `Etwas ist schiefgelaufen (${c}).`
     }
   },
@@ -369,6 +387,12 @@ globalThis.MasaText = {
       invalidMedia: 'La imagen no es válida o es demasiado grande.', tooLarge: 'La imagen es demasiado grande.', stale: 'La pantalla ha avanzado, inténtalo otra vez.',
       badNumber: 'Escribe un número válido.', emptyQuestion: 'Escribe primero tu pregunta.', tooLong: 'Demasiado largo: 120 caracteres como máximo.', badOptions: 'Escribe al menos 2 opciones distintas (máximo 40 caracteres cada una).', emptyDrawing: 'Dibuja algo primero.',
       own: 'No puedes votarte a ti mismo.', noJoker: 'No te quedan comodines.', submitted: 'Ya has respondido.', auth: 'Tu sesión ha terminado.',
+      busy: 'Servidor ocupado, inténtalo de nuevo.', few: 'Se necesitan al menos 2 jugadores.', empty: 'Este montón está vacío.', color: 'Elige un color.',
+      cantPlay: 'Esa carta no se puede jugar ahora.', onlyDrawn: 'Solo puedes jugar la carta que acabas de robar.', cantTakeSide: 'Para tomar la ficha lateral debes poder abrir (101+ o 5 pares).',
+      cantOpen: 'No puedes abrir ahora.', invalidMeld: 'Esas fichas no forman una serie o par válido.', need101: 'Necesitas al menos 101 puntos para abrir.',
+      needFivePairs: 'Necesitas al menos 5 pares para abrir.', mustOpen: 'Tomaste la ficha lateral; debes abrir antes de descartar.',
+      cantLayoff: 'Esa ficha no encaja en ninguna serie abierta.', cantFinish: 'Las 14 fichas restantes deben formar series o 7 pares.',
+      notYourTurn: 'No es tu turno.', invalid: 'Acción no válida.', noMedia: 'Archivo no encontrado.', method: 'Petición no admitida.', unknown: 'Error desconocido del servidor.',
       origin: 'El servidor ha rechazado la conexión.', network: 'No se puede conectar con el servidor. ¿Estáis en la misma wifi?', other: c => `Algo ha fallado (${c}).`
     }
   },
@@ -462,6 +486,12 @@ globalThis.MasaText = {
       invalidMedia: 'L\'image n\'est pas valable ou est trop lourde.', tooLarge: 'L\'image est trop lourde.', stale: 'L\'écran est passé à la suite, réessaie.',
       badNumber: 'Tape un nombre valable.', emptyQuestion: 'Écris d\'abord ta question.', tooLong: 'Trop long : 120 caractères maximum.', badOptions: 'Écris au moins 2 réponses différentes (40 caractères maximum chacune).', emptyDrawing: 'Dessine d\'abord quelque chose.',
       own: 'Tu ne peux pas voter pour toi.', noJoker: 'Plus de jokers.', submitted: 'Tu as déjà répondu.', auth: 'Ta session est terminée.',
+      busy: 'Serveur occupé, réessaie.', few: 'Il faut au moins 2 joueurs.', empty: 'Ce tas est vide.', color: 'Choisis une couleur.',
+      cantPlay: 'Cette carte ne peut pas être jouée maintenant.', onlyDrawn: 'Tu ne peux jouer que la carte piochée.', cantTakeSide: 'Pour prendre à gauche, tu dois pouvoir ouvrir (101+ ou 5 paires).',
+      cantOpen: 'Impossible d\'ouvrir maintenant.', invalidMeld: 'Ces tuiles ne forment pas une combinaison valide.', need101: 'Il faut au moins 101 points pour ouvrir.',
+      needFivePairs: 'Il faut au moins 5 paires pour ouvrir.', mustOpen: 'Tu as pris à gauche, tu dois ouvrir avant de défausser.',
+      cantLayoff: 'Cette tuile ne peut être posée sur aucune combinaison.', cantFinish: 'Les 14 tuiles restantes doivent former des séries ou 7 paires.',
+      notYourTurn: 'Ce n\'est pas ton tour.', invalid: 'Action invalide.', noMedia: 'Média introuvable.', method: 'Requête non prise en charge.', unknown: 'Erreur serveur inconnue.',
       origin: 'Le serveur a refusé la connexion.', network: 'Impossible de joindre le serveur. Êtes-vous sur le même Wi-Fi ?', other: c => `Un problème est survenu (${c}).`
     }
   },
@@ -555,6 +585,12 @@ globalThis.MasaText = {
       invalidMedia: 'الصورة غير صالحة أو كبيرة جدًا.', tooLarge: 'الصورة كبيرة جدًا.', stale: 'تقدّمت الشاشة، حاول مرة أخرى.',
       badNumber: 'اكتب رقمًا صحيحًا.', emptyQuestion: 'اكتب سؤالك أولًا.', tooLong: 'طويل جدًا: 120 حرفًا كحد أقصى.', badOptions: 'اكتب إجابتين مختلفتين على الأقل (40 حرفًا كحد أقصى لكل منها).', emptyDrawing: 'ارسم شيئًا أولًا.',
       own: 'لا يمكنك التصويت لنفسك.', noJoker: 'لم يبقَ لديك جوكر.', submitted: 'لقد أجبت بالفعل.', auth: 'انتهت جلستك.',
+      busy: 'الخادم مشغول، حاول مرة أخرى.', few: 'يلزم لاعبان على الأقل.', empty: 'هذه الكومة فارغة.', color: 'اختر لونًا.',
+      cantPlay: 'لا يمكن لعب هذه البطاقة الآن.', onlyDrawn: 'يمكنك لعب البطاقة التي سحبتها فقط.', cantTakeSide: 'لأخذ قطعة الجانب يجب أن تستطيع الفتح (101+ أو 5 أزواج).',
+      cantOpen: 'لا يمكنك الفتح الآن.', invalidMeld: 'هذه القطع لا تكوّن مجموعة صالحة.', need101: 'تحتاج إلى 101 نقطة على الأقل للفتح.',
+      needFivePairs: 'تحتاج إلى 5 أزواج على الأقل للفتح.', mustOpen: 'سحبت من الجانب لذا يجب أن تفتح قبل الرمي.',
+      cantLayoff: 'لا يمكن إضافة هذه القطعة إلى المجموعات المفتوحة.', cantFinish: 'يجب أن تكوّن القطع الـ14 المتبقية مجموعات صالحة أو 7 أزواج.',
+      notYourTurn: 'ليس دورك الآن.', invalid: 'إجراء غير صالح.', noMedia: 'الوسائط غير موجودة.', method: 'طلب غير مدعوم.', unknown: 'خطأ غير معروف في الخادم.',
       origin: 'رفض الخادم الاتصال.', network: 'تعذّر الوصول إلى الخادم. هل أنتم على نفس شبكة Wi-Fi؟', other: c => `حدث خطأ ما (${c}).`
     }
   }

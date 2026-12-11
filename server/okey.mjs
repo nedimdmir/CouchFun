@@ -176,7 +176,7 @@ function enumerateCandidates(hand, okey, allowWrap) {
     for (const r of reals) if (r.e.c === col) byNum[r.e.n].push(r.i);
     const maxStart = allowWrap ? 12 : 11;
     for (let s = 1; s <= maxStart; s++) {
-      const maxLen = Math.min(7, allowWrap ? 14 - s + 1 : 14 - s);
+      const maxLen = Math.min(13, allowWrap ? 14 - s + 1 : 14 - s);
       for (let L = 3; L <= maxLen; L++) {
         const seq = [];
         for (let k = 0; k < L; k++) seq.push(s + k === 14 ? 1 : s + k);
@@ -207,7 +207,7 @@ export function bestMelds(hand, okey, allowWrap = false) {
   let best = { sum: 0, count: 0, melds: [], mask: 0 };
   let steps = 0;
   function dfs(idx, mask, sum, count, chosen) {
-    if (steps++ > 4500) return;
+    if (steps++ > 7000) return;
     if (sum > best.sum || (sum === best.sum && count > best.count)) {
       best = { sum, count, melds: [...chosen], mask };
     }
@@ -308,7 +308,7 @@ export function create(code, opts = {}) {
     v: VERSION, game: 'okey', code, host: uid(), leader: null, players: [], phase: 'lobby', turn: 0,
     lang: typeof opts.lang === 'string' ? opts.lang.slice(0, 2) : 'tr',
     rules: { ...RULES, ...(opts.variant ? { variant: opts.variant === 'classic' ? 'classic' : '101' } : {}) },
-    deck: [], indicator: null, okey: null, cur: 0, step: 'draw',
+    deck: [], indicator: null, okey: null, cur: 0, step: 'draw', mustOpen: false,
     tableMelds: [], gifts: [], chat: [],
     deadline: 0, botAt: 0, last: null, round: 0, result: null, seen: {}
   };
@@ -373,6 +373,7 @@ function deal(r, now) {
   r.tableMelds = [];
   r.cur = starter;
   r.step = 'play'; // starter begins with 15 or 22 tiles, discards first
+  r.mustOpen = false;
   r.round++;
   r.phase = 'play';
   r.result = null;
@@ -386,12 +387,13 @@ function finishHand(r, winner, viaOkey, pairsWin, drawOut, now) {
   if (drawOut || !winner) {
     for (const p of r.players) deltas[p.id] = 0;
   } else if (r.rules.variant === '101') {
-    const mult = viaOkey ? 2 : 1;
+    const mult = (viaOkey || pairsWin) ? 2 : 1;
     deltas[winner.id] = -101 * mult;
     winner.score += deltas[winner.id];
     for (const p of r.players) {
       if (p.id === winner.id) continue;
-      const pen = p.opened ? handValue(p.hand, r.okey) * mult : 202 * mult;
+      const ownMult = p.opened && p.openedPairs ? 2 : 1;
+      const pen = p.opened ? handValue(p.hand, r.okey) * mult * ownMult : 202 * mult;
       deltas[p.id] = pen;
       p.score += pen;
     }
@@ -425,6 +427,7 @@ function doDraw(r, p, from, now) {
     if (r.rules.variant === '101' && !p.opened) {
       const m = bestMelds([...p.hand, candidate], r.okey, false);
       if (m.runsSum < 101 && m.pairsCount < 5) fail('cantTakeSide', 409);
+      r.mustOpen = true;
     }
     tile = prev.discards.pop();
   } else {
@@ -432,6 +435,7 @@ function doDraw(r, p, from, now) {
       finishHand(r, null, false, false, true, now);
       return;
     }
+    r.mustOpen = false;
     tile = r.deck.pop();
   }
   p.hand.push(tile);
@@ -442,7 +446,10 @@ function doDraw(r, p, from, now) {
 }
 
 function doOpen(r, p, mode, rawMelds, now) {
-  if (r.rules.variant !== '101' || r.step !== 'play' || p.opened) fail('cantOpen', 409);
+  if (r.rules.variant !== '101' || r.step !== 'play') fail('cantOpen', 409);
+  if (p.opened && p.openedPairs && mode !== 'pairs') fail('cantOpen', 409);
+  if (p.opened && !p.openedPairs && mode === 'pairs') fail('cantOpen', 409);
+  const wasOpened = p.opened;
   const allowWrap = false;
   if (Array.isArray(rawMelds) && rawMelds.length) {
     // Validate custom explicit melds of tile IDs
@@ -462,16 +469,18 @@ function doOpen(r, p, mode, rawMelds, now) {
       total += res.sum;
       built.push(res);
     }
-    if (mode === 'pairs' && built.length < 5) fail('needFivePairs');
-    if (mode !== 'pairs' && total < 101) fail('need101');
+    if (!wasOpened && mode === 'pairs' && built.length < 5) fail('needFivePairs');
+    if (!wasOpened && mode !== 'pairs' && total < 101) fail('need101');
+    if (wasOpened && !built.length) fail('cantOpen', 409);
     p.hand = p.hand.filter(t => !seen.has(t.id));
     for (const m of built) r.tableMelds.push({ id: uid(), owner: p.id, kind: m.kind, tiles: m.tiles });
     p.opened = true;
-    p.openedPairs = mode === 'pairs';
+    p.openedPairs = p.openedPairs || mode === 'pairs';
   } else {
     const m = bestMelds(p.hand, r.okey, allowWrap);
     if (mode === 'pairs') {
-      if (m.pairsCount < 5) fail('needFivePairs');
+      if (!wasOpened && m.pairsCount < 5) fail('needFivePairs');
+      if (wasOpened && m.pairsCount < 1) fail('cantOpen', 409);
       const used = new Set();
       for (const pair of m.pairs) {
         pair.idxs.forEach(i => used.add(p.hand[i].id));
@@ -481,7 +490,8 @@ function doOpen(r, p, mode, rawMelds, now) {
       p.opened = true;
       p.openedPairs = true;
     } else {
-      if (m.runsSum < 101) fail('need101');
+      if (!wasOpened && m.runsSum < 101) fail('need101');
+      if (wasOpened && !m.runs.length) fail('cantOpen', 409);
       const used = new Set();
       for (const grp of m.runs) {
         grp.idxs.forEach(i => used.add(p.hand[i].id));
@@ -491,6 +501,7 @@ function doOpen(r, p, mode, rawMelds, now) {
       p.opened = true;
     }
   }
+  r.mustOpen = false;
   r.last = { type: 'open', mode: p.openedPairs ? 'pairs' : 'runs', by: p.id, n: (r.last?.n || 0) + 1 };
   if (p.hand.length === 0) finishHand(r, p, false, p.openedPairs, false, now);
   else {
@@ -500,11 +511,33 @@ function doOpen(r, p, mode, rawMelds, now) {
 }
 
 function doLayoff(r, p, tileId, meldIdx, now) {
-  if (r.rules.variant !== '101' || r.step !== 'play' || !p.opened) fail('cantLayoff', 409);
+  if (r.rules.variant !== '101' || r.step !== 'play' || !p.opened || p.openedPairs) fail('cantLayoff', 409);
   const idx = p.hand.findIndex(t => t.id === tileId);
   if (idx < 0) fail('stale', 409);
   const tile = p.hand[idx];
   const tryOrder = Number.isInteger(meldIdx) && r.tableMelds[meldIdx] ? [meldIdx] : r.tableMelds.map((_, i) => i);
+
+  // Authentic Okey swap ("okey alma"): if tile matches a wildcard okey acting on table meld, take the okey back to hand
+  if (!isOkey(tile, r.okey)) {
+    const e = effTile(tile, r.okey);
+    for (const mi of tryOrder) {
+      const meld = r.tableMelds[mi];
+      if (!meld || meld.kind === 'pair') continue;
+      const wi = meld.tiles.findIndex(mt => mt.wildAs && mt.wildAs.c === e.c && mt.wildAs.n === e.n);
+      if (wi >= 0) {
+        const wildTile = meld.tiles[wi];
+        const nextTiles = meld.tiles.map((mt, i) => (i === wi ? { ...tile, ec: e.c, en: e.n } : mt));
+        r.tableMelds[mi] = { ...meld, tiles: nextTiles };
+        p.hand.splice(idx, 1);
+        p.hand.push({ id: wildTile.id, c: wildTile.c, n: wildTile.n, fake: wildTile.fake });
+        r.last = { type: 'layoff', by: p.id, n: (r.last?.n || 0) + 1 };
+        schedule(r, now);
+        r.turn++;
+        return;
+      }
+    }
+  }
+
   for (const mi of tryOrder) {
     const res = canLayoff(tile, r.tableMelds[mi], r.okey, false);
     if (res) {
@@ -524,10 +557,12 @@ function doLayoff(r, p, tileId, meldIdx, now) {
 
 function doDiscard(r, p, tileId, now) {
   if (r.step !== 'play') fail('stale', 409);
+  if (r.rules.variant === '101' && r.mustOpen && !p.opened) fail('mustOpen', 409);
   const idx = p.hand.findIndex(t => t.id === tileId);
   if (idx < 0) fail('stale', 409);
   const [tile] = p.hand.splice(idx, 1);
   p.discards.push(tile);
+  r.mustOpen = false;
   r.last = { type: 'discard', by: p.id, tile, n: (r.last?.n || 0) + 1 };
 
   if (r.rules.variant === '101' && p.hand.length === 0) {
@@ -623,8 +658,8 @@ function botTurn(r, p, now) {
   }
 
   // 101 Okey play step
+  const m = bestMelds(p.hand, r.okey, false);
   if (!p.opened) {
-    const m = bestMelds(p.hand, r.okey, false);
     if (m.runsSum >= 101) {
       doOpen(r, p, 'runs', null, now);
       if (r.phase !== 'play') return;
@@ -632,11 +667,19 @@ function botTurn(r, p, now) {
       doOpen(r, p, 'pairs', null, now);
       if (r.phase !== 'play') return;
     }
+  } else {
+    if (!p.openedPairs && m.runs.length) {
+      doOpen(r, p, 'runs', null, now);
+      if (r.phase !== 'play') return;
+    } else if (p.openedPairs && m.pairsCount) {
+      doOpen(r, p, 'pairs', null, now);
+      if (r.phase !== 'play') return;
+    }
   }
-  if (p.opened && randInt(100) < 92) {
+  if (p.opened && !p.openedPairs && randInt(100) < 92) {
     for (const t of [...p.hand]) {
       if (p.hand.length <= 1) break;
-      const mi = r.tableMelds.findIndex(m => canLayoff(t, m, r.okey, false));
+      const mi = r.tableMelds.findIndex(md => canLayoff(t, md, r.okey, false));
       if (mi >= 0) {
         doLayoff(r, p, t.id, mi, now);
         if (r.phase !== 'play') return;
@@ -665,8 +708,16 @@ export function tick(r, now = Date.now()) {
     if (!p.bot && r.deadline && now >= r.deadline) {
       if (r.step === 'draw') doDraw(r, p, 'deck', now);
       if (r.phase === 'play' && curP(r) === p && r.step === 'play') {
-        const drop = pickBotDiscard(p, r.okey, r.rules.variant === 'classic');
-        doDiscard(r, p, drop.id, now);
+        if (r.rules.variant === '101' && r.mustOpen && !p.opened) {
+          const m = bestMelds(p.hand, r.okey, false);
+          if (m.runsSum >= 101) doOpen(r, p, 'runs', null, now);
+          else if (m.pairsCount >= 5) doOpen(r, p, 'pairs', null, now);
+          else { p.score += 101; r.mustOpen = false; }
+        }
+        if (r.phase === 'play' && curP(r) === p && r.step === 'play' && p.hand.length) {
+          const drop = pickBotDiscard(p, r.okey, r.rules.variant === 'classic');
+          doDiscard(r, p, drop.id, now);
+        }
       }
       dirty = true;
       continue;
@@ -756,10 +807,16 @@ export function view(r, token) {
   const myTurn = !!me && me.id === cur && r.phase === 'play';
   let canOpenRuns = 0, canOpenPairs = 0, canFinish = false;
   if (myTurn && r.step === 'play') {
-    if (r.rules.variant === '101' && !me.opened) {
+    if (r.rules.variant === '101') {
       const m = bestMelds(me.hand, r.okey, false);
-      canOpenRuns = m.runsSum;
-      canOpenPairs = m.pairsCount;
+      if (!me.opened) {
+        canOpenRuns = m.runsSum;
+        canOpenPairs = m.pairsCount;
+      } else if (!me.openedPairs) {
+        canOpenRuns = m.runsSum;
+      } else {
+        canOpenPairs = m.pairsCount;
+      }
     } else if (r.rules.variant === 'classic' && me.hand.length === 15) {
       canFinish = me.hand.some(d => !!canFinishClassic(me.hand.filter(x => x.id !== d.id), r.okey));
     }
@@ -773,7 +830,7 @@ export function view(r, token) {
   return {
     game: 'okey', code: r.code, phase: r.phase, turn: r.turn, now: Date.now(), deadline: r.deadline, timer: TURN_SECS,
     lang: r.lang, leader: r.leader, me: who, role: who === 'host' ? 'tv' : 'player', canControl: who === 'host' || who === r.leader,
-    rules: r.rules, round: r.round, cur, step: r.step,
+    rules: r.rules, round: r.round, cur, step: r.step, mustOpen: !!r.mustOpen,
     indicator: r.indicator, okey: r.okey, deckLeft: r.deck.length, tableMelds: r.tableMelds,
     gifts: r.gifts, chat: r.chat, last: r.last, result: r.result,
     players: r.players.map(x => ({
@@ -782,7 +839,7 @@ export function view(r, token) {
       topDiscard: x.discards.at(-1) || null, discardCount: x.discards.length
     })),
     hand: me ? me.hand : [],
-    canOpenRuns, canOpenPairs, canFinish, canTakeSide,
+    prevTop, canOpenRuns, canOpenPairs, canFinish, canTakeSide,
     data: {}
   };
 }
