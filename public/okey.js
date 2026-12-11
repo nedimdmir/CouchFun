@@ -167,7 +167,7 @@
 
   const COLS = 13, SLOTS = 26;
   let tvKey = '', lastKey = '', dockKey = '';
-  let rackSlots = Array(SLOTS).fill(null), selectedId = null, popover = null, giftTo = null, lastRoundTag = -1, pendingDrawSlot = null;
+  let rackSlots = Array(SLOTS).fill(null), selectedId = null, freshTileId = null, popover = null, giftTo = null, lastRoundTag = -1, pendingDrawSlot = null;
   let suppressClickUntil = 0, dragState = null, winDragBound = false;
   const boundRoots = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
@@ -181,6 +181,24 @@
     }
     const wild = isWild(t, okey);
     return `<span class="ot c${t.c} ${wild ? 'okey' : ''} ${cls}" ${attrs}><b>${t.n}</b><i></i></span>`;
+  }
+
+  function applyTileToGhost(g, t, okey) {
+    if (!g) return;
+    if (!t) {
+      g.className = 'ot back drag-ghost';
+      g.innerHTML = '';
+      return;
+    }
+    if (t.fake) {
+      const col = okey ? `c${okey.c}` : 'c4';
+      g.className = `ot fake ${col} drag-ghost revealed`;
+      g.innerHTML = `<b>★</b><small>${okey ? okey.n : ''}</small>`;
+      return;
+    }
+    const wild = isWild(t, okey);
+    g.className = `ot c${t.c} ${wild ? 'okey' : ''} drag-ghost revealed`;
+    g.innerHTML = `<b>${t.n}</b><i></i>`;
   }
 
   const meldTileHtml = (t, okey) => {
@@ -407,7 +425,7 @@
       <div class="ok-center">
         <div class="ok-stack-group">
           <div class="ok-ind ${indDrop ? 'can-finish' : ''}" ${indDrop ? 'data-drop="finish"' : ''}><small>${T.indicator}</small>${R.indicator ? tileHtml(R.indicator, R.okey, 'sm') : ''}</div>
-          <div class="ok-deck ${dockDraw ? 'draggable' : ''}" ${dockDraw ? 'data-draw-src="deck"' : ''}><span class="ot back b2"></span><span class="ot back"><b>${R.deckLeft}</b></span><small>${T.deckLeft}</small></div>
+          <div class="ok-deck ${dockDraw ? 'draggable' : ''}" ${dockDraw ? 'data-draw-src="deck"' : ''}><span class="ot back b3"></span><span class="ot back b2"></span><span class="ot back"><b>${R.deckLeft}</b></span><small>${T.deckLeft}</small></div>
         </div>
         ${meldsHtml}
       </div>
@@ -440,13 +458,17 @@
   function rackView(h, R, T, isDock) {
     const me = R.players.find(p => p.id === R.me);
     if (!me) return '';
-    if (R.round !== lastRoundTag) { lastRoundTag = R.round; selectedId = null; pendingDrawSlot = null; sortRackRuns(R.hand || [], R.okey); }
+    if (R.round !== lastRoundTag) { lastRoundTag = R.round; selectedId = null; freshTileId = null; pendingDrawSlot = null; sortRackRuns(R.hand || [], R.okey); }
     syncRack(R.hand || [], R.okey);
     const byId = new Map((R.hand || []).map(t => [t.id, t]));
     const slotHtml = idx => {
       const tid = rackSlots[idx];
       const t = tid && byId.get(tid);
-      if (t) return `<div class="ok-slot has" data-act="ok" data-t="slot" data-v="${idx}" data-slot="${idx}" role="button" tabindex="0">${tileHtml(t, R.okey, selectedId === t.id ? 'sel' : '', `data-tid="${t.id}"`)}</div>`;
+      if (t) {
+        const held = !!(dragState?.active && dragState.drawnTile?.id === t.id);
+        const cls = [selectedId === t.id ? 'sel' : '', freshTileId === t.id ? 'fresh' : ''].filter(Boolean).join(' ');
+        return `<div class="ok-slot has ${held ? 'dragging' : ''}" data-act="ok" data-t="slot" data-v="${idx}" data-slot="${idx}" role="button" tabindex="0">${tileHtml(t, R.okey, cls, `data-tid="${t.id}"`)}</div>`;
+      }
       return `<div class="ok-slot empty" data-act="ok" data-t="slot" data-v="${idx}" data-slot="${idx}"></div>`;
     };
     const rowHtml = start => `<div class="ok-row">${Array.from({ length: COLS }, (_, k) => slotHtml(start + k)).join('')}</div>`;
@@ -476,7 +498,7 @@
 
     const recentChat = (R.chat || []).slice(-2);
     const drawTray = inDrawStep ? `<div class="ok-draw-tray" title="${T.dragDrawHint}">
-      <div class="ok-draw-src" data-draw-src="deck" data-act="ok" data-t="draw-deck" role="button" tabindex="0"><span class="ot back sm"><b>${R.deckLeft}</b></span><small>${T.deckLeft}</small></div>
+      <div class="ok-draw-src" data-draw-src="deck" data-act="ok" data-t="draw-deck" role="button" tabindex="0"><span class="ok-draw-stack"><span class="ot back sm b2"></span><span class="ot back sm"><b>${R.deckLeft}</b></span></span><small>${T.deckLeft}</small></div>
       ${R.prevTop ? `<div class="ok-draw-src ${R.canTakeSide ? '' : 'disabled'}" data-draw-src="side" ${R.canTakeSide ? 'data-act="ok" data-t="draw-side" role="button" tabindex="0"' : 'data-disabled="1" aria-disabled="true"'}>${tileHtml(R.prevTop, R.okey, 'sm')}<small>${T.drawSide}</small></div>` : ''}
       <span class="ok-drag-tip">${T.dragDrawHint}</span>
     </div>` : '';
@@ -533,6 +555,7 @@
 
   function bindRackDrag(root, h, isDock) {
     if (typeof document === 'undefined' || !root || !boundRoots) return;
+    const stateFor = (help, dockFlag) => (dockFlag && help.PR ? help.PR() : help.R());
     if (!boundRoots.has(root)) {
       boundRoots.add(root);
       root.addEventListener('pointerdown', e => {
@@ -541,12 +564,13 @@
         if (drawSrc && !drawSrc.hasAttribute('data-disabled')) {
           const st = h.PR?.() || h.R();
           if (!st || st.phase !== 'play' || st.cur !== st.me || st.step !== 'draw') return;
-          const tileEl = drawSrc.querySelector('.ot:not(.b2)') || drawSrc.querySelector('.ot');
+          const tileEl = drawSrc.querySelector('.ot:not(.b2):not(.b3)') || drawSrc.querySelector('.ot');
           if (!tileEl) return;
-          dragState = {
+          const from = drawSrc.dataset.drawSrc === 'side' ? 'side' : 'deck';
+          const d = {
             mode: 'draw',
             id: e.pointerId,
-            from: drawSrc.dataset.drawSrc === 'side' ? 'side' : 'deck',
+            from,
             srcEl: drawSrc,
             tileEl,
             startX: e.clientX,
@@ -554,9 +578,35 @@
             active: false,
             ghost: null,
             overEl: null,
+            drawnTile: null,
+            drawDone: false,
             h,
             isDock: isDock || !!h.PR?.()
           };
+          dragState = d;
+          if (from === 'deck') {
+            suppressClickUntil = Date.now() + 700;
+            const prevIds = new Set((st.hand || []).map(t => t.id));
+            freshTileId = null;
+            h.sfx('tick');
+            h.act('draw', { from: 'deck' }, d.isDock).then(ok => {
+              d.drawDone = true;
+              if (!ok) return;
+              const nextSt = stateFor(d.h, d.isDock);
+              const drawn = (nextSt?.hand || []).find(t => !prevIds.has(t.id));
+              if (drawn) {
+                d.drawnTile = drawn;
+                freshTileId = drawn.id;
+                if (dragState === d) {
+                  if (d.ghost) applyTileToGhost(d.ghost, drawn, nextSt.okey);
+                  if (d.active) {
+                    if (d.isDock) { dockKey = ''; drawDock(d.h); }
+                    else { lastKey = ''; draw(d.h); }
+                  }
+                }
+              }
+            });
+          }
           return;
         }
         const tileEl = e.target.closest('.ok-slot.has .ot');
@@ -588,7 +638,7 @@
       const clearDrop = d => {
         if (d.overEl) { d.overEl.classList.remove('drop-over'); d.overEl = null; }
       };
-      const curState = d => (d.isDock && d.h.PR ? d.h.PR() : d.h.R());
+      const curState = d => stateFor(d.h, d.isDock);
       const classifyTileDrop = (d, e, hit) => {
         const st = curState(d);
         const inPlay = !!(st && st.phase === 'play' && st.cur === st.me && st.step === 'play');
@@ -621,8 +671,26 @@
         if (d.mode === 'draw') {
           const toSlot = hit?.closest('.ok-slot[data-slot]');
           const toRack = hit?.closest('.ok-rack');
+          if (d.from === 'deck') {
+            if (toSlot) {
+              const targetSlot = Number(toSlot.dataset.slot);
+              if (d.drawnTile) {
+                const curIdx = rackSlots.indexOf(d.drawnTile.id);
+                if (curIdx >= 0 && curIdx !== targetSlot) {
+                  [rackSlots[curIdx], rackSlots[targetSlot]] = [rackSlots[targetSlot], rackSlots[curIdx]];
+                  d.h.sfx('tick');
+                }
+              } else {
+                pendingDrawSlot = targetSlot;
+              }
+            }
+            if (d.isDock) { dockKey = ''; drawDock(d.h); }
+            else { lastKey = ''; draw(d.h); }
+            return;
+          }
           if (!toSlot && !toRack) return;
           pendingDrawSlot = toSlot ? Number(toSlot.dataset.slot) : null;
+          freshTileId = null;
           d.h.sfx('tick');
           d.h.act('draw', { from: d.from }, d.isDock);
           return;
@@ -631,12 +699,14 @@
         const drop = classifyTileDrop(d, e, hit);
         if (drop.kind === 'finish') {
           selectedId = null;
+          freshTileId = null;
           d.h.sfx('win');
           d.h.act('finish', { tile: d.tileId }, d.isDock);
           return;
         }
         if (drop.kind === 'discard') {
           selectedId = null;
+          freshTileId = null;
           d.h.sfx('tap');
           d.h.act('discard', { tile: d.tileId }, d.isDock);
           return;
@@ -663,9 +733,19 @@
           if (d.mode === 'draw') document.body.classList.add('ok-dragging-draw');
           else if (st && st.phase === 'play' && st.cur === st.me && st.step === 'play') document.body.classList.add('ok-dragging-play');
           const r = d.tileEl.getBoundingClientRect();
-          const g = d.tileEl.cloneNode(true);
-          g.classList.remove('sel', 'mini', 'sm');
-          g.classList.add('drag-ghost');
+          let g;
+          if (d.mode === 'draw' && d.from === 'deck') {
+            g = document.createElement('span');
+            applyTileToGhost(g, d.drawnTile, st?.okey);
+            if (d.drawnTile) {
+              if (d.isDock) { dockKey = ''; drawDock(d.h); }
+              else { lastKey = ''; draw(d.h); }
+            }
+          } else {
+            g = d.tileEl.cloneNode(true);
+            g.classList.remove('sel', 'mini', 'sm', 'fresh');
+            g.classList.add('drag-ghost');
+          }
           g.style.width = Math.max(36, Math.min(54, r.width)) + 'px';
           g.style.height = Math.max(50, Math.min(76, r.height)) + 'px';
           g.style.left = e.clientX + 'px';
@@ -710,7 +790,7 @@
         if (R.phase === 'play' && h.hasPlayer?.()) bindRackDrag(h.A, h, true);
       }
     } else {
-      const key = JSON.stringify([R.turn, R.phase, R.cur, R.step, R.hand, R.prevTop?.id, R.canTakeSide, R.canOpenRuns, R.canOpenPairs, R.canFinish, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
+      const key = JSON.stringify([R.turn, R.phase, R.cur, R.step, R.hand, R.prevTop?.id, R.canTakeSide, R.canOpenRuns, R.canOpenPairs, R.canFinish, R.tableMelds.length, rackSlots, selectedId, freshTileId, popover, giftTo, (R.chat || []).length]);
       if (key !== lastKey) {
         lastKey = key;
         const prevIn = h.A.querySelector('#ok-chat-in');
@@ -734,7 +814,7 @@
       return;
     }
     const T = TXT[R.lang] || TXT.en;
-    const key = JSON.stringify([R.turn, R.cur, R.step, R.hand, R.prevTop?.id, R.canTakeSide, R.canOpenRuns, R.canOpenPairs, R.canFinish, R.tableMelds.length, rackSlots, selectedId, popover, giftTo, (R.chat || []).length]);
+    const key = JSON.stringify([R.turn, R.cur, R.step, R.hand, R.prevTop?.id, R.canTakeSide, R.canOpenRuns, R.canOpenPairs, R.canFinish, R.tableMelds.length, rackSlots, selectedId, freshTileId, popover, giftTo, (R.chat || []).length]);
     if (key === dockKey) return;
     dockKey = key;
     const prevIn = h.D.querySelector('#ok-chat-in');
@@ -786,10 +866,24 @@
     }
     if (t === 'chat-quick') { popover = null; return send('chat', { text: v }); }
 
-    if (t === 'draw-deck') { h.sfx('tick'); return send('draw', { from: 'deck' }); }
-    if (t === 'draw-side') { h.sfx('tick'); return send('draw', { from: 'side' }); }
-    if (t === 'discard') { if (!selectedId) return; const id = selectedId; selectedId = null; h.sfx('tap'); return send('discard', { tile: id }); }
-    if (t === 'finish') { if (!selectedId) return; const id = selectedId; selectedId = null; h.sfx('win'); return send('finish', { tile: id }); }
+    if (t === 'draw-deck') {
+      const prevIds = new Set((R.hand || []).map(x => x.id));
+      h.sfx('tick');
+      const ok = await send('draw', { from: 'deck' });
+      if (ok) {
+        const nextR = h.R();
+        const drawn = (nextR?.hand || []).find(x => !prevIds.has(x.id));
+        if (drawn) {
+          freshTileId = drawn.id;
+          if (isDock) { dockKey = ''; drawDock(h); }
+          else { lastKey = ''; draw(h); }
+        }
+      }
+      return ok;
+    }
+    if (t === 'draw-side') { freshTileId = null; h.sfx('tick'); return send('draw', { from: 'side' }); }
+    if (t === 'discard') { if (!selectedId) return; const id = selectedId; selectedId = null; freshTileId = null; h.sfx('tap'); return send('discard', { tile: id }); }
+    if (t === 'finish') { if (!selectedId) return; const id = selectedId; selectedId = null; freshTileId = null; h.sfx('win'); return send('finish', { tile: id }); }
     if (t === 'open-runs') { h.sfx('reveal'); return send('open', { mode: 'runs' }); }
     if (t === 'open-pairs') { h.sfx('reveal'); return send('open', { mode: 'pairs' }); }
     if (t === 'layoff') { if (!selectedId) return; const id = selectedId; selectedId = null; h.sfx('tap'); return send('layoff', { tile: id }); }
@@ -805,6 +899,6 @@
     await h.act('chat', { text: cleanText }, isDock);
   }
 
-  const reset = () => { tvKey = ''; lastKey = ''; dockKey = ''; rackSlots = Array(SLOTS).fill(null); selectedId = null; popover = null; giftTo = null; lastRoundTag = -1; pendingDrawSlot = null; dragState = null; document.body?.classList?.remove('ok-dragging-play', 'ok-dragging-draw'); };
+  const reset = () => { tvKey = ''; lastKey = ''; dockKey = ''; rackSlots = Array(SLOTS).fill(null); selectedId = null; freshTileId = null; popover = null; giftTo = null; lastRoundTag = -1; pendingDrawSlot = null; dragState = null; document.body?.classList?.remove('ok-dragging-play', 'ok-dragging-draw'); };
   globalThis.MasaOkey = { draw, drawDock, click, sendChat, reset, text: lang => TXT[lang] || TXT.en };
 })();
