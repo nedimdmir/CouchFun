@@ -223,6 +223,8 @@
     R = null;
     closeSheet();
     hideDock();
+    globalThis.MasaStorm?.reset();
+    globalThis.MasaOkey?.reset();
     pics.clear();
     ready.clear();
     lastKey = '';
@@ -267,10 +269,10 @@
       el.querySelector('i').style.width = Math.min(100, (ms / (R.timer * 1000)) * 100) + '%';
       el.classList.toggle('low', ms < 5500);
     }
-    if (R.game === 'storm') return;
+    if (R.game === 'storm' || R.game === 'okey') return;
     autoSend(ms);
     const sec = Math.ceil(ms / 1000);
-    if (S.tv && sec !== lastSec && sec > 0 && sec <= 5 && R.needed.length) sfx('tick');
+    if (S.tv && sec !== lastSec && sec > 0 && sec <= 5 && R.needed?.length) sfx('tick');
     lastSec = sec;
   }
   setInterval(updateTimers, 250);
@@ -282,7 +284,7 @@
     const st = asDock ? PR : R;
     const api = asDock ? dockCanvasApi : canvasApi;
     const root = asDock ? dockBody : A;
-    if (busy || (!asDock && S.tv) || !st || st.mine || ms > (st.phase === 'fast' ? 1200 : 2500) || autoSentTurn === st.turn || !st.needed.includes(st.me)) return;
+    if (busy || (!asDock && S.tv) || !st || st.game === 'storm' || st.game === 'okey' || st.mine || ms > (st.phase === 'fast' ? 1200 : 2500) || autoSentTurn === st.turn || !st.needed?.includes(st.me)) return;
     let value = null;
     if (api?.dirty()) value = api.export();
     else if (['word', 'caption', 'write', 'fast', 'story'].includes(st.phase)) value = $('#text', root)?.value.trim() || null;
@@ -681,7 +683,7 @@
   // Last line of defence against overflow on the shared screen: a TV page never scrolls, so if a moment is
   // taller than the screen (many players, long answers, a small 720p set) it is scaled down to fit, not cut off.
   function fitTv() {
-    const sec = S.tv && A.querySelector('section.tv:not(.st-table)'); // the card table sizes itself to the screen
+    const sec = S.tv && A.querySelector('section.tv:not(.st-table):not(.ok-table)'); // card & tile tables size themselves to the screen
     if (!sec) return;
     sec.style.zoom = '';
     const avail = innerHeight - sec.getBoundingClientRect().top - 12;
@@ -722,11 +724,18 @@
     document.body.classList.remove('at-home');
     document.body.classList.toggle('at-lobby', !!(S.tv && R.phase === 'lobby'));
     if (R.game === 'storm') {
+      document.body.classList.remove('okey-on');
       globalThis.MasaStorm.draw(stormHelp);
       drawDock();
       return;
     }
-    document.body.classList.remove('storm-on');
+    if (R.game === 'okey') {
+      document.body.classList.remove('storm-on');
+      globalThis.MasaOkey.draw(stormHelp);
+      drawDock();
+      return;
+    }
+    document.body.classList.remove('storm-on', 'okey-on');
     onStateChange();
     setDocLang(lang());
     document.body.classList.toggle('is-tv', !!S.tv);
@@ -1229,8 +1238,8 @@
   function hideDock() {
     dockKey = ''; dockOpen = false; dockJoin = false; dockManual = null; dockTurn = -1; dockCanvasApi = null;
     playDock.classList.add('hidden');
-    playDock.classList.remove('dock-storm');
-    document.body.classList.remove('dock-storm-open');
+    playDock.classList.remove('dock-storm', 'dock-okey');
+    document.body.classList.remove('dock-storm-open', 'dock-okey-open');
     dockToggle.classList.add('hidden');
     dockBody.innerHTML = '';
   }
@@ -1239,8 +1248,8 @@
     if (!S.code) return;
     const T = t();
     dockJoin = true; dockOpen = true;
-    playDock.classList.remove('hidden', 'dock-storm');
-    document.body.classList.remove('dock-storm-open');
+    playDock.classList.remove('hidden', 'dock-storm', 'dock-okey');
+    document.body.classList.remove('dock-storm-open', 'dock-okey-open');
     playDock.querySelector('.dock-title').textContent = T.whoPlaying;
     dockToggle.classList.add('hidden');
     const keepName = $('#name', dockBody)?.value;
@@ -1253,8 +1262,8 @@
     if (dockJoin) return;
     if (!S.playerToken || !PR) {
       playDock.classList.add('hidden');
-      playDock.classList.remove('dock-storm');
-      document.body.classList.remove('dock-storm-open');
+      playDock.classList.remove('dock-storm', 'dock-okey');
+      document.body.classList.remove('dock-storm-open', 'dock-okey-open');
       dockToggle.classList.add('hidden');
       return;
     }
@@ -1262,8 +1271,10 @@
     if (PR.game === 'storm') {
       const playing = PR.phase === 'play';
       dockOpen = playing && dockManual !== false;
+      playDock.classList.remove('dock-okey');
       playDock.classList.add('dock-storm');
       playDock.classList.toggle('hidden', !dockOpen);
+      document.body.classList.remove('dock-okey-open');
       document.body.classList.toggle('dock-storm-open', dockOpen);
       const myTurn = playing && PR.cur === PR.me;
       playDock.querySelector('.dock-title').textContent = playing ? T.dockCards : '';
@@ -1276,8 +1287,28 @@
       dockToggle.innerHTML = `${face(pMe, 'xs')}<span>${dockOpen ? T.dockHide : T.dockCards}</span>`;
       return;
     }
-    playDock.classList.remove('dock-storm');
-    document.body.classList.remove('dock-storm-open');
+    if (PR.game === 'okey') {
+      const playing = PR.phase === 'play';
+      dockOpen = playing && dockManual !== false;
+      playDock.classList.remove('dock-storm');
+      playDock.classList.add('dock-okey');
+      playDock.classList.toggle('hidden', !dockOpen);
+      document.body.classList.remove('dock-storm-open');
+      document.body.classList.toggle('dock-okey-open', dockOpen);
+      const myTurn = playing && PR.cur === PR.me;
+      const oT = globalThis.MasaOkey?.text(PR.lang);
+      playDock.querySelector('.dock-title').textContent = playing ? (oT?.dockTitle || T.dockToggle) : '';
+      if (dockOpen) {
+        globalThis.MasaOkey.drawDock({ ...stormHelp, D: dockBody, R: () => PR, isDock: true });
+      }
+      const pMe = PR.players.find(p => p.id === PR.me);
+      dockToggle.classList.toggle('hidden', !playing);
+      dockToggle.classList.toggle('needs', myTurn && !dockOpen);
+      dockToggle.innerHTML = `${face(pMe, 'xs')}<span>${dockOpen ? T.dockHide : (oT?.dockTitle || T.dockToggle)}</span>`;
+      return;
+    }
+    playDock.classList.remove('dock-storm', 'dock-okey');
+    document.body.classList.remove('dock-storm-open', 'dock-okey-open');
     if (PR.turn !== dockTurn) {
       dockTurn = PR.turn;
       dockManual = null;
@@ -1547,7 +1578,7 @@
   function home() {
     if (packaged && !params.has('room')) return createRoom();
     screen = home;
-    document.body.classList.remove('is-tv', 'at-lobby', 'storm-on');
+    document.body.classList.remove('is-tv', 'at-lobby', 'storm-on', 'okey-on', 'dock-storm-open', 'dock-okey-open');
     document.body.classList.add('at-home');
     const T = t();
     $('#room-mark').textContent = '';
@@ -1573,6 +1604,7 @@
       <div class="cards" ${playable ? '' : 'hidden'}>
         <button class="card-btn party-btn" data-act="tv" data-auto><span class="mini-polaroids" aria-hidden="true"><i></i><i></i></span><b>${T.partyName}</b><small>${T.partySub}</small></button>
         <button class="card-btn storm-btn" data-act="tv-storm"><span class="mini-cards" aria-hidden="true"><i></i><i></i><i></i></span><b>${globalThis.MasaStorm?.text(lang()).name}</b><small>${globalThis.MasaStorm?.text(lang()).sub}</small></button>
+        <button class="card-btn okey-btn" data-act="tv-okey"><span class="mini-tiles" aria-hidden="true"><i>10</i><i>11</i></span><b>${globalThis.MasaOkey?.text(lang()).name}</b><small>${globalThis.MasaOkey?.text(lang()).sub}</small></button>
         <form class="card-btn join-card" data-form="code"><span class="card-ic" aria-hidden="true">📱</span><b>${T.joinBtn}</b>
           <input id="code" maxlength="5" placeholder="${T.codePh}" autocomplete="off" autocapitalize="characters" value="${esc(params.get('room') || '')}" aria-label="${T.codePh}">
           <button class="btn primary">${T.cont}</button></form>
@@ -1647,8 +1679,9 @@
     tvSceneKey = '';
     hideDock();
     globalThis.MasaStorm?.reset();
+    globalThis.MasaOkey?.reset();
     const T = t();
-    document.body.classList.remove('at-home', 'at-lobby');
+    document.body.classList.remove('at-home', 'at-lobby', 'storm-on', 'okey-on');
     document.body.classList.add('is-tv');
     A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${T.preparing}</p></section>`;
     try {
@@ -1677,7 +1710,7 @@
     $('#sfx-button').title = T.sfx;
     $('#music-button').title = T.music;
     $('#speak-button').title = T.speak;
-    $('#speak-button').classList.toggle('hidden', R?.game === 'storm');
+    $('#speak-button').classList.toggle('hidden', R?.game === 'storm' || R?.game === 'okey');
     // TV and captain can close the room from any screen.
     const close = $('#close-button');
     close.classList.toggle('hidden', !(R && R.canControl));
@@ -1723,6 +1756,7 @@
   const handlers = {
     tv: () => { store.set('masa.session', null); S = {}; createRoom(''); },
     'tv-storm': () => { store.set('masa.session', null); S = {}; createRoom('storm'); },
+    'tv-okey': () => { store.set('masa.session', null); S = {}; createRoom('okey'); },
     'play-here': () => {
       if (!R?.code || S.playerToken) return;
       renderDockJoin();
@@ -1741,6 +1775,11 @@
       const inDock = !!b.closest('#play-dock');
       if (inDock) globalThis.MasaStorm.click(b, { ...stormHelp, D: dockBody, R: () => PR, isDock: true });
       else globalThis.MasaStorm.click(b, stormHelp);
+    },
+    ok: b => {
+      const inDock = !!b.closest('#play-dock');
+      if (inDock) globalThis.MasaOkey.click(b, { ...stormHelp, D: dockBody, R: () => PR, isDock: true });
+      else globalThis.MasaOkey.click(b, stormHelp);
     },
     where: b => { store.set('masa.where', b.dataset.v); home(); },
     retry: () => createRoom(),
@@ -1837,6 +1876,10 @@
       submit(g.value, inDock);
     } else if (f.dataset.form === 'contrib') {
       sendSheet(f);
+    } else if (f.dataset.form === 'okey-chat') {
+      const inDock = !!f.closest('#play-dock');
+      const v = $('#ok-chat-in', f).value.trim();
+      if (v) globalThis.MasaOkey.sendChat(v, inDock ? { ...stormHelp, D: dockBody, R: () => PR } : stormHelp, inDock);
     } else if (f.dataset.form === 'join') {
       if (busy) return;
       const inDock = !!f.closest('#play-dock');
