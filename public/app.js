@@ -86,6 +86,7 @@
   let S = store.get('masa.session') || {};
   let R = null;
   let rev = 0;
+  let PR = null, pRev = 0;
   let offset = 0;
   let busy = false;
   let pollTimer = 0;
@@ -152,11 +153,37 @@
     draw();
   }
 
+  function applyPlayer(j) {
+    if (!j?.state) return;
+    if (j.rev != null && pRev && j.rev < pRev) return;
+    PR = j.state;
+    PR.players.forEach(p => pic(p.image));
+    pRev = j.rev;
+    offset = PR.now - Date.now();
+    drawDock();
+  }
+
   async function poll() {
     clearTimeout(pollTimer);
     if (!S.code) return;
     try {
-      apply(await call('/rooms/' + S.code + '?rev=' + rev));
+      const reqs = [call('/rooms/' + S.code + '?rev=' + rev)];
+      if (S.tv && S.playerToken) {
+        reqs.push(
+          call('/rooms/' + S.code + '?rev=' + pRev, undefined, S.playerToken)
+            .catch(e => {
+              if (e.status === 403) {
+                S.playerToken = null; PR = null; pRev = 0; dockJoin = false; dockOpen = false;
+                store.set('masa.session', S);
+                drawDock();
+              }
+              return null;
+            })
+        );
+      }
+      const [tvRes, pRes] = await Promise.all(reqs);
+      if (pRes) applyPlayer(pRes);
+      apply(tvRes);
       fails = 0;
       $('#net').classList.add('hidden');
     } catch (e) {
@@ -166,13 +193,17 @@
     pollTimer = setTimeout(poll, document.hidden ? 3000 : 500);
   }
 
-  async function act(type, extra = {}) {
-    if (busy) return false;
+  async function act(type, extra = {}, asPlayer = false) {
+    const usePlayer = !!(asPlayer && S.tv && S.playerToken && PR);
+    const state = usePlayer ? PR : R;
+    const tok = usePlayer ? S.playerToken : S.token;
+    if (busy || !state || !tok) return false;
     busy = true;
     try {
-      const j = await call('/rooms/' + S.code + '/action', { type, ...extra, turn: R.turn, op: uid() });
+      const j = await call('/rooms/' + S.code + '/action', { type, ...extra, turn: state.turn, op: uid() }, tok);
       if (j?.closed) { leave(t().wiped); return true; }
-      apply(j);
+      if (usePlayer) { applyPlayer(j); setTimeout(poll, 10); }
+      else apply(j);
       return true;
     } catch (e) {
       if (e.message === 'stale' || e.message === 'submitted') { poll(); return false; }
@@ -187,9 +218,11 @@
     clearTimeout(pollTimer);
     S = {};
     rev = 0;
+    PR = null; pRev = 0;
     store.set('masa.session', null);
     R = null;
     closeSheet();
+    hideDock();
     pics.clear();
     ready.clear();
     lastKey = '';
@@ -245,15 +278,19 @@
   // When time is nearly up, hand in whatever the player has made instead of losing it.
   let autoSentTurn = -1;
   function autoSend(ms) {
-    if (busy || S.tv || !R || R.mine || ms > (R.phase === 'fast' ? 1200 : 2500) || autoSentTurn === R.turn || !R.needed.includes(R.me)) return;
+    const asDock = !!(S.tv && S.playerToken && PR);
+    const st = asDock ? PR : R;
+    const api = asDock ? dockCanvasApi : canvasApi;
+    const root = asDock ? dockBody : A;
+    if (busy || (!asDock && S.tv) || !st || st.mine || ms > (st.phase === 'fast' ? 1200 : 2500) || autoSentTurn === st.turn || !st.needed.includes(st.me)) return;
     let value = null;
-    if (canvasApi?.dirty()) value = canvasApi.export();
-    else if (['word', 'caption', 'write', 'fast', 'story'].includes(R.phase)) value = $('#text')?.value.trim() || null;
-    else if (R.phase === 'estimate') value = parseGuess($('#num')?.value || '', R.data.decimals).value ?? null;
-    else if (['selfie', 'mimic'].includes(R.phase)) value = photo || null;
+    if (api?.dirty()) value = api.export();
+    else if (['word', 'caption', 'write', 'fast', 'story'].includes(st.phase)) value = $('#text', root)?.value.trim() || null;
+    else if (st.phase === 'estimate') value = parseGuess($('#num', root)?.value || '', st.data.decimals).value ?? null;
+    else if (['selfie', 'mimic'].includes(st.phase)) value = photo || null;
     if (value == null) return;
-    autoSentTurn = R.turn;
-    submit(value);
+    autoSentTurn = st.turn;
+    submit(value, asDock);
   }
 
   // Avatar as a picture, so people without a selfie still get drawn on.
@@ -676,7 +713,7 @@
   let lastKey = '', tvKey = '', tvSceneKey = '';
   // the card game (Ters Yüz) has its own screens in storm.js and borrows these helpers
   const stormHelp = {
-    A, R: () => R, tv: () => !!S.tv, esc, face, act, sfx, joinUrl, setDocLang, music: k => { if (S.tv) audio?.music(k); }, // music plays on the TV only
+    A, D: null, R: () => R, tv: () => !!S.tv, hasPlayer: () => !!S.playerToken, esc, face, act, sfx, joinUrl, setDocLang, music: k => { if (S.tv) audio?.music(k); }, // music plays on the TV only
     header: () => { $('#room-mark').textContent = R.code ? t().room(R.code) : ''; paintHeader(); },
     after: () => { $('#sheet-open')?.classList.add('hidden'); hydrate(); fitNames(); updateTimers(); }
   };
@@ -684,7 +721,11 @@
     if (!R) return;
     document.body.classList.remove('at-home');
     document.body.classList.toggle('at-lobby', !!(S.tv && R.phase === 'lobby'));
-    if (R.game === 'storm') return globalThis.MasaStorm.draw(stormHelp);
+    if (R.game === 'storm') {
+      globalThis.MasaStorm.draw(stormHelp);
+      drawDock();
+      return;
+    }
     document.body.classList.remove('storm-on');
     onStateChange();
     setDocLang(lang());
@@ -697,7 +738,7 @@
     if (S.tv) {
       const sceneKey = [R.phase, R.turn, R.lang].join(':');
       const fullKey = R.phase === 'lobby'
-        ? JSON.stringify([sceneKey, R.mode, R.length, R.leader, R.themes, R.customCount, R.players.map(p => [p.id, p.name, p.image, p.avatar]), joinUrl()])
+        ? JSON.stringify([sceneKey, R.mode, R.length, R.leader, R.themes, R.customCount, R.players.map(p => [p.id, p.name, p.image, p.avatar]), joinUrl(), !!S.playerToken])
         : sceneKey;
       if (fullKey !== tvKey) {
         const isNewScene = sceneKey !== tvSceneKey;
@@ -740,6 +781,7 @@
     fitTv();
     fitPhone();
     updateTimers();
+    drawDock();
   }
 
   const liveText = () => t().answered(R.answered.length, R.needed.length);
@@ -946,7 +988,7 @@
         <p class="lead">${T.scan(esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
         <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div>
         <div class="code" aria-label="${T.room(R.code)}">${esc(R.code)}</div>
-        <button class="btn play-here" data-act="play-here">${T.playHere}</button>
+        ${S.playerToken ? `<span class="dock-joined-pill">${T.dockJoined}</span>` : `<button class="btn play-here" data-act="play-here">${T.playHere}</button>`}
       </div>
       <div class="lobby-side">
         <h2>${T.players} <small>${R.players.length}/8</small></h2>
@@ -1139,19 +1181,133 @@
     return head + '</section>';
   }
 
-  function setupPhone() {
-    canvasApi = null;
-    if (R.phase === 'fast') $('#text', A)?.focus();
+  function setupPhone(root = A, isDock = false) {
+    if (isDock) dockCanvasApi = null;
+    else canvasApi = null;
+    if (R.phase === 'fast') $('#text', root)?.focus();
     const drawing = ['draw', 'final', 'sketch', 'impostor'].includes(R.phase) || (CAMERA.includes(R.phase) && selfDraw === R.turn);
     if (drawing && !R.mine && R.needed.includes(R.me)) {
       const base = R.phase === 'final' ? R.data.base || picture(pl(R.data.subject)) : R.phase === 'draw' ? picture(pl(R.data.focus)) : '';
-      canvasApi = paint($('.painter', A), base);
-      watchColor(A, () => canvasApi);
+      const api = paint($('.painter', root), base);
+      if (isDock) dockCanvasApi = api;
+      else canvasApi = api;
+      watchColor(root, () => (isDock ? dockCanvasApi : canvasApi));
     }
-    for (const input of A.querySelectorAll('.pic-in')) input.onchange = async () => {
+    for (const input of root.querySelectorAll('.pic-in')) input.onchange = async () => {
       if (!input.files[0]) return;
-      try { await takePhoto(await fileToImage(input.files[0], 512, selfieInput(input))); lastKey = ''; draw(); } catch { toast(t().photoFail); }
+      try {
+        await takePhoto(await fileToImage(input.files[0], 512, selfieInput(input)));
+        if (isDock) { dockKey = ''; drawDock(); }
+        else { lastKey = ''; draw(); }
+      } catch { toast(t().photoFail); }
     };
+  }
+
+  // ---------- Hybrid TV + Docked Player (streamer / 2-device mode) ----------
+  let dockCanvasApi = null, dockKey = '', dockOpen = false, dockJoin = false, dockManual = null, dockTurn = -1;
+  const playDock = document.createElement('aside');
+  playDock.id = 'play-dock';
+  playDock.className = 'play-dock hidden';
+  playDock.setAttribute('aria-label', 'Player');
+  playDock.innerHTML = '<div class="dock-head"><b class="dock-title"></b><button type="button" class="icon-button dock-x" data-act="dock-close" aria-label="×">✕</button></div><div class="dock-body"></div>';
+  const dockBody = playDock.querySelector('.dock-body');
+  const dockToggle = document.createElement('button');
+  dockToggle.id = 'dock-toggle';
+  dockToggle.type = 'button';
+  dockToggle.className = 'dock-toggle hidden';
+  dockToggle.dataset.act = 'dock-toggle';
+  document.body.append(playDock, dockToggle);
+  stormHelp.D = dockBody;
+
+  function withPlayerState(fn) {
+    const saved = R;
+    R = PR;
+    try { return fn(); }
+    finally { R = saved; }
+  }
+
+  function hideDock() {
+    dockKey = ''; dockOpen = false; dockJoin = false; dockManual = null; dockTurn = -1; dockCanvasApi = null;
+    playDock.classList.add('hidden');
+    playDock.classList.remove('dock-storm');
+    document.body.classList.remove('dock-storm-open');
+    dockToggle.classList.add('hidden');
+    dockBody.innerHTML = '';
+  }
+
+  function renderDockJoin() {
+    if (!S.code) return;
+    const T = t();
+    dockJoin = true; dockOpen = true;
+    playDock.classList.remove('hidden', 'dock-storm');
+    document.body.classList.remove('dock-storm-open');
+    playDock.querySelector('.dock-title').textContent = T.whoPlaying;
+    dockToggle.classList.add('hidden');
+    const keepName = $('#name', dockBody)?.value;
+    dockBody.innerHTML = joinMarkup(S.code, keepName !== undefined ? keepName : (store.get('masa.name') || ''), T);
+    bindJoinCamera(dockBody, () => renderDockJoin());
+  }
+
+  function drawDock() {
+    if (!S.tv || !R) return hideDock();
+    if (dockJoin) return;
+    if (!S.playerToken || !PR) {
+      playDock.classList.add('hidden');
+      playDock.classList.remove('dock-storm');
+      document.body.classList.remove('dock-storm-open');
+      dockToggle.classList.add('hidden');
+      return;
+    }
+    const T = t();
+    if (PR.game === 'storm') {
+      const playing = PR.phase === 'play';
+      dockOpen = playing && dockManual !== false;
+      playDock.classList.add('dock-storm');
+      playDock.classList.toggle('hidden', !dockOpen);
+      document.body.classList.toggle('dock-storm-open', dockOpen);
+      const myTurn = playing && PR.cur === PR.me;
+      playDock.querySelector('.dock-title').textContent = playing ? T.dockCards : '';
+      if (dockOpen) {
+        globalThis.MasaStorm.drawDock({ ...stormHelp, D: dockBody, R: () => PR, isDock: true });
+      }
+      const pMe = PR.players.find(p => p.id === PR.me);
+      dockToggle.classList.toggle('hidden', !playing);
+      dockToggle.classList.toggle('needs', myTurn && !dockOpen);
+      dockToggle.innerHTML = `${face(pMe, 'xs')}<span>${dockOpen ? T.dockHide : T.dockCards}</span>`;
+      return;
+    }
+    playDock.classList.remove('dock-storm');
+    document.body.classList.remove('dock-storm-open');
+    if (PR.turn !== dockTurn) {
+      dockTurn = PR.turn;
+      dockManual = null;
+      jokerOn = false; photo = ''; photoSrc = null; photoKey = 'none'; photoProp = 'none';
+      dockKey = '';
+    }
+    const needs = Boolean(PR.needed?.includes(PR.me) && !PR.mine);
+    dockOpen = dockManual !== null ? dockManual : needs;
+    playDock.classList.toggle('hidden', !dockOpen);
+    withPlayerState(() => {
+      const pMe = me();
+      playDock.querySelector('.dock-title').textContent = pMe?.name || T.dockToggle;
+      if (dockOpen) {
+        const key = phoneKey() + ':dock';
+        if (key !== dockKey) {
+          dockKey = key;
+          dockBody.innerHTML = phoneView();
+          setupPhone(dockBody, true);
+        } else {
+          const live = $('.live', dockBody);
+          if (live) live.textContent = liveText();
+        }
+        hydrate();
+        fitNames();
+        updateTimers();
+      }
+      dockToggle.classList.remove('hidden');
+      dockToggle.classList.toggle('needs', needs && !dockOpen);
+      dockToggle.innerHTML = `${face(pMe, 'xs')}<span>${dockOpen ? T.dockHide : T.dockToggle}</span>`;
+    });
   }
 
   const PALETTE = ['#000000', '#ffffff', '#7f7f7f', '#c3c3c3', '#8d5524', '#f1c27d', '#880015', '#ed1c24', '#ff7f27', '#ffc90e',
@@ -1378,7 +1534,7 @@
       extra.value = sheetCanvas.export();
       if (sheetBase) extra.base = sheetBase;
     }
-    if (await act('custom', { text, ...extra })) {
+    if (await act('custom', { text, ...extra }, !!(S.tv && S.playerToken))) {
       toast(T.added);
       closeSheet();
     }
@@ -1428,15 +1584,15 @@
     A.querySelector('[data-auto]')?.focus();
   }
 
-  function syncStudioUi(imgSel, dataUrl, fxAct, fxKey, propAct, propKey, btn) {
-    const img = $(imgSel, A);
+  function syncStudioUi(root, imgSel, dataUrl, fxAct, fxKey, propAct, propKey, btn) {
+    const img = $(imgSel, root);
     if (img) img.src = dataUrl;
-    for (const el of A.querySelectorAll(`[data-act="${fxAct}"]`)) {
+    for (const el of root.querySelectorAll(`[data-act="${fxAct}"]`)) {
       const on = el.dataset.v === fxKey;
       el.classList.toggle('on', on);
       el.setAttribute('aria-checked', on);
     }
-    for (const el of A.querySelectorAll(`[data-act="${propAct}"]`)) {
+    for (const el of root.querySelectorAll(`[data-act="${propAct}"]`)) {
       const on = el.dataset.v === propKey;
       el.classList.toggle('on', on);
       el.setAttribute('aria-checked', on);
@@ -1444,23 +1600,21 @@
     btn?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
-  function joinForm(code) {
-    screen = () => { const n = $('#name')?.value; joinForm(code); if (n) $('#name').value = n; };
-    document.body.classList.remove('at-home', 'at-lobby');
-    globalThis.MasaStage?.hide();
-    const T = t();
-    paintHeader();
-    A.innerHTML = `<section class="phone join">
-      <p class="eyebrow">${T.room(esc(code))}</p><h1>${T.whoPlaying}</h1>
-      <form class="stack" data-form="join" data-code="${esc(code)}">
-        <label class="photo-add ${joinImage ? 'has' : ''}">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="cam">📷</span><b>${T.tapPhoto}</b>`}<input id="jcam" type="file" accept="image/*" capture="user" hidden></label>
-        ${joinSrc ? fxStudioHtml(T, joinThumbs, joinFx, joinProp, 'jfx', 'jprop') : ''}
-        ${joinImage ? `<button type="button" class="link" data-act="photo">${T.selfieRetake}</button>` : ''}
-        <p class="tiny">${T.selfieNote}</p>
-        <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(store.get('masa.name') || '')}">
-        ${joinImage ? `<button class="btn primary">${T.sit}</button>` : `<button type="button" class="btn primary" data-act="photo">${T.selfieNew}</button><button class="link">${T.noPhoto}</button>`}
-      </form><button type="button" class="link" data-act="home">${T.homeBtn}</button></section>`;
-    $('#jcam').onchange = async e => {
+  function joinMarkup(code, nameVal, T) {
+    return `<form class="stack" data-form="join" data-code="${esc(code)}">
+      <label class="photo-add ${joinImage ? 'has' : ''}">${joinImage ? `<img src="${joinImage}" alt="">` : `<span class="cam">📷</span><b>${T.tapPhoto}</b>`}<input id="jcam" type="file" accept="image/*" capture="user" hidden></label>
+      ${joinSrc ? fxStudioHtml(T, joinThumbs, joinFx, joinProp, 'jfx', 'jprop') : ''}
+      ${joinImage ? `<button type="button" class="link" data-act="photo">${T.selfieRetake}</button>` : ''}
+      <p class="tiny">${T.selfieNote}</p>
+      <input id="name" maxlength="16" placeholder="${T.namePh}" autocomplete="nickname" required value="${esc(nameVal)}">
+      ${joinImage ? `<button class="btn primary">${T.sit}</button>` : `<button type="button" class="btn primary" data-act="photo">${T.selfieNew}</button><button class="link">${T.noPhoto}</button>`}
+    </form>`;
+  }
+
+  function bindJoinCamera(root, onDone) {
+    const jcam = $('#jcam', root);
+    if (!jcam) return;
+    jcam.onchange = async e => {
       if (!e.target.files[0]) return;
       try {
         const raw = await fileToImage(e.target.files[0], 512, selfieInput(e.target));
@@ -1469,16 +1623,29 @@
         joinThumbs = fxThumbsOf(joinSrc);
         joinImage = raw;
       } catch { toast(t().photoFail); }
-      screen();
+      onDone();
     };
+  }
+
+  function joinForm(code) {
+    screen = () => { const n = $('#name', A)?.value; joinForm(code); if (n) $('#name', A).value = n; };
+    document.body.classList.remove('at-home', 'at-lobby');
+    globalThis.MasaStage?.hide();
+    const T = t();
+    paintHeader();
+    A.innerHTML = `<section class="phone join">
+      <p class="eyebrow">${T.room(esc(code))}</p><h1>${T.whoPlaying}</h1>
+      ${joinMarkup(code, store.get('masa.name') || '', T)}<button type="button" class="link" data-act="home">${T.homeBtn}</button></section>`;
+    bindJoinCamera(A, () => screen());
   }
 
   async function createRoom(game = S.game || store.get('masa.game') || '') {
     screen = () => createRoom(game);
     store.set('masa.game', game || null);
-    rev = 0;
+    rev = 0; pRev = 0; PR = null;
     tvKey = '';
     tvSceneKey = '';
+    hideDock();
     globalThis.MasaStorm?.reset();
     const T = t();
     document.body.classList.remove('at-home', 'at-lobby');
@@ -1557,20 +1724,28 @@
     tv: () => { store.set('masa.session', null); S = {}; createRoom(''); },
     'tv-storm': () => { store.set('masa.session', null); S = {}; createRoom('storm'); },
     'play-here': () => {
-      if (!R?.code) return;
-      clearTimeout(pollTimer);
-      const code = R.code;
-      R = null; S = {}; rev = 0; lastKey = ''; tvKey = ''; tvSceneKey = '';
-      store.set('masa.session', null);
-      document.body.classList.remove('is-tv', 'at-lobby', 'storm-on');
-      history.replaceState(null, '', location.pathname + '?room=' + code);
-      joinForm(code);
+      if (!R?.code || S.playerToken) return;
+      renderDockJoin();
     },
-    st: b => globalThis.MasaStorm.click(b, stormHelp),
+    'dock-close': () => {
+      if (dockJoin) { dockJoin = false; dockOpen = false; playDock.classList.add('hidden'); dockBody.innerHTML = ''; }
+      else { dockManual = false; drawDock(); }
+    },
+    'dock-toggle': () => {
+      if (!S.tv || !S.playerToken || !PR) return;
+      if (PR.game === 'storm') dockManual = !dockOpen;
+      else dockManual = !dockOpen;
+      drawDock();
+    },
+    st: b => {
+      const inDock = !!b.closest('#play-dock');
+      if (inDock) globalThis.MasaStorm.click(b, { ...stormHelp, D: dockBody, R: () => PR, isDock: true });
+      else globalThis.MasaStorm.click(b, stormHelp);
+    },
     where: b => { store.set('masa.where', b.dataset.v); home(); },
     retry: () => createRoom(),
     home: () => { history.replaceState(null, '', location.pathname); home(); },
-    photo: () => $('#jcam')?.click(),
+    photo: b => $('#jcam', b?.closest('#play-dock') || document)?.click(),
     start: () => act('start'),
     next: () => act('next'),
     again: () => act('again'),
@@ -1585,10 +1760,11 @@
     joker: b => { jokerOn = !jokerOn; b.classList.toggle('on', jokerOn); b.setAttribute('aria-pressed', jokerOn); },
     ans: b => {
       if (busy) return;
+      const inDock = !!b.closest('#play-dock');
       b.classList.add('launching');
       sfx('tap');
       navigator.vibrate?.(20);
-      submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v).then(ok => { if (!ok) b.classList.remove('launching'); });
+      submit(b.hasAttribute('data-int') ? Number(b.dataset.v) : b.dataset.v, inDock).then(ok => { if (!ok) b.classList.remove('launching'); });
     },
     color: b => { pen(b)?.color(b.dataset.v); markOn('.palette .sw', b); },
     size: b => { pen(b)?.size(Number(b.dataset.v)); markOn('.sizes .size-dot', b); },
@@ -1598,24 +1774,24 @@
     clear: b => pen(b)?.clear(),
     unzoom: b => pen(b)?.unzoom(),
     big: b => { const on = b.closest('.paint-area').classList.toggle('full'); b.setAttribute('aria-pressed', on); pen(b)?.unzoom(); fitPhone(); },
-    'send-canvas': () => canvasApi && submit(canvasApi.export()),
-    'send-photo': () => photo && submit(photo),
-    fx: b => { if (!photoSrc) return; photoKey = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey, 512, photoProp), 60000); syncStudioUi('.photo img', photo, 'fx', photoKey, 'prop', photoProp, b); },
-    prop: b => { if (!photoSrc) return; photoProp = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey, 512, photoProp), 60000); syncStudioUi('.photo img', photo, 'fx', photoKey, 'prop', photoProp, b); },
-    jfx: b => { if (!joinSrc) return; joinFx = b.dataset.v; joinImage = exportCanvas(photoFx(joinSrc, joinFx, 512, joinProp), 60000); syncStudioUi('.photo-add img', joinImage, 'jfx', joinFx, 'jprop', joinProp, b); },
-    jprop: b => { if (!joinSrc) return; joinProp = b.dataset.v; joinImage = exportCanvas(photoFx(joinSrc, joinFx, 512, joinProp), 60000); syncStudioUi('.photo-add img', joinImage, 'jfx', joinFx, 'jprop', joinProp, b); },
-    'self-draw': () => { selfDraw = R.turn; lastKey = ''; draw(); },
-    skip: async () => { if (await act('answer', { skip: true })) toast(t().skipped); },
-    ready: async b => { b.disabled = true; await act('ready'); },
+    'send-canvas': b => { const inDock = !!b.closest('#play-dock'); const api = inDock ? dockCanvasApi : canvasApi; api && submit(api.export(), inDock); },
+    'send-photo': b => { const inDock = !!b.closest('#play-dock'); photo && submit(photo, inDock); },
+    fx: b => { if (!photoSrc) return; const root = b.closest('#play-dock') || A; photoKey = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey, 512, photoProp), 60000); syncStudioUi(root, '.photo img', photo, 'fx', photoKey, 'prop', photoProp, b); },
+    prop: b => { if (!photoSrc) return; const root = b.closest('#play-dock') || A; photoProp = b.dataset.v; photo = exportCanvas(photoFx(photoSrc, photoKey, 512, photoProp), 60000); syncStudioUi(root, '.photo img', photo, 'fx', photoKey, 'prop', photoProp, b); },
+    jfx: b => { if (!joinSrc) return; const root = b.closest('#play-dock') || A; joinFx = b.dataset.v; joinImage = exportCanvas(photoFx(joinSrc, joinFx, 512, joinProp), 60000); syncStudioUi(root, '.photo-add img', joinImage, 'jfx', joinFx, 'jprop', joinProp, b); },
+    jprop: b => { if (!joinSrc) return; const root = b.closest('#play-dock') || A; joinProp = b.dataset.v; joinImage = exportCanvas(photoFx(joinSrc, joinFx, 512, joinProp), 60000); syncStudioUi(root, '.photo-add img', joinImage, 'jfx', joinFx, 'jprop', joinProp, b); },
+    'self-draw': b => { const inDock = !!b.closest('#play-dock'); selfDraw = (inDock ? PR : R).turn; if (inDock) { dockKey = ''; drawDock(); } else { lastKey = ''; draw(); } },
+    skip: async b => { const inDock = !!b.closest('#play-dock'); if (await act('answer', { skip: true }, inDock)) toast(t().skipped); },
+    ready: async b => { const inDock = !!b.closest('#play-dock'); b.disabled = true; await act('ready', {}, inDock); },
     'contrib-open': () => openSheet('text'),
     'contrib-close': () => closeSheet(),
     'contrib-kind': b => openSheet(b.dataset.v),
     'contrib-base': b => openSheet('drawing', b.dataset.v)
   };
-  const pen = b => (b?.closest('#sheet') ? sheetCanvas : canvasApi);
+  const pen = b => (b?.closest('#sheet') ? sheetCanvas : b?.closest('#play-dock') ? dockCanvasApi : canvasApi);
 
-  async function submit(value) {
-    const ok = await act('answer', { value, joker: jokerOn });
+  async function submit(value, asPlayer = false) {
+    const ok = await act('answer', { value, joker: jokerOn }, asPlayer);
     if (ok) {
       sfx('submit');
       navigator.vibrate?.(30);
@@ -1651,30 +1827,44 @@
       toast(T.saved);
       home();
     } else if (f.dataset.form === 'text') {
-      const v = $('#text').value.trim();
-      if (v) submit(v);
+      const inDock = !!f.closest('#play-dock');
+      const v = $('#text', f).value.trim();
+      if (v) submit(v, inDock);
     } else if (f.dataset.form === 'num') {
-      const g = parseGuess($('#num').value, Number(f.dataset.dec));
+      const inDock = !!f.closest('#play-dock');
+      const g = parseGuess($('#num', f).value, Number(f.dataset.dec));
       if (g.error) return toast(g.error);
-      submit(g.value);
+      submit(g.value, inDock);
     } else if (f.dataset.form === 'contrib') {
       sendSheet(f);
     } else if (f.dataset.form === 'join') {
       if (busy) return;
-      const name = $('#name').value.trim();
+      const inDock = !!f.closest('#play-dock');
+      const name = $('#name', f).value.trim();
       if (!name) return toast(T.err.name);      busy = true;
       try {
         const code = f.dataset.code;
         const j = await call('/rooms/' + code + '/join', { name, avatar: joinAvatar, image: joinImage || undefined }, '');
         store.set('masa.name', name);
         joinImage = ''; joinSrc = null; joinFx = 'none'; joinProp = 'none'; joinThumbs = {};
-        rev = 0;
-        S = { code, token: j.token, tv: false };
-        store.set('masa.session', S);
-        history.replaceState(null, '', location.pathname + '?room=' + code);
-        sfx('join');
-        apply(j);
-        poll();
+        if (inDock && S.tv) {
+          dockJoin = false; pRev = 0; dockManual = null; dockKey = '';
+          S.playerToken = j.token;
+          store.set('masa.session', S);
+          sfx('join');
+          applyPlayer(j);
+          tvKey = '';
+          draw();
+          poll();
+        } else {
+          rev = 0;
+          S = { code, token: j.token, tv: false };
+          store.set('masa.session', S);
+          history.replaceState(null, '', location.pathname + '?room=' + code);
+          sfx('join');
+          apply(j);
+          poll();
+        }
       } catch (err) {
         toast(errText(err));
         if (err.status === 404) { history.replaceState(null, '', location.pathname); home(); } // a wrong code goes back to the start

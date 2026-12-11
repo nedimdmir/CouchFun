@@ -20,7 +20,7 @@
       catchBtn: 'Yakala!',
       again: 'Yeni oyun', close: 'Odayı kapat', nextHand: 'Sonraki el birazdan', joined: 'Masaya oturdun!', waitStart: 'Kaptan oyunu başlatınca kartların gelecek.',
       dirCw: 'Saat yönü', dirCcw: 'Ters yön', mustColor: 'Önce renk seç', lastTip: 'İkinci son kartını atarken "Son kart!" de, yoksa yakalanırsın.',
-      playHere: '🎮 Bu cihazla da oyna'
+      playHere: '🎮 Bu cihazla da oyna', dockJoined: '✓ Bu cihazda oynuyorsun'
     },
     en: {
       name: 'Topsy Turvy', sub: 'Match the colour or the symbol and empty your hand first. A flip card turns the whole table over: light turns dark.',
@@ -38,7 +38,7 @@
       catchBtn: 'Catch!',
       again: 'New game', close: 'Close the room', nextHand: 'Next hand in a moment', joined: 'You\'re at the table!', waitStart: 'Your cards arrive when the captain starts.',
       dirCw: 'Clockwise', dirCcw: 'Reversed', mustColor: 'Pick a colour first', lastTip: 'Say "Last card!" as you play your second-to-last card, or you can be caught.',
-      playHere: '🎮 Play on this device too'
+      playHere: '🎮 Play on this device too', dockJoined: '✓ Playing on this device'
     },
     de: {
       name: 'Kopfüber', sub: 'Lege gleiche Farbe oder gleiches Zeichen und werde als Erster alle Karten los. Eine Wendekarte dreht den ganzen Tisch um: hell wird dunkel.',
@@ -56,7 +56,7 @@
       catchBtn: 'Erwischt!',
       again: 'Neues Spiel', close: 'Raum schließen', nextHand: 'Gleich geht die nächste Runde los', joined: 'Du sitzt am Tisch!', waitStart: 'Deine Karten kommen, sobald der Kapitän startet.',
       dirCw: 'Im Uhrzeigersinn', dirCcw: 'Andersherum', mustColor: 'Wähle zuerst eine Farbe', lastTip: 'Sag „Letzte Karte!“, wenn du deine vorletzte Karte legst, sonst wirst du erwischt.',
-      playHere: '🎮 Auch auf diesem Gerät spielen'
+      playHere: '🎮 Auch auf diesem Gerät spielen', dockJoined: '✓ Du spielst hier mit'
     },
     es: {
       name: 'Patas Arriba', sub: 'Iguala el color o el símbolo y quédate sin cartas antes que nadie. Una carta de giro voltea toda la mesa: lo claro se vuelve oscuro.',
@@ -74,7 +74,7 @@
       catchBtn: '¡Pillado!',
       again: 'Nueva partida', close: 'Cerrar la sala', nextHand: 'La siguiente mano empieza enseguida', joined: '¡Ya estás en la mesa!', waitStart: 'Tus cartas llegarán cuando el capitán empiece.',
       dirCw: 'Sentido horario', dirCcw: 'Sentido contrario', mustColor: 'Primero elige un color', lastTip: 'Di «¡Última carta!» al jugar tu penúltima carta o te pueden pillar.',
-      playHere: '🎮 Jugar también en este dispositivo'
+      playHere: '🎮 Jugar también en este dispositivo', dockJoined: '✓ Jugando en este dispositivo'
     },
     fr: {
       name: 'Sens Dessus Dessous', sub: 'Pose la même couleur ou le même symbole et vide ta main le premier. Une carte retournement fait basculer la table : le clair devient sombre.',
@@ -92,7 +92,7 @@
       catchBtn: 'Attrapé !',
       again: 'Nouvelle partie', close: 'Fermer la salle', nextHand: 'La manche suivante arrive', joined: 'Tu es à table !', waitStart: 'Tes cartes arrivent quand le capitaine lance la partie.',
       dirCw: 'Sens horaire', dirCcw: 'Sens inverse', mustColor: 'Choisis d\'abord une couleur', lastTip: 'Dis « Dernière carte ! » en posant ton avant-dernière carte, sinon on peut t\'attraper.',
-      playHere: '🎮 Jouer aussi sur cet appareil'
+      playHere: '🎮 Jouer aussi sur cet appareil', dockJoined: '✓ Tu joues sur cet appareil'
     },
     ar: {
       name: 'رأسًا على عقب', sub: 'طابِق اللون أو الرمز، وكن أول من يتخلص من أوراقه. ورقة القلب تقلب الطاولة كلها: النور يصبح ظلامًا.',
@@ -110,13 +110,13 @@
       catchBtn: 'أمسكتك!',
       again: 'لعبة جديدة', close: 'أغلق الغرفة', nextHand: 'الجولة التالية بعد قليل', joined: 'أنت على الطاولة!', waitStart: 'ستصلك أوراقك عندما يبدأ القائد اللعبة.',
       dirCw: 'مع عقارب الساعة', dirCcw: 'عكس عقارب الساعة', mustColor: 'اختر لونًا أولًا', lastTip: 'قل «آخر ورقة!» وأنت تلعب الورقة قبل الأخيرة، وإلا قد يمسكونك.',
-      playHere: '🎮 العب على هذا الجهاز أيضًا'
+      playHere: '🎮 العب على هذا الجهاز أيضًا', dockJoined: '✓ تلعب على هذا الجهاز'
     }
   };
   const SYM = { skip: '⊘', skipAll: '⊘⊘', rev: '⇄', d1: '+1', d2: '+2', d5: '+5', wild: '✦', w2: '+2', w4: '+4', wdc: '+?', flip: '⇅' };
   const sym = v => SYM[v] ?? v;
-  let pick = null; // a wild or 7 waiting for the colour / the swap partner
-  let seenN = 0, lastKey = '', SIDE = 'a';
+  let pick = null, dockPick = null; // a wild or 7 waiting for the colour / the swap partner
+  let seenN = 0, lastKey = '', dockKey = '', SIDE = 'a';
   const fx = { n: null, at: 0, side: null, flipAt: 0 }; const log = []; let prevHand = null, prevSide = null; // TV effects survive re-renders: elapsed time becomes a negative delay
 
   // a card face; dark faces are the dark colours, a wild takes the side it lies on (its back shows the other one)
@@ -158,7 +158,7 @@
     draw.mine = mineNow;
     if (h.tv()) {
       // the TV redraws only when the table changes, so running animations are never cut short
-      const key = JSON.stringify([R, R.phase === 'lobby' && h.joinUrl()]);
+      const key = JSON.stringify([R, R.phase === 'lobby' && h.joinUrl(), !!h.hasPlayer?.()]);
       if (key !== tvKey) {
         tvKey = key;
         const fresh = R.phase === 'play' && R.last && R.last.n !== fx.n;
@@ -219,7 +219,7 @@
         <div class="join-box"><h1 class="st-logo">${logo(T.name)}</h1><p class="lead">${T.sub}</p>
           <p class="tiny">${T.scan(h.esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
           <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div><div class="code">${h.esc(R.code)}</div>
-          <button class="btn play-here" data-act="play-here">${T.playHere}</button></div>
+          ${h.hasPlayer?.() ? `<span class="dock-joined-pill">${T.dockJoined}</span>` : `<button class="btn play-here" data-act="play-here">${T.playHere}</button>`}</div>
         <div class="lobby-side"><div class="st-players-head"><h2>${T.players} <small>${R.players.length}/8</small></h2>
           <button class="btn sm" data-act="st" data-t="bot" ${R.players.length >= 8 ? 'disabled' : ''}>${T.addBot}</button></div>${seatList(h, R, T, true)}
           <h2>${T.rules}</h2>${ruleBtns(R, T, true)}
@@ -400,25 +400,53 @@
     }
   }
 
+  function drawDock(h) {
+    const R = h.R();
+    if (!R || R.phase !== 'play') {
+      dockPick = null;
+      dockKey = '';
+      if (h.D.innerHTML) h.D.innerHTML = '';
+      return;
+    }
+    const T = TXT[R.lang] || TXT.en;
+    SIDE = R.side || 'a';
+    if (dockPick && !R.hand.some(c => c.id === dockPick.id)) dockPick = null;
+    const key = [R.turn, R.phase, R.side, dockPick?.id, dockPick?.step, R.cur === R.me, R.drawn, R.hand.map(c => c.id).join()].join(':');
+    if (key === dockKey) return;
+    dockKey = key;
+    const saved = pick;
+    pick = dockPick;
+    try {
+      h.D.innerHTML = `<div class="dock-storm-wrap">${phone(h, R, T)}</div>`;
+    } finally {
+      pick = saved;
+    }
+    h.after?.();
+  }
+
   async function click(b, h) {
     const R = h.R(), t = b.dataset.t, v = b.dataset.v;
-    const send = (type, extra = {}) => h.act(type, extra);
+    const isDock = !!h.isDock;
+    const getPick = () => (isDock ? dockPick : pick);
+    const setPick = val => { if (isDock) dockPick = val; else pick = val; };
+    const refresh = () => (isDock ? drawDock(h) : draw(h));
+    const send = (type, extra = {}) => h.act(type, extra, isDock);
     if (t === 'play') {
       const c = R.hand.find(x => x.id === v);
       if (!c) return;
       const swap = c.v === '7' && R.rules.sevenZero && R.players.length > 1;
-      if (c.c === null || swap) { pick = { id: c.id, step: c.c === null ? 'color' : 'swap' }; draw(h); return; }
+      if (c.c === null || swap) { setPick({ id: c.id, step: c.c === null ? 'color' : 'swap' }); refresh(); return; }
       navigator.vibrate?.(20);
       return send('play', { card: c.id });
     }
-    if (t === 'color') { const id = pick.id; pick = null; return send('play', { card: id, color: Number(v) }); }
-    if (t === 'swap') { const id = pick.id; pick = null; return send('play', { card: id, with: v }); }
-    if (t === 'cancel') { pick = null; return draw(h); }
+    if (t === 'color') { const p = getPick(); if (!p) return; setPick(null); return send('play', { card: p.id, color: Number(v) }); }
+    if (t === 'swap') { const p = getPick(); if (!p) return; setPick(null); return send('play', { card: p.id, with: v }); }
+    if (t === 'cancel') { setPick(null); return refresh(); }
     if (['rules', 'unbot'].includes(t)) return send(t, JSON.parse(v));
     return send(t);
   }
 
   // shared by app.js: a new room resets the local choices
-  const reset = () => { tvKey = ''; phoneFx.n = undefined; pick = null; seenN = 0; lastKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; prevSide = null; };
-  globalThis.MasaStorm = { draw, click, reset, text: lang => TXT[lang] || TXT.en };
+  const reset = () => { tvKey = ''; phoneFx.n = undefined; pick = null; dockPick = null; seenN = 0; lastKey = ''; dockKey = ''; fx.n = null; fx.side = null; log.length = 0; prevHand = null; prevSide = null; };
+  globalThis.MasaStorm = { draw, drawDock, click, reset, text: lang => TXT[lang] || TXT.en };
 })();

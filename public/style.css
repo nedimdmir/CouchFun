@@ -1225,3 +1225,45 @@ body.storm-on.is-tv main { max-width: none; padding: 0 10px 10px; }
 .st-flyer.back { z-index: 60; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
 /* who pays shakes in red over the dimmed table */
 .st-table .st-seat:not(.now).hit { opacity: 1; filter: none; z-index: 5; }
+
+/* ================= Hybrid TV + Docked Player Mode ================= */
+.dock-joined-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 7px 16px; border-radius: 999px;
+  background: rgba(6, 214, 160, .18); border: 1.5px solid var(--ok); color: var(--ok); font-weight: 800; font-size: 14px; }
+.play-dock { position: fixed; right: 16px; bottom: 64px; z-index: 26; width: min(400px, calc(100vw - 32px)); max-height: calc(100vh - 84px);
+  overflow-x: hidden; overflow-y: auto; box-sizing: border-box; font-size: 16px; border-radius: 24px; padding: 12px 14px 14px;
+  background: rgba(16, 10, 36, .92); backdrop-filter: blur(16px); border: 1.5px solid var(--border-hi);
+  box-shadow: 0 22px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08); color: var(--ink); text-shadow: none; }
+.play-dock.hidden { display: none; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border-soft); }
+.dock-title { font-size: 15px; font-weight: 800; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-x { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.1); border: 0; color: #fff; font-size: 16px; cursor: pointer; display: grid; place-items: center; }
+.dock-body .phone, .dock-body .phone.join { margin: 0; max-width: none; padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.dock-body .me-bar { display: none; }
+.dock-body .phone .prompt { font-size: 19px; line-height: 1.2; margin: 4px 0 8px; text-shadow: none; }
+.dock-body .phone .hint, .dock-body .phone p { text-shadow: none; }
+.dock-body .phone .eyebrow { font-size: 12px; padding: 2px 10px; }
+.dock-body .phone .timer { height: 8px; margin: 4px 0 8px; }
+.dock-body .opt { font-size: 15px; padding: 11px 14px; border-radius: 14px; }
+.dock-body .canvas-box { max-width: 320px; margin: 0 auto; }
+.dock-body .photo-add.has { width: 140px; }
+.dock-body .photo:has(+ .fx-studio) { width: 170px; }
+body.dock-storm-open.is-tv main > .st-table { height: calc(100vh - 266px); --sk: .82; }
+.play-dock.dock-storm { left: 50%; right: auto; bottom: 8px; transform: translateX(-50%); width: min(740px, calc(100vw - 260px)); max-height: 230px;
+  padding: 6px 14px 10px; border-radius: 22px; overflow: visible; }
+.play-dock.dock-storm .dock-head { display: none; }
+.dock-storm-wrap .st-phone, .dock-storm-wrap .st-pick { padding: 4px 0 0; gap: 6px; background: none; }
+.dock-storm-wrap :is(.me-bar, .st-opps, .st-mid, .st-evline, .st-oneline, .timer) { display: none; }
+.dock-storm-wrap .hand { padding: 14px 8px 14px; min-height: 82px; }
+.dock-storm-wrap .hand .sc { --w: clamp(44px, 4.4vw, 60px); }
+.dock-storm-wrap .st-actions { gap: 8px; margin-top: 2px; }
+.dock-storm-wrap .st-actions .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; margin-top: 0; }
+.dock-storm-wrap .st-colors { width: 220px; margin: 6px auto; }
+.dock-storm-wrap .st-color { font-size: 14px; }
+.dock-storm-wrap .st-pick .sc.big { --w: 76px; margin: 2px auto; }
+.dock-toggle { position: fixed; right: 16px; bottom: 14px; z-index: 27; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+  border-radius: 999px; background: rgba(16, 10, 36, .92); backdrop-filter: blur(12px); border: 2px solid var(--border-hi);
+  color: #fff; font: 800 14px/1 inherit; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.55); transition: transform .15s, border-color .15s; }
+.dock-toggle:hover { transform: translateY(-2px); border-color: var(--accent); }
+.dock-toggle.hidden { display: none; }
+.dock-toggle.needs { border-color: var(--accent); background: linear-gradient(135deg, #2a1848, #4d2610); color: var(--accent); box-shadow: 0 0 0 3px rgba(255,190,11,.35), 0 8px 24px rgba(0,0,0,.55); animation: pulse .7s infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .dock-toggle.needs { animation: none; } }
