@@ -123,8 +123,9 @@
     if (key === lastKey) return;
     lastKey = key;
     setShot(phase);
+    root.classList.toggle('home-bg', phase === 'home');
     // while there is something to read, the set steps back (darker, softer) so the cards stay in front
-    root.classList.toggle('calm', !['lobby', 'intro', 'standings', 'end'].includes(phase));
+    root.classList.toggle('calm', !['home', 'lobby', 'intro', 'standings', 'end'].includes(phase));
     root.classList.remove('beat');
     void root.offsetWidth; // restart the light swell on each new moment
     root.classList.add('beat');

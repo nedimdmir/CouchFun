@@ -191,6 +191,8 @@
     pics.clear();
     ready.clear();
     lastKey = '';
+    tvKey = '';
+    tvSceneKey = '';
     audio?.music(null);
     if (msg) toast(msg);
     history.replaceState(null, '', location.pathname);
@@ -418,8 +420,8 @@
     const sec = S.tv && A.querySelector('section.tv:not(.st-table)'); // the card table sizes itself to the screen
     if (!sec) return;
     sec.style.zoom = '';
-    const avail = innerHeight - A.offsetTop - parseFloat(getComputedStyle(A).paddingBottom) - 4;
-    if (sec.scrollHeight > avail) sec.style.zoom = Math.max(0.68, avail / sec.scrollHeight).toFixed(3);
+    const avail = innerHeight - sec.getBoundingClientRect().top - 12;
+    if (sec.scrollHeight > avail + 8) sec.style.zoom = Math.max(0.72, avail / sec.scrollHeight).toFixed(3);
     if (scrollY) scrollTo(0, 0);
   }
   // Phones: shrink the drawing canvas until the whole screen (tools, colours, Send) fits without scrolling.
@@ -444,7 +446,7 @@
   A.addEventListener('load', () => fitTv(), true); // photos arrive after the render and change the height
 
   // ---------- render dispatch ----------
-  let lastKey = '';
+  let lastKey = '', tvKey = '', tvSceneKey = '';
   // the card game (Ters Yüz) has its own screens in storm.js and borrows these helpers
   const stormHelp = {
     A, R: () => R, tv: () => !!S.tv, esc, face, act, sfx, joinUrl, setDocLang, music: k => { if (S.tv) audio?.music(k); }, // music plays on the TV only
@@ -453,6 +455,8 @@
   };
   function draw() {
     if (!R) return;
+    document.body.classList.remove('at-home');
+    document.body.classList.toggle('at-lobby', !!(S.tv && R.phase === 'lobby'));
     if (R.game === 'storm') return globalThis.MasaStorm.draw(stormHelp);
     document.body.classList.remove('storm-on');
     onStateChange();
@@ -464,10 +468,32 @@
     $('#room-mark').textContent = R.code ? t().room(R.code) : '';
     paintHeader();
     if (S.tv) {
-      const focusKey = document.activeElement?.dataset?.k;
-      A.innerHTML = tvView();
-      const again = focusKey && A.querySelector(`[data-k="${focusKey}"]`);
-      (again || A.querySelector('[data-auto]'))?.focus();
+      const sceneKey = [R.phase, R.turn, R.lang].join(':');
+      const fullKey = R.phase === 'lobby'
+        ? JSON.stringify([sceneKey, R.mode, R.length, R.leader, R.themes, R.customCount, R.players.map(p => [p.id, p.name, p.image, p.avatar]), joinUrl()])
+        : sceneKey;
+      if (fullKey !== tvKey) {
+        const isNewScene = sceneKey !== tvSceneKey;
+        const focusKey = document.activeElement?.dataset?.k;
+        A.innerHTML = tvView();
+        if (isNewScene) A.querySelector('section.tv')?.classList.add('tv-enter');
+        tvKey = fullKey;
+        tvSceneKey = sceneKey;
+        const again = focusKey && A.querySelector(`[data-k="${focusKey}"]`);
+        (again || A.querySelector('[data-auto]'))?.focus();
+      } else {
+        for (const el of A.querySelectorAll('.waiting .w[data-pid]')) {
+          const id = el.dataset.pid;
+          el.classList.toggle('done', R.answered.includes(id));
+          el.classList.toggle('skip', !R.needed.includes(id));
+        }
+        const badge = A.querySelector('.tv-ready-badge');
+        if (badge) {
+          const n = (R.ready || []).length;
+          badge.textContent = `${n}/${R.players.length}`;
+          badge.classList.toggle('hidden', !n);
+        }
+      }
     } else {
       const key = phoneKey();
       if (key !== lastKey) {
@@ -514,10 +540,13 @@
     if (R.mode !== 'classic' || !R.themeList) return '';
     const T = t();
     const on = R.themes || [];
-    return `<div class="episodes"><p class="eyebrow">${T.episodes}</p><div class="ep-grid">
-      <button class="btn ep ${on.length ? '' : 'on'}" data-act="eprandom" data-k="ep-any"><span class="ep-pic dice" aria-hidden="true">${icon('dice')}</span><small>${T.epRandom}</small></button>
-      ${R.themeList.map(x => { const n = on.indexOf(x.id) + 1; return `<button class="btn ep ${n ? 'on' : ''}" style="--c:${x.color}" data-act="ep" data-v="${x.id}" data-k="ep-${x.id}" aria-pressed="${!!n}"><span class="ep-pic" style="--img:url(scenes/${x.id}/thumb.webp)" aria-hidden="true"></span><small>${esc(x.name)}</small>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}
-    </div></div>`;
+    return `<div class="episodes">
+      <div class="episodes-head"><p class="eyebrow">${T.episodes}</p>
+        <button class="btn sm ep-rand ${on.length ? '' : 'on'}" data-act="eprandom" data-k="ep-any" aria-pressed="${!on.length}">${icon('dice')}<span>${T.epRandom}</span></button>
+      </div>
+      <div class="ep-grid">
+        ${R.themeList.map(x => { const n = on.indexOf(x.id) + 1; return `<button class="btn ep ${n ? 'on' : ''}" style="--c:${x.color}" data-act="ep" data-v="${x.id}" data-k="ep-${x.id}" aria-pressed="${!!n}"><span class="ep-pic" style="--img:url(scenes/${x.id}/thumb.webp)" aria-hidden="true"></span><small>${esc(x.name)}</small>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}
+      </div></div>`;
   }
 
   // ================= TV =================
@@ -528,7 +557,7 @@
   }
 
   function waiting() {
-    return `<div class="waiting">${R.players.map(p => `<div class="w ${R.answered.includes(p.id) ? 'done' : ''} ${R.needed.includes(p.id) ? '' : 'skip'}">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
+    return `<div class="waiting">${R.players.map(p => `<div data-pid="${p.id}" class="w ${R.answered.includes(p.id) ? 'done' : ''} ${R.needed.includes(p.id) ? '' : 'skip'}">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
   }
 
   const optionGrid = (opts, extra = i => '', cls = '') =>
@@ -540,22 +569,24 @@
     const T = t();
     if (k === 'lobby') return tvLobby();
     if (k === 'end') return tvEnd();
+    const readyCount = (R.ready || []).length;
+    const readyBadge = `<span class="tv-ready-badge${readyCount ? '' : ' hidden'}">${readyCount}/${R.players.length}</span>`;
     if (k === 'intro') {
       const f = pl(d.focus);
       return `<section class="tv intro" style="--theme:${d.theme.color}">
-        ${R.map?.length ? route(d.round, d.rounds, true) : ''}<div class="bars" aria-hidden="true"></div><div class="intro-card"><div class="big-emoji medal">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
+        ${R.map?.length ? route(d.round, d.rounds, true) : ''}<div class="intro-stage"><div class="intro-card"><div class="big-emoji medal">${themePic(d.theme)}</div><p class="eyebrow">${T.roundOf(d.round, d.rounds)}</p>
         <h1>${esc(d.theme.name)}</h1><p class="lead">${esc(d.theme.blurb)}</p></div>
-        <div class="spot"><div class="easel">${face(f, 'xl')}</div><p>${T.star}</p><h2 class="nm">${esc(f?.name)}</h2></div>
-        ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}${timer()}</section>`;
+        <div class="spot"><div class="easel">${face(f, 'xl')}</div><p>${T.star}</p><h2 class="nm">${esc(f?.name)}</h2></div></div>
+        <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}</div>${timer()}</section>`;
     }
     if (k === 'standings') {
       return `<section class="tv standings">${header()}<h1>${T.roundEnd(d.round)}</h1>${scoreboard({}, true)}
-        ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}${timer()}</section>`;
+        <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}</div>${timer()}</section>`;
     }
     if (k === 'reveal') {
       return `<section class="tv reveal">${header()}<p class="eyebrow">${T.phase[d.kind] || ''}</p><h2 class="prompt sm">${esc(d.prompt)}</h2>
         <div class="split"><div class="main">${revealBody()}</div><aside>${scoreboard(d.points)}</aside></div>
-        ${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}${timer()}</section>`;
+        <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}</div>${timer()}</section>`;
     }
     const focus = pl(d.focus);
     let body = '';
@@ -672,9 +703,11 @@
         <h2>${T.players} <small>${R.players.length}/8</small></h2>
         <div class="grid players">${R.players.map(p => `<div class="pcard pop">${face(p, 'lg')}<span class="nm">${esc(p.name)}${p.id === R.leader ? ' 👑' : ''}</span>
           <button class="kick" data-act="kick" data-id="${p.id}" data-k="kick-${p.id}" aria-label="${T.kick(esc(p.name))}">✕</button></div>`).join('') || `<p class="hint">${T.nobody}</p>`}</div>
-        ${langButtons(true)}
-        <div class="seg">${Object.entries(T.modes).map(([v, [n, s]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}" data-k="mode-${v}">${n}<small>${s}</small></button>`).join('')}</div>
-        ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n, s]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}" data-k="len-${v}">${n}<small>${s}</small></button>`).join('')}</div>` : ''}
+        <div class="lobby-controls">
+          ${langButtons(true)}
+          <div class="seg">${Object.entries(T.modes).map(([v, [n, s]]) => `<button class="btn ${R.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}" data-k="mode-${v}">${n}<small>${s}</small></button>`).join('')}</div>
+          ${R.mode === 'classic' ? `<div class="seg">${Object.entries(T.lengths).map(([v, [n, s]]) => `<button class="btn ${R.length === v ? 'on' : ''}" data-act="len" data-v="${v}" data-k="len-${v}">${n}<small>${s}</small></button>`).join('')}</div>` : ''}
+        </div>
         ${themePicker()}
         <button class="btn primary" data-act="start" data-k="start" ${enough ? 'data-auto' : 'disabled'}>${enough ? T.start : T.needTwo}</button>
         <p class="tiny">${T.tiny}${R.customCount ? ' · ' + T.customs(R.customCount) : ''}${!navigator.userActivation?.hasBeenActive ? T.clickForSound : ''}</p>
@@ -721,6 +754,7 @@
 
   // everyone says when they've seen enough; the screen moves on once all have (or when time runs out)
   function readyBtn() {
+    const T = t();
     const n = (R.ready || []).length, all = R.players.length;
     return (R.ready || []).includes(R.me) ? `<p class="hint ready-wait">${T.readyWait(`${n}/${all}`)}</p>` : `<button class="btn primary" data-act="ready">${T.readyBtn}</button>`;
   }
@@ -1106,7 +1140,8 @@
   function home() {
     if (packaged && !params.has('room')) return createRoom();
     screen = home;
-    document.body.classList.remove('is-tv');
+    document.body.classList.remove('is-tv', 'at-lobby', 'storm-on');
+    document.body.classList.add('at-home');
     const T = t();
     $('#room-mark').textContent = '';
     paintHeader();
@@ -1129,9 +1164,9 @@
       </div>
       ${note}
       <div class="cards" ${playable ? '' : 'hidden'}>
-        <button class="card-btn" data-act="tv" data-auto>📺<b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
+        <button class="card-btn tv-card" data-act="tv" data-auto><span class="card-ic" aria-hidden="true">📺</span><b>${T.tvBtn}</b><small>${T.tvBtnSub}</small></button>
         <button class="card-btn storm-btn" data-act="tv-storm"><span class="mini-cards" aria-hidden="true"><i></i><i></i><i></i></span><b>${globalThis.MasaStorm?.text(lang()).name}</b><small>${globalThis.MasaStorm?.text(lang()).sub}</small></button>
-        <form class="card-btn" data-form="code">📱<b>${T.joinBtn}</b>
+        <form class="card-btn join-card" data-form="code"><span class="card-ic" aria-hidden="true">📱</span><b>${T.joinBtn}</b>
           <input id="code" maxlength="5" placeholder="${T.codePh}" autocomplete="off" autocapitalize="characters" value="${esc(params.get('room') || '')}" aria-label="${T.codePh}">
           <button class="btn primary">${T.cont}</button></form>
       </div>
@@ -1144,6 +1179,7 @@
 
   function joinForm(code) {
     screen = () => { const n = $('#name')?.value; joinForm(code); if (n) $('#name').value = n; };
+    document.body.classList.remove('at-home', 'at-lobby');
     globalThis.MasaStage?.hide();
     const T = t();
     paintHeader();
@@ -1166,8 +1202,11 @@
   async function createRoom(game = S.game || store.get('masa.game') || '') {
     screen = () => createRoom(game);
     store.set('masa.game', game || null);
+    tvKey = '';
+    tvSceneKey = '';
     globalThis.MasaStorm?.reset();
     const T = t();
+    document.body.classList.remove('at-home', 'at-lobby');
     document.body.classList.add('is-tv');
     A.innerHTML = `<section class="home"><h1 class="logo">${LOGO}</h1><p class="lead">${T.preparing}</p></section>`;
     try {
@@ -1196,6 +1235,7 @@
     $('#sfx-button').title = T.sfx;
     $('#music-button').title = T.music;
     $('#speak-button').title = T.speak;
+    $('#speak-button').classList.toggle('hidden', R?.game === 'storm');
     // TV and captain can close the room from any screen.
     const close = $('#close-button');
     close.classList.toggle('hidden', !(R && R.canControl));

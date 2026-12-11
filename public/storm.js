@@ -213,8 +213,8 @@
         <div class="join-box"><h1 class="st-logo">${logo(T.name)}</h1><p class="lead">${T.sub}</p>
           <p class="tiny">${T.scan(h.esc(url.replace(/^https?:\/\//, '').replace(/\?room=.*/, '')))}</p>
           <div class="qr">${globalThis.roomQR ? roomQR(url) : ''}</div><div class="code">${h.esc(R.code)}</div></div>
-        <div class="lobby-side"><h2>${T.players} <small>${R.players.length}/8</small></h2>${seatList(h, R, T, true)}
-          <button class="btn" data-act="st" data-t="bot" ${R.players.length >= 8 ? 'disabled' : ''}>${T.addBot}</button>
+        <div class="lobby-side"><div class="st-players-head"><h2>${T.players} <small>${R.players.length}/8</small></h2>
+          <button class="btn sm" data-act="st" data-t="bot" ${R.players.length >= 8 ? 'disabled' : ''}>${T.addBot}</button></div>${seatList(h, R, T, true)}
           <h2>${T.rules}</h2>${ruleBtns(R, T, true)}
           <button class="btn primary" data-act="st" data-t="start" data-auto ${R.players.length < 2 ? 'disabled' : ''}>${R.players.length < 2 ? T.needTwo : T.start}</button></div></section>`;
     }
@@ -228,7 +228,7 @@
     const curP = R.players.find(p => p.id === R.cur);
     const flipping = now - fx.flipAt < 1200;
     const n = R.players.length, L = R.last || {};
-    const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 41 * Math.cos(a), 53 + 33 * Math.sin(a)]; }; // first seat at the bottom
+    const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 40 * Math.cos(a), 57.5 + 27.5 * Math.sin(a)]; }; // first seat at the bottom
     const pc = L.card ? (L.card.c === null ? COLORS[R.color] : COLORS[L.card.c]) : COLORS[R.color];
     // who just drew, and how many: those cards fly from the deck to that seat
     const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
