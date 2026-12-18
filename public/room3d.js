@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const DEPTH = { bg: 14, mid: 8, fg: 4.5 };
 const IMG_ASPECT = 1920 / 1276;
-const FACES = '.is-tv .tv .grid.players .pcard .face, .is-tv .focus-card .face, .is-tv .spot .face.xl';
+const FACES = '.is-tv .tv .grid.players .pcard .face, .is-tv .focus-card .face, .is-tv .spot .face.xl, .is-tv .podium .face';
 const COL = ['#ff5d8f', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ef476f', '#2ec4b6'];
 
 let renderer, scene, camera, canvas, timer, overlay, octx, frameScene, fcam, set = null, old = null, theme = '';

@@ -1540,3 +1540,80 @@ body.okey-on .t3d-canvas { z-index: 2; }
 
 .r3d-frames { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .stage.r3d:not([hidden]) ~ main .tv .grid.players .pcard .kick { top: auto; bottom: 4px; right: 0; width: 24px; height: 24px; font-size: 12px; } /* the 3D frame covers the top corner */
+/* the webcam for a player on a PC: a mirror-like live preview, a 3-2-1 and a flash */
+.webcam { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(8, 4, 20, .78); backdrop-filter: blur(6px); }
+.webcam-card { position: relative; width: min(92vw, 860px); padding: 14px; border-radius: 22px; background: linear-gradient(160deg, #2b1f55, #160e30); box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15); }
+.webcam video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; transform: scaleX(-1); background: #000; }
+.webcam-count { position: absolute; inset: 14px 14px auto; aspect-ratio: 16 / 9; display: grid; place-items: center; font-size: clamp(90px, 16vw, 200px); color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.6); pointer-events: none; }
+.webcam-bar { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.webcam.flash::after { content: ''; position: fixed; inset: 0; background: #fff; animation: flash .5s ease-out both; }
+
+/* ===== chunky 3D look: buttons are thick glossy keys, answers are tiles with a real edge, scores sit on a podium ===== */
+.btn { position: relative; background: linear-gradient(180deg, #4a3a86 0%, #33266a 55%, #2a1f58 100%); border: 1px solid rgba(255,255,255,.16);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.25), 0 5px 0 #17103a, 0 10px 18px rgba(0,0,0,.35);
+  transition: transform .12s ease, box-shadow .12s ease, filter .15s ease; }
+.btn::before { content: ''; position: absolute; inset: 2px 8px auto; height: 42%; border-radius: inherit; background: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,0)); pointer-events: none; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); box-shadow: inset 0 2px 0 rgba(255,255,255,.26), inset 0 -3px 0 rgba(0,0,0,.25), 0 7px 0 #17103a, 0 14px 22px rgba(0,0,0,.4); }
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 1px 0 #17103a, 0 4px 8px rgba(0,0,0,.3); }
+.btn.on { background: linear-gradient(180deg, #6b52c8, #4a34a0); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 0 0 2px var(--accent), 0 5px 0 #1f1550, 0 10px 18px rgba(0,0,0,.35); }
+.btn.primary { background: linear-gradient(180deg, #ff7aa2 0%, var(--hot) 45%, #e0457a 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -3px 0 rgba(0,0,0,.18), 0 6px 0 #9c2452, 0 14px 26px rgba(168,46,88,.45); text-shadow: 0 2px 0 rgba(120,20,60,.45); }
+.btn.primary:hover:not(:disabled) { box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.18), 0 8px 0 #9c2452, 0 18px 30px rgba(168,46,88,.5); }
+.btn.primary:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 1px 0 #9c2452, 0 4px 10px rgba(168,46,88,.4); }
+.btn:disabled::before { display: none; }
+.is-tv .tv-foot .btn.primary { font-size: clamp(20px, 1.6vw, 32px); padding: .55em 1.6em; border-radius: 18px; }
+
+/* answer tiles: the colour's own darker edge under it, a glossy top, a soft bevel */
+.opt, .pick.opt { --oc: #7a5af8; background: linear-gradient(180deg, color-mix(in srgb, var(--oc) 78%, #fff) 0%, var(--oc) 38%, color-mix(in srgb, var(--oc) 82%, #000) 100%) !important;
+  border: 0; color: #fff; text-shadow: 0 2px 0 color-mix(in srgb, var(--oc) 50%, #000);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.4), inset 0 -4px 0 rgba(0,0,0,.18), 0 7px 0 color-mix(in srgb, var(--oc) 55%, #000), 0 16px 26px rgba(0,0,0,.4); }
+.opt::after { content: ''; position: absolute; inset: 4px 10px auto; height: 38%; border-radius: 14px 14px 40% 40% / 14px 14px 18px 18px; background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,0)); pointer-events: none; }
+.pick.opt:active { transform: translateY(5px); box-shadow: inset 0 3px 0 rgba(255,255,255,.3), 0 2px 0 color-mix(in srgb, var(--oc) 55%, #000); }
+
+/* the 1-10 scale: a row of glossy coins */
+.scale span { background: radial-gradient(circle at 38% 30%, #8f7af0, #4b36a8 60%, #2f2070); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.3), 0 6px 0 #1c1248, 0 12px 20px rgba(0,0,0,.4); text-shadow: 0 2px 0 #1c1248; }
+.is-tv .scale span { width: clamp(60px, 4.6vw, 96px); height: clamp(60px, 4.6vw, 96px); font-size: clamp(24px, 2vw, 40px); }
+.is-tv .scale span:nth-child(-n+3) { background: radial-gradient(circle at 38% 30%, #7ee8c0, #12a37a 60%, #0a5c45); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), 0 6px 0 #063d2e, 0 12px 20px rgba(0,0,0,.4); }
+.is-tv .scale span:nth-child(n+8) { background: radial-gradient(circle at 38% 30%, #ff9bb7, #e0457a 60%, #8a1c45); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), 0 6px 0 #5a0f2c, 0 12px 20px rgba(0,0,0,.4); }
+
+/* scoreboard rows: glossy plaques with a thick edge */
+.is-tv .scores li { background: linear-gradient(180deg, rgba(86,66,170,.92), rgba(44,30,104,.92)); box-shadow: inset 0 2px 0 rgba(255,255,255,.2), 0 5px 0 rgba(18,10,48,.9), 0 12px 20px rgba(0,0,0,.35); }
+.is-tv .scores b { text-shadow: 0 2px 0 #7a4a00; }
+.is-tv .scores .plus { color: #6ef0b0; font-weight: 900; text-shadow: 0 2px 0 #0a4a30; }
+
+/* the big answer in a reveal: extruded type */
+.is-tv .reveal :is(.big-answer, .answer-num, .num) { text-shadow: 0 2px 0 #d48a00, 0 4px 0 #b06e00, 0 6px 0 #8a5400, 0 8px 0 #6a3f00, 0 18px 30px rgba(0,0,0,.55); }
+
+/* ---- the episode's end: a podium ---- */
+.standings h1 { font-size: clamp(32px, 3.4vw, 64px); text-shadow: 0 3px 0 #6b3fb8, 0 6px 0 #45267a, 0 14px 30px rgba(0,0,0,.6); margin: .2em 0 .4em; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 2vw, 40px); perspective: 1200px; perspective-origin: 50% 0; margin-top: auto; }
+.pod { display: flex; flex-direction: column; align-items: center; gap: .4em; width: clamp(150px, 14vw, 280px); animation: pod-rise .9s cubic-bezier(.2, 1.1, .3, 1) both; animation-delay: calc(.25s + (2 - var(--i)) * .35s); }
+.pod .face { width: clamp(96px, 8.5vw, 180px); height: clamp(96px, 8.5vw, 180px); font-size: clamp(54px, 4.8vw, 100px); border: 10px solid #6b4423; border-radius: 6px; box-shadow: inset 0 0 0 3px #d4a85f, 0 18px 30px rgba(0,0,0,.55); }
+.pod .nm { font-weight: 900; font-size: clamp(18px, 1.6vw, 32px); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.7); }
+.pod .block { --m: #d4a017; --m2: #8a6200; position: relative; width: 100%; height: var(--h, 120px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15em;
+  border-radius: 10px 10px 4px 4px; transform-style: preserve-3d; transform: rotateX(10deg); transform-origin: 50% 100%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--m) 70%, #fff), var(--m) 30%, var(--m2));
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.55), inset 0 -10px 18px rgba(0,0,0,.25), inset 10px 0 18px rgba(255,255,255,.12), 0 24px 40px rgba(0,0,0,.55); }
+.pod .block::before { content: ''; position: absolute; left: 4%; right: 4%; top: -22px; height: 26px; border-radius: 10px 10px 0 0; transform: rotateX(70deg); transform-origin: 50% 100%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--m) 40%, #fff), color-mix(in srgb, var(--m) 80%, #fff)); } /* the top face of the step */
+.pod.p1 .block { --h: clamp(160px, 20vh, 240px); }
+.pod.p2 .block { --h: clamp(130px, 16vh, 190px); --m: #c3cad8; --m2: #6b7487; }
+.pod.p3 .block { --h: clamp(110px, 13vh, 150px); --m: #d08a4e; --m2: #7a4419; }
+.pod .rk { font-size: clamp(40px, 4vw, 84px); font-weight: 900; line-height: 1; color: color-mix(in srgb, var(--m) 30%, #fff); text-shadow: 0 -2px 0 rgba(255,255,255,.6), 0 3px 0 var(--m2), 0 6px 10px rgba(0,0,0,.35); }
+.pod .pts { font-weight: 900; font-size: clamp(18px, 1.6vw, 32px); padding: .1em .7em; border-radius: 999px; background: rgba(0,0,0,.28); color: #fff; box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+.pod.p1 .face { border-color: #8a5a1c; box-shadow: inset 0 0 0 3px #ffd56b, 0 0 40px rgba(255,200,60,.55), 0 18px 30px rgba(0,0,0,.55); }
+.pod.p1::before { content: '👑'; font-size: clamp(34px, 3vw, 60px); margin-bottom: -.3em; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); animation: crown-bob 2.4s ease-in-out infinite; }
+@keyframes pod-rise { from { opacity: 0; transform: translateY(60px) scale(.9); } }
+@keyframes crown-bob { 50% { transform: translateY(-6px) rotate(-6deg); } }
+.shelf { list-style: none; padding: 0; margin: 1.2em auto 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.shelf li { display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px; border-radius: 999px; font-weight: 800; font-size: clamp(16px, 1.3vw, 26px);
+  background: linear-gradient(180deg, rgba(86,66,170,.95), rgba(44,30,104,.95)); box-shadow: inset 0 2px 0 rgba(255,255,255,.2), 0 5px 0 rgba(18,10,48,.9), 0 12px 20px rgba(0,0,0,.35); animation: slide .5s both; animation-delay: calc(1.4s + var(--i) * .08s); }
+.shelf .rk { width: 1.8em; height: 1.8em; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.12); }
+.shelf b { color: var(--accent); }
+.stage.r3d:not([hidden]) ~ main .podium .face { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .pod, .shelf li, .pod.p1::before { animation: none; } }
+/* the TV's main button: a big lit key with a light sweep, so "go on" is the obvious thing on screen */
+.is-tv .tv-foot .btn.primary { overflow: hidden; min-width: 10em; letter-spacing: .02em; }
+.is-tv .tv-foot .btn.primary::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: btn-sheen 3.2s ease-in-out 1s infinite; pointer-events: none; }
+@keyframes btn-sheen { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .is-tv .tv-foot .btn.primary::after { animation: none; } }

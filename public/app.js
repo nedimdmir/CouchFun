@@ -350,6 +350,60 @@
   // a selfie taken on a phone with the front camera (desktop "capture" opens a file picker: leave those alone)
   const selfieInput = input => input.hasAttribute('capture') && matchMedia('(pointer: coarse)').matches;
 
+  // On a PC (the host who also plays) a camera button would only open a file picker: open the webcam instead.
+  // The shot goes back through the same file input, so filters and props work exactly as on a phone.
+  document.addEventListener('click', e => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.hasAttribute('capture') || input.dataset.picker) return;
+    if (matchMedia('(pointer: coarse)').matches || !navigator.mediaDevices?.getUserMedia) return;
+    e.preventDefault();
+    webcam(input);
+  }, true);
+  async function webcam(input) {
+    const T = t();
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false }); }
+    catch { input.dataset.picker = '1'; input.click(); delete input.dataset.picker; return; } // no camera or no permission: the file picker
+    const box = document.createElement('div');
+    box.className = 'webcam';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', T.openCam);
+    box.innerHTML = `<div class="webcam-card"><video autoplay playsinline muted></video><b class="webcam-count" aria-live="polite"></b>
+      <div class="webcam-bar"><button type="button" class="btn" data-w="x">✕</button><button type="button" class="btn primary webcam-shot" data-w="shot">📸 ${T.snap}</button>
+      <button type="button" class="btn" data-w="file">${T.fromGallery}</button></div></div>`;
+    document.body.append(box);
+    const video = box.querySelector('video');
+    video.srcObject = stream;
+    const close = () => { stream.getTracks().forEach(tr => tr.stop()); box.remove(); removeEventListener('keydown', key); };
+    const shoot = async () => {
+      // a 3-2-1 so the player can pose, then the frame as seen in the mirror-like preview
+      const count = box.querySelector('.webcam-count');
+      for (const n of [3, 2, 1]) { count.textContent = n; await new Promise(r => setTimeout(r, 700)); }
+      count.textContent = '';
+      box.classList.add('flash');
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      const g = c.getContext('2d');
+      g.translate(c.width, 0); g.scale(-1, 1);
+      g.drawImage(video, 0, 0);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+      close();
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], 'webcam.jpg', { type: 'image/jpeg' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const key = e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shoot(); } };
+    addEventListener('keydown', key);
+    box.onclick = e => {
+      const w = e.target.closest('[data-w]')?.dataset.w;
+      if (w === 'x') close();
+      if (w === 'shot') { e.target.disabled = true; shoot(); }
+      if (w === 'file') { close(); input.dataset.picker = '1'; input.click(); delete input.dataset.picker; }
+    };
+    box.querySelector('.webcam-shot').focus();
+  }
+
   // Photo filters and props the player picks on the phone; baked into the picture so TV and phone show the exact same shot.
   const PHOTO_FX = ['none', 'pop', 'bw', 'old', 'cool', 'bulge', 'pinch', 'swirl', 'mirror', 'tall', 'wide', 'wave', 'comic', 'pixel'];
   const PHOTO_PROPS = ['none', 'polaroid', 'crown', 'shades', 'hat', 'hearts', 'fire', 'stars'];
@@ -835,6 +889,15 @@
       `${points[p.id] ? `<span class="plus">+${points[p.id]}</span>` : ''}<b>${p.score}</b></li>`).join('')}</ol>`;
   }
 
+  // the episode's end on the TV: the top three on a gold, silver and bronze podium, everyone else on a shelf below
+  function podium() {
+    const list = [...R.players].sort((a, b) => b.score - a.score);
+    const step = (p, i) => !p ? '' : `<div class="pod p${i + 1}" style="--i:${i}">${face(p, 'lg')}<span class="nm">${esc(p.name)}${p.id === R.leader ? ' 👑' : ''}</span>
+      <div class="block"><b class="rk">${i + 1}</b><span class="pts">${p.score}</span></div></div>`;
+    return `<div class="podium">${step(list[1], 1)}${step(list[0], 0)}${step(list[2], 2)}</div>` +
+      (list.length > 3 ? `<ol class="shelf" start="4">${list.slice(3).map((p, i) => `<li style="--i:${i}"><span class="rk">${i + 4}</span>${face(p, 'sm')}<span class="nm">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>` : '');
+  }
+
   function waiting() {
     return `<div class="waiting">${R.players.map(p => `<div data-pid="${p.id}" class="w ${R.answered.includes(p.id) ? 'done' : ''} ${R.needed.includes(p.id) ? '' : 'skip'}">${face(p, 'sm')}<span class="nm">${esc(p.name)}</span></div>`).join('')}</div>`;
   }
@@ -859,7 +922,7 @@
         <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.begin}</button>` : ''}</div>${timer()}</section>`;
     }
     if (k === 'standings') {
-      return `<section class="tv standings">${header()}<h1>${T.roundEnd(d.round)}</h1>${scoreboard({}, true)}
+      return `<section class="tv standings">${header()}<h1>${T.roundEnd(d.round)}</h1>${podium()}
         <div class="tv-foot">${readyBadge}${R.canControl ? `<button class="btn primary" data-act="next" data-k="next" data-auto>${T.next}</button>` : ''}</div>${timer()}</section>`;
     }
     if (k === 'reveal') {
