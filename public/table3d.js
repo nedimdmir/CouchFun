@@ -1,0 +1,292 @@
+// Ters Yüz on the TV: a real 3D card table (three.js) under the HTML seats and signs.
+// storm.js keeps the rules and the HTML; this module only draws the felt, the deck, the pile and the flying cards.
+// Textures: Poly Haven (CC0), see docs/ASSETS.md.
+import * as THREE from 'three';
+import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
+
+const CARD_W = 0.62, CARD_H = 0.92, CARD_T = 0.012;
+const DECK = new THREE.Vector3(-1.05, 0, 0.05), PILE = new THREE.Vector3(0.55, 0, 0.02);
+const FELT = { a: 0x9e1a30, b: 0x4c1a9a }, GLOW = { a: 0xffb04a, b: 0xc25cff };
+
+let renderer, scene, camera, timer, canvas, felt, rimLight, deckGroup, pileGroup, table, section = null;
+const tweens = [], texCache = new Map();
+let shake = 0, flipT = -1, look = null, shownTop = '', side = 'a';
+
+function supported() {
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+}
+
+function init() {
+  canvas = document.createElement('canvas');
+  canvas.className = 't3d-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.prepend(canvas);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, globalThis.MasaStage?.lowPower ? 1 : 1.25));
+  renderer.toneMapping = THREE.NeutralToneMapping; // keeps the card colours true
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+
+  camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 60);
+
+  const tl = new THREE.TextureLoader();
+  const tex = (f, srgb, rep) => { const t = tl.load('./assets/3d/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
+  table = new THREE.Group();
+  // the felt: a wide oval with a suede weave, tinted by the side that is up
+  felt = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 96),
+    new THREE.MeshStandardMaterial({ color: FELT.a, normalMap: tex('scuba_suede_nor_gl', false, 5), roughnessMap: tex('scuba_suede_rough', false, 5), roughness: 1 }));
+  felt.scale.set(3.4, 1, 2.05);
+  felt.position.y = -0.04;
+  felt.receiveShadow = true;
+  // a walnut rail all round
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 20, 120),
+    new THREE.MeshStandardMaterial({ color: 0x8a5a3a, map: tex('black_walnut_veneer_01_diff', true, 6), normalMap: tex('black_walnut_veneer_01_nor_gl', false, 6), roughnessMap: tex('black_walnut_veneer_01_rough', false, 6), roughness: 0.55 }));
+  rail.rotation.x = Math.PI / 2;
+  rail.scale.set(3.45, 2.1, 1.4);
+  rail.position.y = 0.01;
+  rail.castShadow = true;
+  table.add(felt, rail);
+  scene.add(table);
+
+  // light: a warm key from above casting soft card shadows, a coloured rim that follows the side
+  const key = new THREE.DirectionalLight(0xfff1dd, 2.1);
+  key.position.set(1.5, 6, 3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3, near: 1, far: 14 });
+  key.shadow.bias = -0.0004;
+  scene.add(key, new THREE.HemisphereLight(0xffe8d0, 0x1a0820, 0.6));
+  rimLight = new THREE.PointLight(GLOW.a, 6, 5, 1.8);
+  rimLight.position.set(PILE.x, 1.2, PILE.z);
+  scene.add(rimLight);
+
+  deckGroup = new THREE.Group(); deckGroup.position.copy(DECK); deckGroup.rotation.y = 0.14;
+  pileGroup = new THREE.Group(); pileGroup.position.copy(PILE);
+  scene.add(deckGroup, pileGroup);
+
+  timer = new THREE.Timer();
+  timer.connect(document);
+  addEventListener('resize', fit);
+}
+
+// ---------- card faces, painted once per kind into a canvas ----------
+function rounded(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function faceTexture(spec) {
+  const id = JSON.stringify(spec);
+  if (texCache.has(id)) return texCache.get(id);
+  const W = 256, H = 380, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff8ec'; rounded(g, 0, 0, W, H, 30); g.fill();
+  const inset = 12;
+  if (spec.back) {
+    g.fillStyle = '#241a48'; rounded(g, inset, inset, W - inset * 2, H - inset * 2, 22); g.fill();
+    g.save(); g.clip();
+    g.strokeStyle = '#2d2158'; g.lineWidth = 10;
+    for (let k = -H; k < W + H; k += 22) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H, H); g.stroke(); }
+    g.restore();
+    const cols = ['#ff5d73', '#ffc23d', '#2ed3a5', '#8b6cff'];
+    cols.forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.moveTo(W / 2, H / 2); g.arc(W / 2, H / 2, 58, i * Math.PI / 2, (i + 1) * Math.PI / 2); g.fill(); });
+    g.lineWidth = 8; g.strokeStyle = '#fff8ec'; g.beginPath(); g.arc(W / 2, H / 2, 58, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#fff'; g.font = '900 52px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('TY', W / 2, H / 2 + 4);
+  } else {
+    if (spec.wild) {
+      const cols = spec.dark ? ['#e0399b', '#12b5b0', '#ff7a1a', '#8a4dff'] : ['#ff5d73', '#ffc23d', '#2ed3a5', '#3d8bff'];
+      g.save(); rounded(g, inset, inset, W - inset * 2, H - inset * 2, 22); g.clip();
+      cols.forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.moveTo(W / 2, H / 2); g.arc(W / 2, H / 2, H, -Math.PI / 4 + i * Math.PI / 2, -Math.PI / 4 + (i + 1) * Math.PI / 2); g.fill(); });
+      g.restore();
+    } else {
+      const grd = g.createRadialGradient(W * .3, H * .2, 10, W / 2, H / 2, H * .7);
+      grd.addColorStop(0, spec.dark ? shade(spec.color, -.15) : shade(spec.color, .12));
+      grd.addColorStop(1, spec.dark ? shade(spec.color, -.6) : spec.color);
+      g.fillStyle = grd; rounded(g, inset, inset, W - inset * 2, H - inset * 2, 22); g.fill();
+    }
+    // the tilted diamond in the middle, with the symbol
+    g.save(); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 4 + 0.25);
+    g.fillStyle = spec.dark ? '#120b24' : '#fff8ec'; rounded(g, -70, -70, 140, 140, 26); g.fill();
+    g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const big = spec.sym.length > 2 ? 64 : spec.sym.length > 1 ? 82 : 104;
+    g.font = `900 ${big}px "Baloo 2", sans-serif`;
+    g.fillStyle = spec.wild ? (spec.dark ? '#fff8ec' : '#1b1433') : spec.dark ? shade(spec.color, .35) : spec.color;
+    g.fillText(spec.sym, W / 2, H / 2 + 6);
+    g.font = '900 40px "Baloo 2", sans-serif'; g.fillStyle = '#fff';
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 4;
+    g.fillText(spec.sym, 44, 50);
+    g.save(); g.translate(W - 44, H - 50); g.rotate(Math.PI); g.fillText(spec.sym, 0, 0); g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  texCache.set(id, t);
+  return t;
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.7 });
+const cardGeo = new THREE.BoxGeometry(CARD_W, CARD_T, CARD_H);
+function cardMesh(face, backSpec = { back: true }) {
+  const mat = s => new THREE.MeshStandardMaterial({ map: faceTexture(s), roughness: 0.42, metalness: 0 });
+  // box faces: +x, -x, +y (up: the face), -y (down: the back), +z, -z
+  const m = new THREE.Mesh(cardGeo, [edgeMat, edgeMat, mat(face || backSpec), mat(backSpec), edgeMat, edgeMat]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// ---------- layout: the canvas sits exactly under the HTML table ----------
+function fit() {
+  if (!section) return;
+  const b = section.getBoundingClientRect();
+  Object.assign(canvas.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+  renderer.setSize(b.width, b.height, false);
+  camera.aspect = b.width / b.height;
+  // keep the whole oval in view on 4:3 up to 21:9
+  camera.fov = THREE.MathUtils.clamp(48 - camera.aspect * 7, 26, 40);
+  camera.position.set(0, 6.4, 5.2);
+  camera.lookAt(0, -0.35, 0.15);
+  camera.updateProjectionMatrix();
+}
+
+// where a screen point (an HTML seat) lies on the felt
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function onTable(el, lift = 0.25) {
+  const c = canvas.getBoundingClientRect(), b = el.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((b.left + b.width / 2 - c.left) / c.width) * 2 - 1, -((b.top + b.height / 2 - c.top) / c.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const p = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(plane, p)) p.set(0, 0, 2);
+  p.y = lift;
+  return p;
+}
+
+// ---------- tweens ----------
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function tween(o) { o.t = -(o.delay || 0); tweens.push(o); }
+function step(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const o = tweens[i];
+    o.t += dt;
+    if (o.t < 0) continue;
+    const k = Math.min(1, o.t / o.dur), e = ease(k);
+    if (o.started === undefined) { o.started = true; o.onStart?.(); }
+    o.m.position.lerpVectors(o.from, o.to, e);
+    o.m.position.y += Math.sin(Math.PI * e) * (o.arc || 0);
+    o.m.rotation.set(o.r0.x + (o.r1.x - o.r0.x) * e, o.r0.y + (o.r1.y - o.r0.y) * e, o.r0.z + (o.r1.z - o.r0.z) * e);
+    if (o.s0 != null) o.m.scale.setScalar(o.s0 + (o.s1 - o.s0) * e);
+    if (k >= 1) { tweens.splice(i, 1); o.onDone?.(); }
+  }
+}
+
+function loop() {
+  timer.update();
+  const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1), t = timer.getElapsed();
+  step(dt);
+  // a slow breathing camera, plus trauma-style shake on big hits
+  shake = Math.max(0, shake - dt * 1.6);
+  const s = shake * shake;
+  camera.position.x = Math.sin(t * .23) * .18 + (Math.random() - .5) * s * .35;
+  camera.position.z = 5.2 + Math.cos(t * .19) * .1 + (Math.random() - .5) * s * .2;
+  camera.lookAt(0, -0.35, 0.15);
+  if (flipT >= 0) {
+    flipT += dt;
+    const k = Math.min(1, flipT / 1.1);
+    table.rotation.z = Math.sin(k * Math.PI) * 0.12;
+    pileGroup.rotation.x = Math.PI * 2 * ease(k);
+    if (k >= 1) { flipT = -1; table.rotation.z = 0; pileGroup.rotation.x = 0; }
+  }
+  rimLight.intensity = 5 + Math.sin(t * 2.2) * 1.5;
+  renderer.render(scene, camera);
+}
+
+// ---------- what storm.js calls ----------
+function syncDeck(left) {
+  const want = Math.max(1, Math.min(14, Math.ceil(left / 6)));
+  while (deckGroup.children.length > want) deckGroup.remove(deckGroup.children.at(-1));
+  while (deckGroup.children.length < want) {
+    const m = cardMesh(null, deckBackSpec());
+    const i = deckGroup.children.length;
+    m.rotation.x = Math.PI; // face down
+    m.position.set((i % 3 - 1) * 0.004, i * CARD_T * 1.6, (i % 2) * 0.004);
+    deckGroup.add(m);
+  }
+}
+let deckBack = null;
+const deckBackSpec = () => deckBack || { back: true };
+function setTop(R) {
+  const key = JSON.stringify([R.top, R.under, side]);
+  if (key === shownTop) return;
+  shownTop = key;
+  pileGroup.clear();
+  [...(R.under || []), R.top].filter(Boolean).forEach((f, i, all) => {
+    const m = cardMesh(look(f), deckBackSpec());
+    const tilt = ((f.v.charCodeAt(0) * 7 + (f.c ?? 3) * 13 + i * 29) % 50 - 25) * Math.PI / 180;
+    m.position.set((i - all.length + 1) * 0.05, i * CARD_T * 1.2, 0);
+    m.rotation.y = tilt * .6;
+    pileGroup.add(m);
+  });
+}
+
+function show(el, R, lookFn, holdTop = false) {
+  if (!supported()) return false;
+  if (!renderer) init();
+  look = lookFn;
+  section = el;
+  section.classList.add('t3d');
+  canvas.hidden = false;
+  if (R.side !== side) {
+    if (side && R.side) flipT = 0;
+    side = R.side || 'a';
+  }
+  felt.material.color.set(FELT[side]);
+  rimLight.color.set(GLOW[side]);
+  deckBack = R.deckBack ? look(R.deckBack) : null;
+  fit();
+  syncDeck(R.deckLeft || 0);
+  if (!tweens.length && !holdTop) setTop(R); // a card about to fly in lands on the pile by itself
+  renderer.setAnimationLoop(loop);
+  return true;
+}
+
+function hide() {
+  section = null;
+  if (!renderer) return;
+  renderer.setAnimationLoop(null);
+  canvas.hidden = true;
+  tweens.length = 0;
+}
+
+// a card played from a seat onto the pile; drawn cards from the deck to a seat, one by one
+function fx(R, { from, to, n = 0, heavy = false, onLand }) {
+  if (!renderer || !section) return;
+  if (heavy) shake = Math.min(1, shake + .8);
+  if (from && R.top) {
+    const m = cardMesh(look(R.top), deckBackSpec());
+    scene.add(m);
+    const end = PILE.clone().add(new THREE.Vector3(0, (pileGroup.children.length + 1) * CARD_T * 1.2, 0));
+    tween({ m, from: onTable(from, 0.6), to: end, arc: 1.4, dur: .75, r0: new THREE.Euler(Math.PI, 2.4, 0.5), r1: new THREE.Euler(0, (Math.random() - .5) * .5, 0), s0: .75, s1: 1,
+      onDone: () => { scene.remove(m); shownTop = ''; setTop(R); shake = Math.min(1, shake + .25); } });
+  } else setTop(R);
+  if (!to || !n) return;
+  const target = onTable(to, 0.4), start = from ? .65 : .12;
+  for (let i = 0; i < n; i++) {
+    const m = cardMesh(null, deckBackSpec());
+    m.visible = false;
+    scene.add(m);
+    tween({ m, delay: start + i * .3, from: DECK.clone().add(new THREE.Vector3(0, .3, 0)), to: target, arc: 1.1, dur: .7,
+      r0: new THREE.Euler(Math.PI, .14, 0), r1: new THREE.Euler(Math.PI, Math.PI * 2 + .3, 0.2), s0: 1, s1: .45,
+      onStart: () => { m.visible = true; }, onDone: () => { scene.remove(m); onLand?.(i); } });
+  }
+}
+
+globalThis.MasaTable3D = { show, hide, fx, get active() { return !!section; }, get busy() { return tweens.length; } };
+dispatchEvent(new Event('masa-3d-ready')); // the table may already be on screen: draw it again in 3D

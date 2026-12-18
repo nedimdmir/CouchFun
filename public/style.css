@@ -1440,3 +1440,11 @@ body.ok-dragging-play .ok-drop-bar { display: flex; }
   body.dock-storm-open.is-tv main > .st-table { height: calc(100vh - 280px); --sk: .74; }
   .dock-toggle { bottom: 10px; right: 10px; }
 }
+
+/* Ters Yüz TV in 3D: three.js draws the felt, deck, pile and flying cards under the HTML seats (table3d.js) */
+.t3d-canvas { position: fixed; z-index: 0; pointer-events: none; }
+.st-table.t3d { background: radial-gradient(ellipse 80% 70% at 50% 55%, transparent 55%, rgba(5,0,15,.55) 100%); }
+.st-table.t3d :is(.st-floor, .st-glow, .st-ring, .st-pile > .halo, .st-pile > .sc, .st-deck > .sc) { visibility: hidden; }
+.st-table.t3d .st-arrows { opacity: .45; }
+body.storm-on.is-tv { background: radial-gradient(ellipse at 50% 40%, #2a0d22, #07020c 75%); }
+.st-table.t3d .st-deck > small { visibility: hidden; }

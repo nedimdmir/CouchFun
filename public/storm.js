@@ -132,7 +132,10 @@
   const STEP = 300, FLY = 700; // dealing on the TV: one card every STEP ms, each in the air for FLY ms
   let tvKey = '';
 
+  let lastH = null;
+  addEventListener('masa-3d-ready', () => { if (lastH?.tv() && lastH.R()) { tvKey = ''; draw(lastH); } });
   function draw(h) {
+    lastH = h;
     const R = h.R(), T = TXT[R.lang] || TXT.en;
     SIDE = R.side || 'a';
     if (pick && !R.hand.some(c => c.id === pick.id)) pick = null; // the card left the hand (swap, turn timer)
@@ -163,6 +166,9 @@
         tvKey = key;
         const fresh = R.phase === 'play' && R.last && R.last.n !== fx.n;
         h.A.innerHTML = tv(h, R, T, fresh);
+        const t3 = globalThis.MasaTable3D;
+        if (R.phase === 'play' && !reduced()) t3?.show(h.A.querySelector('.st-table'), R, look3d, fresh && !!R.last.card);
+        else t3?.hide();
         if (fresh) tvFx(h, R);
       }
     }
@@ -361,10 +367,28 @@
   const mid = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
   // TV: the played card flies big from the player's seat onto the pile; drawn cards leave the deck one by one,
   // arc over the table to the seat that takes them, and its count and fan grow as each one lands
+  // what a card face looks like, for the 3D table's painted textures
+  const look3d = f => ({ color: f.c === null ? '#1b1433' : COLORS[f.c], sym: sym(f.v), wild: f.c === null, dark: f.c === null ? SIDE === 'b' : f.c >= 4 });
   function tvFx(h, R) {
     const L = R.last, A = h.A, n = L.n;
     if (reduced()) return;
     const seat = id => A.querySelector(`.st-seat[data-id="${id}"]`);
+    const taker3 = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
+    // each dealt card that lands: a tick, one more in the fan, the count climbs
+    const land = (to, taker, flights) => i => {
+      if (fx.n !== n) return; // the table moved on and was redrawn
+      h.sfx('tick');
+      const cnt = to.querySelector('.cnt.up'), slot = to.querySelector('.fan .wait');
+      slot?.classList.replace('wait', 'land');
+      if (cnt) { cnt.textContent = +cnt.dataset.to - taker[1] + Math.round((i + 1) / flights * taker[1]); cnt.classList.toggle('up', i < flights - 1); }
+      to.querySelector('.plate')?.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 220, composite: 'add' });
+    };
+    if (globalThis.MasaTable3D?.active) {
+      const to = taker3 && seat(taker3[0]), flights = taker3 ? Math.min(taker3[1], 12) : 0;
+      const heavy = !!(L.flip || L.caught || L.hit?.n >= 4 || L.skipAll || ['d5', 'wdc', 'w4'].includes(L.card?.v));
+      globalThis.MasaTable3D.fx(R, { from: L.card && seat(L.by)?.querySelector('.plate'), to: to && (to.querySelector('.fan') || to), n: flights, heavy, onLand: to && land(to, taker3, flights) });
+      return;
+    }
     const top = A.querySelector('.st-pile .sc.top');
     if (L.card && top && seat(L.by)) {
       const [sx, sy] = mid(seat(L.by).querySelector('.plate')), [tx, ty] = mid(top);
@@ -388,15 +412,7 @@
       c.animate([{ transform: 'translate(-50%, -50%) rotate(-8deg)', opacity: 1 },
         { transform: `translate(calc(-50% + ${(gx - dx) / 2}px), calc(-50% + ${(gy - dy) / 2 - lift}px)) rotate(180deg) scale(1.1)`, offset: .5 },
         { transform: `translate(calc(-50% + ${gx - dx}px), calc(-50% + ${gy - dy}px)) rotate(370deg) scale(.32)`, opacity: .95 }],
-        { duration: FLY, delay: start + i * STEP, easing: 'cubic-bezier(.4, .1, .4, 1)', fill: 'both' }).onfinish = () => {
-        c.remove();
-        if (fx.n !== n) return; // the table moved on and was redrawn
-        h.sfx('tick');
-        const cnt = to.querySelector('.cnt.up'), slot = to.querySelector('.fan .wait');
-        slot?.classList.replace('wait', 'land');
-        if (cnt) { cnt.textContent = +cnt.dataset.to - taker[1] + Math.round((i + 1) / flights * taker[1]); cnt.classList.toggle('up', i < flights - 1); }
-        to.querySelector('.plate')?.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 220, composite: 'add' });
-      };
+        { duration: FLY, delay: start + i * STEP, easing: 'cubic-bezier(.4, .1, .4, 1)', fill: 'both' }).onfinish = () => { c.remove(); land(to, taker, flights)(i); };
     }
   }
 

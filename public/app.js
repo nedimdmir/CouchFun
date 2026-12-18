@@ -729,6 +729,7 @@
       drawDock();
       return;
     }
+    globalThis.MasaTable3D?.hide();
     if (R.game === 'okey') {
       document.body.classList.remove('storm-on');
       globalThis.MasaOkey.draw(stormHelp);

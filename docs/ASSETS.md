@@ -15,3 +15,5 @@ Uygulamayla birlikte dağıtılan her görsel, ses, font ve kütüphane burada k
 | Bölüm madalyonları (13 küçük kare) | `public/scenes/<tema>/thumb.webp` | Sahnelerin kendi `bg.webp` görselinden ffmpeg ile kesildi | 2026-12-05 | Sahne görselleriyle aynı |
 | Oyun ikonları (12: ödüller, zar, kronometre, zarf, fırça, kanepe) | `public/scenes/icons/*.webp` | Higgsfield gpt_image_2_6, tek ikon sayfası olarak üretilip kesildi | 2026-12-05 | Sahne görselleriyle aynı |
 | Taklit yüzleri (16 ifade, özgün karakter) | `public/scenes/faces/<n>.webp` | Higgsfield gpt_image_2_6, tek ifade sayfası olarak üretilip kesildi; sıra `server/cards.mjs` içindeki MIMIC ile aynı | 2026-12-05 | Sahne görselleriyle aynı |
+| three.js r187 (3D motoru) | `public/vendor/three/three.module.js`, `three.core.js`, `RoomEnvironment.js` | npm `three@0.187.0`, mrdoob ve three.js yazarları | 2026-12-18 | MIT (`public/vendor/three/LICENSE`) |
+| Masa dokuları: süet kumaş (normal, pürüzlülük), siyah ceviz kaplama (renk, normal, pürüzlülük) | `public/assets/3d/*.webp` | Poly Haven `scuba_suede`, `black_walnut_veneer_01`; 1k JPG, 512 px WebP'ye çevrildi, üst veri silindi | 2026-12-18 | CC0 (kamu malı) |
