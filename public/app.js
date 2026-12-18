@@ -729,7 +729,6 @@
       drawDock();
       return;
     }
-    globalThis.MasaTable3D?.hide();
     if (R.game === 'okey') {
       document.body.classList.remove('storm-on');
       globalThis.MasaOkey.draw(stormHelp);
@@ -737,6 +736,7 @@
       return;
     }
     document.body.classList.remove('storm-on', 'okey-on');
+    globalThis.MasaTable3D?.hide();
     onStateChange();
     setDocLang(lang());
     document.body.classList.toggle('is-tv', !!S.tv);

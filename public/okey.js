@@ -772,7 +772,10 @@
     }
   }
 
+  let lastH = null;
+  globalThis.addEventListener?.('masa-3d-ready', () => { if (lastH?.tv() && lastH.R()?.game === 'okey') { tvKey = ''; draw(lastH); } });
   function draw(h) {
+    lastH = h;
     const R = h.R(), T = TXT[R.lang] || TXT.en;
     h.setDocLang(R.lang);
     document.body.classList.toggle('is-tv', h.tv());
@@ -787,6 +790,8 @@
       if (key !== tvKey) {
         tvKey = key;
         h.A.innerHTML = R.phase === 'lobby' ? tvLobby(h, R, T) : tvTable(h, R, T);
+        const t3 = globalThis.MasaTable3D, table = R.phase === 'play' && h.A.querySelector('.ok-table');
+        if (table && !matchMedia('(prefers-reduced-motion: reduce)').matches) t3?.showOkey(table, R); else t3?.hide();
         if (R.phase === 'play' && h.hasPlayer?.()) bindRackDrag(h.A, h, true);
       }
     } else {

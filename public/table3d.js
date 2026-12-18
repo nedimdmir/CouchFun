@@ -239,6 +239,7 @@ function setTop(R) {
 function show(el, R, lookFn, holdTop = false) {
   if (!supported()) return false;
   if (!renderer) init();
+  setMode('storm');
   look = lookFn;
   section = el;
   section.classList.add('t3d');
@@ -288,5 +289,108 @@ function fx(R, { from, to, n = 0, heavy = false, onLand }) {
   }
 }
 
-globalThis.MasaTable3D = { show, hide, fx, get active() { return !!section; }, get busy() { return tweens.length; } };
+// ---------- Okey & 101: ivory tiles on green baize ----------
+const TILE_W = 0.3, TILE_H = 0.42, TILE_T = 0.085;
+const TILE_INK = ['#d92d20', '#d97706', '#1570ef', '#181a28', '#7c3aed'];
+const tileGeo = new THREE.BoxGeometry(TILE_W, TILE_T, TILE_H);
+const ivory = new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.35 });
+let okeyGroup = null, mode = 'storm', okeyKey = '';
+function tileTexture(t, wild) {
+  const id = 'tile' + JSON.stringify([t, wild]);
+  if (texCache.has(id)) return texCache.get(id);
+  const W = 160, H = 224, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, '#fffaf0'); grd.addColorStop(1, '#ece0c2');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  if (wild) { g.strokeStyle = '#fbbf24'; g.lineWidth = 10; g.strokeRect(6, 6, W - 12, H - 12); }
+  if (t) {
+    const ink = TILE_INK[t.c] || TILE_INK[3];
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `900 ${t.fake ? 70 : 96}px "Baloo 2", sans-serif`;
+    g.fillText(t.fake ? '★' : t.n, W / 2, H * .42);
+    g.globalAlpha = wild ? 1 : .5; g.fillStyle = wild ? '#fbbf24' : ink;
+    g.beginPath(); g.arc(W / 2, H * .8, 13, 0, Math.PI * 2); g.fill();
+  } else {
+    g.strokeStyle = 'rgba(138,106,56,.35)'; g.lineWidth = 4; g.strokeRect(26, 30, W - 52, H - 60);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  texCache.set(id, tex);
+  return tex;
+}
+function tileMesh(t, okey) {
+  const wild = !!(t && okey && !t.fake && t.c === okey.c && t.n === okey.n);
+  const face = new THREE.MeshStandardMaterial({ map: tileTexture(t && t.fake && okey ? { ...okey, fake: true } : t, wild), roughness: 0.3 });
+  const m = new THREE.Mesh(tileGeo, [ivory, ivory, face, ivory, ivory, ivory]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function setMode(next) {
+  if (mode === next) return;
+  mode = next;
+  deckGroup.visible = pileGroup.visible = next === 'storm';
+  if (okeyGroup) okeyGroup.visible = next === 'okey';
+  okeyKey = ''; shownTop = '';
+}
+// rebuild the deck, the indicator and every player's discard where their HTML slots are; skip = a slot whose new tile is still flying
+function syncOkey(R, skip = -1) {
+  const key = JSON.stringify([R.deckLeft, R.indicator, R.players.map(p => p.topDiscard?.id), skip, innerWidth, innerHeight]);
+  if (key === okeyKey) return;
+  okeyKey = key;
+  okeyGroup.clear();
+  const deckEl = section.querySelector('.ok-deck'), indEl = section.querySelector('.ok-ind');
+  if (deckEl) {
+    const at = onTable(deckEl, 0), h = Math.max(1, Math.min(4, Math.ceil(R.deckLeft / 15)));
+    for (let i = 0; i < h; i++) {
+      const m = tileMesh(null);
+      m.position.set(at.x + (i % 2) * .006, TILE_T / 2 + i * TILE_T, at.z);
+      okeyGroup.add(m);
+    }
+  }
+  if (indEl && R.indicator) {
+    const m = tileMesh(R.indicator, null);
+    m.position.copy(onTable(indEl, TILE_T / 2)); m.rotation.y = -.18;
+    okeyGroup.add(m);
+  }
+  section.querySelectorAll('.ok-discard').forEach((el, i) => {
+    const t = R.players[i]?.topDiscard;
+    if (!t || i === skip) return;
+    const m = tileMesh(t, R.okey);
+    m.position.copy(onTable(el, TILE_T / 2)); m.rotation.y = ((t.n * 13 + i * 7) % 20 - 10) * .02;
+    okeyGroup.add(m);
+  });
+}
+function showOkey(el, R) {
+  if (!supported()) return false;
+  if (!renderer) init();
+  if (!okeyGroup) { okeyGroup = new THREE.Group(); scene.add(okeyGroup); }
+  setMode('okey');
+  section = el;
+  section.classList.add('t3d');
+  canvas.hidden = false;
+  felt.material.color.set(0x0c5a40);
+  rimLight.color.set(0xffd58a);
+  fit();
+  const L = R.last, fresh = okeyFx.n != null && L && L.n !== okeyFx.n; // nothing flies on the first look at a table
+  okeyFx.n = L?.n;
+  const i = R.players.findIndex(p => p.id === L?.by), n = R.players.length;
+  const seatEl = section.querySelectorAll('.ok-seat .ok-plate')[i], slots = section.querySelectorAll('.ok-discard');
+  const flying = fresh && seatEl && (L.type === 'discard' || L.type === 'finish');
+  syncOkey(R, flying && L.type === 'discard' ? i : -1);
+  renderer.setAnimationLoop(loop);
+  if (!fresh || !seatEl) return true;
+  const fly = (m, from, to, done) => { scene.add(m); tween({ m, from, to, arc: .9, dur: .65, r0: new THREE.Euler(0, 1.6, .4), r1: new THREE.Euler(0, (Math.random() - .5) * .4, 0), s0: .8, s1: 1, onDone: () => { scene.remove(m); done?.(); } }); };
+  if (L.type === 'discard' && slots[i]) fly(tileMesh(L.tile, R.okey), onTable(seatEl, .5), onTable(slots[i], TILE_T / 2), () => { okeyKey = ''; syncOkey(R); shake = Math.min(1, shake + .15); });
+  if (L.type === 'finish') { shake = 1; fly(tileMesh(L.tile, R.okey), onTable(seatEl, .5), new THREE.Vector3(0, .6, 0)); }
+  if (L.type === 'draw') {
+    const src = L.from === 'side' ? slots[(i - 1 + n) % n] : section.querySelector('.ok-deck');
+    if (src) fly(tileMesh(null), onTable(src, .2), onTable(seatEl, .3));
+  }
+  return true;
+}
+const okeyFx = { n: null };
+
+globalThis.MasaTable3D = { show, showOkey, hide, fx, get active() { return !!section; }, get busy() { return tweens.length; } };
 dispatchEvent(new Event('masa-3d-ready')); // the table may already be on screen: draw it again in 3D

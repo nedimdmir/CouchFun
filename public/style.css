@@ -1448,3 +1448,11 @@ body.ok-dragging-play .ok-drop-bar { display: flex; }
 .st-table.t3d .st-arrows { opacity: .45; }
 body.storm-on.is-tv { background: radial-gradient(ellipse at 50% 40%, #2a0d22, #07020c 75%); }
 .st-table.t3d .st-deck > small { visibility: hidden; }
+/* Okey in 3D: the tiles live in the canvas; the HTML slots stay (invisible) as drag targets */
+.ok-table.t3d { background: radial-gradient(ellipse 80% 70% at 50% 55%, transparent 55%, rgba(2,14,10,.5) 100%); border-color: transparent; box-shadow: none; }
+.ok-table.t3d .ok-rim { display: none; }
+.ok-table.t3d .ok-stack-group { background: none; border-color: transparent; box-shadow: none; }
+.ok-table.t3d :is(.ok-deck .ot, .ok-ind .ot, .ok-discard .ot) { opacity: 0; }
+.ok-table.t3d .ok-deck .ot:not(.b2):not(.b3) { opacity: 1; background: none; border-color: transparent; box-shadow: none; }
+.ok-table.t3d .ok-deck .ot:not(.b2):not(.b3)::before { display: none; }
+.ok-table.t3d .ok-deck .ot b { color: #fff; text-shadow: 0 2px 6px #000; transform: translateY(-120%); }
