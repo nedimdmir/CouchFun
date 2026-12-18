@@ -133,7 +133,7 @@
   let tvKey = '';
 
   let lastH = null;
-  addEventListener('masa-3d-ready', () => { if (lastH?.tv() && lastH.R()) { tvKey = ''; draw(lastH); } });
+  globalThis.addEventListener?.('masa-3d-ready', () => { if (lastH?.tv() && lastH.R()) { tvKey = ''; draw(lastH); } });
   function draw(h) {
     lastH = h;
     const R = h.R(), T = TXT[R.lang] || TXT.en;
