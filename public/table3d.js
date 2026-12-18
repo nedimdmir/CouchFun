@@ -69,6 +69,7 @@ function init() {
   deckGroup = new THREE.Group(); deckGroup.position.copy(DECK); deckGroup.rotation.y = 0.14;
   pileGroup = new THREE.Group(); pileGroup.position.copy(PILE);
   scene.add(deckGroup, pileGroup);
+  buildArena();
 
   timer = new THREE.Timer();
   timer.connect(document);
@@ -155,14 +156,17 @@ function fit() {
   camera.position.set(0, 6.4, 5.2);
   camera.lookAt(0, -0.35, 0.15);
   camera.updateProjectionMatrix();
+  baseCam.copy(camera); // the resting view: HTML seats are matched against it, not the moving camera
+  baseCam.updateMatrixWorld();
 }
 
 // where a screen point (an HTML seat) lies on the felt
+const baseCam = new THREE.PerspectiveCamera();
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function onTable(el, lift = 0.25) {
   const c = canvas.getBoundingClientRect(), b = el.getBoundingClientRect();
   const ndc = new THREE.Vector2(((b.left + b.width / 2 - c.left) / c.width) * 2 - 1, -((b.top + b.height / 2 - c.top) / c.height) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
+  ray.setFromCamera(ndc, baseCam);
   const p = new THREE.Vector3();
   if (!ray.ray.intersectPlane(plane, p)) p.set(0, 0, 2);
   p.y = lift;
@@ -194,9 +198,14 @@ function loop() {
   // a slow breathing camera, plus trauma-style shake on big hits
   shake = Math.max(0, shake - dt * 1.6);
   const s = shake * shake;
-  camera.position.x = Math.sin(t * .23) * .18 + (Math.random() - .5) * s * .35;
-  camera.position.z = 5.2 + Math.cos(t * .19) * .1 + (Math.random() - .5) * s * .2;
-  camera.lookAt(0, -0.35, 0.15);
+  // a close-up on the pile for big moments: in fast, hold, out slowly
+  if (focusT >= 0) { focusT += dt; if (focusT > 1.5) focusT = -1; }
+  const fk = focusT < 0 ? 0 : focusT < .35 ? ease(focusT / .35) : focusT < .9 ? 1 : 1 - ease((focusT - .9) / .6);
+  camera.position.set(Math.sin(t * .23) * .18 + (Math.random() - .5) * s * .35, 6.4, 5.2 + Math.cos(t * .19) * .1 + (Math.random() - .5) * s * .2);
+  camera.position.lerp(focusPos, fk * .55);
+  look0.set(0, -0.35, 0.15).lerp(PILE, fk * .8);
+  camera.lookAt(look0);
+  if (arena?.visible) { arrows.rotation.y += dt * .35 * arrowDir; arena.rotation.z = table.rotation.z; }
   if (flipT >= 0) {
     flipT += dt;
     const k = Math.min(1, flipT / 1.1);
@@ -236,7 +245,7 @@ function setTop(R) {
   });
 }
 
-function show(el, R, lookFn, holdTop = false) {
+function show(el, R, lookFn, holdTop = false, fans = []) {
   if (!supported()) return false;
   if (!renderer) init();
   setMode('storm');
@@ -250,9 +259,12 @@ function show(el, R, lookFn, holdTop = false) {
   }
   felt.material.color.set(FELT[side]);
   rimLight.color.set(GLOW[side]);
+  paintArena(side);
+  arrowDir = R.dir < 0 ? 1 : -1;
   deckBack = R.deckBack ? look(R.deckBack) : null;
   fit();
   syncDeck(R.deckLeft || 0);
+  syncFans(fans);
   if (!tweens.length && !holdTop) setTop(R); // a card about to fly in lands on the pile by itself
   renderer.setAnimationLoop(loop);
   return true;
@@ -269,7 +281,7 @@ function hide() {
 // a card played from a seat onto the pile; drawn cards from the deck to a seat, one by one
 function fx(R, { from, to, n = 0, heavy = false, onLand }) {
   if (!renderer || !section) return;
-  if (heavy) shake = Math.min(1, shake + .8);
+  if (heavy) { shake = Math.min(1, shake + .8); focusT = 0; }
   if (from && R.top) {
     const m = cardMesh(look(R.top), deckBackSpec());
     scene.add(m);
@@ -294,7 +306,7 @@ const TILE_W = 0.3, TILE_H = 0.42, TILE_T = 0.085;
 const TILE_INK = ['#d92d20', '#d97706', '#1570ef', '#181a28', '#7c3aed'];
 const tileGeo = new THREE.BoxGeometry(TILE_W, TILE_T, TILE_H);
 const ivory = new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.35 });
-let okeyGroup = null, mode = 'storm', okeyKey = '';
+let okeyGroup = null, mode = '', okeyKey = '';
 function tileTexture(t, wild) {
   const id = 'tile' + JSON.stringify([t, wild]);
   if (texCache.has(id)) return texCache.get(id);
@@ -330,6 +342,8 @@ function tileMesh(t, okey) {
 function setMode(next) {
   if (mode === next) return;
   mode = next;
+  table.visible = next === 'okey';
+  arena.visible = next === 'storm';
   deckGroup.visible = pileGroup.visible = next === 'storm';
   if (okeyGroup) okeyGroup.visible = next === 'okey';
   okeyKey = ''; shownTop = '';
@@ -367,6 +381,7 @@ function showOkey(el, R) {
   if (!renderer) init();
   if (!okeyGroup) { okeyGroup = new THREE.Group(); scene.add(okeyGroup); }
   setMode('okey');
+  fanGroup.clear(); fanKey = '';
   section = el;
   section.classList.add('t3d');
   canvas.hidden = false;
@@ -391,6 +406,80 @@ function showOkey(el, R) {
   return true;
 }
 const okeyFx = { n: null };
+
+// ---------- Ters Yüz arena: a faceted, glowing floor in the side's colours, turning arrows, hand fans ----------
+let arena = null, arrows = null, fanGroup = null, arrowDir = -1, focusT = -1, fanKey = '', paintedSide = '';
+const focusPos = new THREE.Vector3(PILE.x * .6, 3.1, 2.6), look0 = new THREE.Vector3();
+const ARENA = { a: [0xff8a3d, 0xd8243f, 0x3a0614], b: [0xe25cff, 0x6a1fd0, 0x14052e] }; // centre, middle, edge
+function buildArena() {
+  arena = new THREE.Group();
+  const g = new THREE.PlaneGeometry(26, 18, 34, 24).toNonIndexed();
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const k = Math.sin(p.getX(i) * 12.9898 + p.getZ(i) * 78.233) * 43758.5453; p.setY(i, (k - Math.floor(k)) * .18 - .12); }
+  g.computeVertexNormals();
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3));
+  const floor = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .55, metalness: .1 }));
+  floor.receiveShadow = true;
+  floor.name = 'floor';
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.05, 2.16, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .01; ring.scale.set(1.45, 1, 1);
+  arrows = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false });
+  for (let k = 0; k < 2; k++) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(1.7, .07, 8, 48, 2.1), mat);
+    arc.rotation.x = Math.PI / 2; arc.rotation.z = k * Math.PI;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(.2, .42, 3), mat);
+    const a = k * Math.PI + 2.1;
+    head.position.set(Math.cos(a) * 1.7, 0, Math.sin(a) * 1.7);
+    head.rotation.set(Math.PI / 2, 0, a); // points along the arc
+    arrows.add(arc, head);
+  }
+  arrows.scale.set(1.35, 1, .95); arrows.position.y = .03;
+  fanGroup = new THREE.Group();
+  arena.add(floor, ring, arrows);
+  scene.add(arena, fanGroup);
+}
+function paintArena(sd) {
+  if (sd === paintedSide) return;
+  paintedSide = sd;
+  const floor = arena.getObjectByName('floor'), p = floor.geometry.attributes.position, col = floor.geometry.attributes.color;
+  const [c0, c1, c2] = ARENA[sd].map(h => new THREE.Color(h)), c = new THREE.Color();
+  for (let i = 0; i < p.count; i += 3) { // one colour per facet
+    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    const d = Math.min(1, Math.hypot(x / 9, z / 6)), k = Math.sin(i * 1.7) * .06;
+    if (d < .5) c.copy(c0).lerp(c1, d * 2 + k); else c.copy(c1).lerp(c2, (d - .5) * 2 + k);
+    for (let j = 0; j < 3; j++) col.setXYZ(i + j, c.r, c.g, c.b);
+  }
+  col.needsUpdate = true;
+}
+// every player's hand as a standing fan of cards: the faces they hide from themselves (two-faced deck) or plain backs
+function syncFans(fans) {
+  const key = JSON.stringify([fans.map(f => [f.count, f.faces]), innerWidth, innerHeight]);
+  if (key === fanKey) return;
+  fanKey = key;
+  fanGroup.clear();
+  for (const f of fans) {
+    if (!f.el) continue;
+    const at = onTable(f.el, 0), n = Math.min(f.count, 14), spread = Math.min(1.3, n * .12);
+    const fan = new THREE.Group();
+    fan.position.copy(at).lerp(PILE.clone().setX(0), .18); // the hand sits inside the ring, its name plate outside
+    fan.lookAt(baseCam.position.x, 0, baseCam.position.z); // face the room
+    for (let k = 0; k < n; k++) {
+      const a = n > 1 ? (k / (n - 1) - .5) * spread : 0;
+      const m = cardMesh(f.faces?.[f.faces.length - n + k] || null, deckBackSpec());
+      m.scale.setScalar(.8);
+      m.rotation.set(Math.PI / 2 - .5, 0, 0); // stood up, leaning back, face to the room
+      const pivot = new THREE.Group();
+      pivot.rotation.z = -a;
+      pivot.position.set(0, .05 + k * .004, 0);
+      m.position.set(0, .36, 0);
+      pivot.add(m);
+      fan.add(pivot);
+    }
+    fanGroup.add(fan);
+  }
+}
 
 globalThis.MasaTable3D = { show, showOkey, hide, fx, get active() { return !!section; }, get busy() { return tweens.length; } };
 dispatchEvent(new Event('masa-3d-ready')); // the table may already be on screen: draw it again in 3D

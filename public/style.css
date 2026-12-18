@@ -1443,9 +1443,9 @@ body.ok-dragging-play .ok-drop-bar { display: flex; }
 
 /* Ters Yüz TV in 3D: three.js draws the felt, deck, pile and flying cards under the HTML seats (table3d.js) */
 .t3d-canvas { position: fixed; z-index: 0; pointer-events: none; }
-.st-table.t3d { background: radial-gradient(ellipse 80% 70% at 50% 55%, transparent 55%, rgba(5,0,15,.55) 100%); }
+.st-table.t3d { background: none; }
 .st-table.t3d :is(.st-floor, .st-glow, .st-ring, .st-pile > .halo, .st-pile > .sc, .st-deck > .sc) { visibility: hidden; }
-.st-table.t3d .st-arrows { opacity: .45; }
+.st-table.t3d :is(.st-arrows, .fan) { visibility: hidden; }
 body.storm-on.is-tv { background: radial-gradient(ellipse at 50% 40%, #2a0d22, #07020c 75%); }
 .st-table.t3d .st-deck > small { visibility: hidden; }
 /* Okey in 3D: the tiles live in the canvas; the HTML slots stay (invisible) as drag targets */

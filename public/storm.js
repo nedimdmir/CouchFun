@@ -167,7 +167,8 @@
         const fresh = R.phase === 'play' && R.last && R.last.n !== fx.n;
         h.A.innerHTML = tv(h, R, T, fresh);
         const t3 = globalThis.MasaTable3D;
-        if (R.phase === 'play' && !reduced()) t3?.show(h.A.querySelector('.st-table'), R, look3d, fresh && !!R.last.card);
+        if (R.phase === 'play' && !reduced()) t3?.show(h.A.querySelector('.st-table'), R, look3d, fresh && !!R.last.card,
+          R.players.map(p => ({ el: h.A.querySelector(`.st-seat[data-id="${p.id}"] .fan`), count: p.count, faces: p.backs?.map(f => ({ ...look3d(f), dark: f.c === null ? SIDE !== 'b' : f.c >= 4 })) })));
         else t3?.hide();
         if (fresh) tvFx(h, R);
       }
