@@ -335,6 +335,15 @@
     rackSlots = placeRackGroups(groups, leftovers);
   }
 
+  // a garland of hanging lanterns, stars and crescents across the top of the room (our own drawing)
+  const decor = () => [6, 18, 30, 42, 58, 70, 82, 94].map((x, i) => {
+    const shape = i % 3 === 0
+      ? '<svg viewBox="0 0 24 50"><path d="M7 0h10v6H7z" class="cap"/><path d="M3 6h18l-3 30H6z" class="lan"/><circle cx="12" cy="21" r="5" class="glow"/><path d="M8 36h8l-4 10z" class="cap"/></svg>'
+      : i % 3 === 1
+        ? '<svg viewBox="0 0 24 24"><path d="M12 1l3.2 7 7.6.8-5.7 5 1.7 7.6L12 17.5l-6.8 3.9 1.7-7.6-5.7-5 7.6-.8z" class="star"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M16 3A9 9 0 1 0 16 21A11 11 0 0 1 16 3z" class="moon"/></svg>';
+    return `<i class="hang ${i % 3 === 0 ? 'lantern' : ''}" style="left:${x}%;--len:${3 + (i * 37) % 9}vh;--d:${(i % 4) * .7}s">${shape}</i>`;
+  }).join('');
   const logo = () => `<span class="ok-logo"><b>OKEY</b><small>&amp; 101</small></span>`;
 
   function tvLobby(h, R, T) {
@@ -372,9 +381,10 @@
     const seatSlots = n === 2 ? [[50, 86], [50, 19]]
       : n === 3 ? [[50, 86], [85, 52], [15, 52]]
       : [[50, 87], [86, 53], [50, 19], [14, 53]];
-    const cornerSlots = n === 2 ? [[64, 70], [36, 30]]
-      : n === 3 ? [[66, 70], [70, 32], [30, 32]]
-      : [[67, 71], [67, 29], [33, 29], [33, 71]];
+    // each player's discard lies beside their card, where the next player can reach it
+    const cornerSlots = n === 2 ? [[62, 86], [38, 19]]
+      : n === 3 ? [[62, 86], [85, 33], [15, 71]]
+      : [[62, 87], [86, 34], [38, 19], [14, 72]];
 
     const recentChatBy = new Map();
     for (const m of (R.chat || [])) if (now - m.at < 7000) recentChatBy.set(m.by, m);
@@ -418,6 +428,7 @@
     const indDrop = dockPlay && R.rules.variant === 'classic' && P?.canFinish;
     return `<section class="tv ok-table">
       <div class="ok-rim" aria-hidden="true"></div>
+      <div class="ok-decor" aria-hidden="true">${decor()}</div>
       <div class="ok-top">
         <span class="ok-varbadge">${T.variants[R.rules.variant]} · ${R.round}/${R.rules.rounds}</span>
         <b>${curP ? h.face(curP, 'xs') : ''} ${T.turnOf(h.esc(curP?.name || '?'))}</b>

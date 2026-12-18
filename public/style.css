@@ -1449,10 +1449,52 @@ body.ok-dragging-play .ok-drop-bar { display: flex; }
 body.storm-on.is-tv { background: radial-gradient(ellipse at 50% 40%, #2a0d22, #07020c 75%); }
 .st-table.t3d .st-deck > small { visibility: hidden; }
 /* Okey in 3D: the tiles live in the canvas; the HTML slots stay (invisible) as drag targets */
-.ok-table.t3d { background: radial-gradient(ellipse 80% 70% at 50% 55%, transparent 55%, rgba(2,14,10,.5) 100%); border-color: transparent; box-shadow: none; }
 .ok-table.t3d .ok-rim { display: none; }
 .ok-table.t3d .ok-stack-group { background: none; border-color: transparent; box-shadow: none; }
 .ok-table.t3d :is(.ok-deck .ot, .ok-ind .ot, .ok-discard .ot) { opacity: 0; }
 .ok-table.t3d .ok-deck .ot:not(.b2):not(.b3) { opacity: 1; background: none; border-color: transparent; box-shadow: none; }
 .ok-table.t3d .ok-deck .ot:not(.b2):not(.b3)::before { display: none; }
 .ok-table.t3d .ok-deck .ot b { color: #fff; text-shadow: 0 2px 6px #000; transform: translateY(-120%); }
+
+/* Okey room: deep blue çini walls, a garland of lanterns, a lined board in the middle, portrait seat cards */
+.ok-table { background: radial-gradient(ellipse 70% 60% at 50% 45%, #1a6a9e 0%, #0d4673 45%, #062440 100%); border-color: #0a2b47; }
+.ok-table::before { content: ''; position: absolute; inset: 0; opacity: .13; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23bfe6ff' stroke-width='1.4'%3E%3Cpath d='M32 6l7 17 17 2-13 12 4 18-15-9-15 9 4-18L8 25l17-2z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M0 0l12 12M64 0L52 12M0 64l12-12M64 64L52 52'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 64px 64px; }
+.ok-table .ok-rim { display: none; }
+.ok-decor { position: absolute; inset: 0 0 auto; height: 30%; pointer-events: none; z-index: 1;
+  background: radial-gradient(120% 60% at 50% -20%, transparent 60%, rgba(232,195,106,.5) 61%, transparent 62%); } /* the rope the lanterns hang from */
+.ok-decor .hang { position: absolute; top: 0; display: grid; justify-items: center; transform-origin: 50% 0; animation: ok-sway 5s ease-in-out infinite alternate; animation-delay: var(--d); }
+.ok-decor .hang::before { content: ''; width: 1.5px; height: var(--len); background: linear-gradient(rgba(232,195,106,.2), rgba(232,195,106,.8)); }
+.ok-decor svg { width: clamp(16px, 1.6vw, 34px); overflow: visible; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
+.ok-decor .lantern svg { width: clamp(20px, 2vw, 42px); }
+.ok-decor .lan { fill: rgba(232,195,106,.3); stroke: #e8c36a; stroke-width: 1.5; }
+.ok-decor .cap, .ok-decor .star, .ok-decor .moon { fill: #e8c36a; }
+.ok-decor .glow { fill: #ffe29a; filter: drop-shadow(0 0 4px #ffcf5a); animation: ok-flicker 2.6s ease-in-out infinite alternate; }
+@keyframes ok-sway { from { transform: translateX(-50%) rotate(-2deg); } to { transform: translateX(-50%) rotate(2deg); } }
+@keyframes ok-flicker { from { opacity: .6; } to { opacity: 1; } }
+/* 3D tiles sit above the board and below the seats */
+body.okey-on .t3d-canvas { z-index: 2; }
+.ok-table.t3d .ok-center { z-index: 1; }
+.ok-table.t3d :is(.ok-seat, .ok-top, .ok-chatlog) { z-index: 3; }
+.ok-center { top: 52%; width: min(58%, 900px); height: 44%; justify-content: flex-start; padding: clamp(10px, 1.6vh, 18px); border-radius: 18px;
+  background: linear-gradient(rgba(150,210,255,.07) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgba(150,210,255,.07) 1px, transparent 1px) 0 0 / 22px 100%, #082a47;
+  border: 3px solid #2f6f9c; box-shadow: inset 0 0 40px rgba(0,0,0,.55), 0 18px 40px rgba(0,0,0,.45); }
+.ok-stack-group { background: rgba(4, 22, 40, .6); }
+.ok-melds { background: none; border: 0; max-height: none; flex: 1; align-content: flex-start; }
+.ok-meld { background: rgba(255,255,255,.06); }
+.ok-meld .ot { --tw: clamp(26px, min(2.2vw, 3.6vh), 44px); }
+.ok-seat .ok-plate { flex-direction: column; gap: 4px; padding: 6px 6px 8px; border-radius: 14px; background: linear-gradient(#123a5e, #0a2440); border: 2px solid #3d7fb0; }
+.ok-seat .ok-plate .face { width: clamp(56px, min(5vw, 8vh), 104px); height: clamp(56px, min(5vw, 8vh), 104px); border-radius: 10px; }
+.ok-seat .ok-plate > div { text-align: center; }
+.ok-seat .ok-plate small { color: #7ee2a8; }
+.ok-seat.now .ok-plate { background: linear-gradient(#1c5a2e, #0e3a1e); border-color: #fbbf24; }
+.ok-table.t3d .ok-stack-group { background: rgba(4, 22, 40, .6); }
+.ok-table.t3d .ok-ind small { transform: translateY(-1.6em); }
+/* the hand's result stays in the same blue room, on a framed card */
+.ok-result { position: relative; border-radius: 30px; background: radial-gradient(ellipse 70% 60% at 50% 45%, #1a6a9e 0%, #0d4673 45%, #062440 100%); }
+.ok-result::before { content: ''; position: absolute; inset: 0; opacity: .13; pointer-events: none; border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23bfe6ff' stroke-width='1.4'%3E%3Cpath d='M32 6l7 17 17 2-13 12 4 18-15-9-15 9 4-18L8 25l17-2z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 64px 64px; }
+.ok-result > * { position: relative; }
+.ok-result h1 { color: #ffe29a; text-shadow: 0 4px 18px rgba(0,0,0,.5); }
+.ok-result .st-score { padding: 14px; border-radius: 18px; background: #082a47; border: 3px solid #2f6f9c; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.ok-result .st-score li { background: rgba(255,255,255,.06); }

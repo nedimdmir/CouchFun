@@ -307,6 +307,9 @@ const TILE_INK = ['#d92d20', '#d97706', '#1570ef', '#181a28', '#7c3aed'];
 const tileGeo = new THREE.BoxGeometry(TILE_W, TILE_T, TILE_H);
 const ivory = new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.35 });
 let okeyGroup = null, mode = '', okeyKey = '';
+// an invisible floor that only shows the tiles' shadows on the HTML board below
+const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.ShadowMaterial({ opacity: .35 }));
+catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.visible = false;
 function tileTexture(t, wild) {
   const id = 'tile' + JSON.stringify([t, wild]);
   if (texCache.has(id)) return texCache.get(id);
@@ -342,7 +345,8 @@ function tileMesh(t, okey) {
 function setMode(next) {
   if (mode === next) return;
   mode = next;
-  table.visible = next === 'okey';
+  table.visible = false; // the felt table is gone: Ters Yüz has its arena, Okey its HTML room
+  catcher.visible = next === 'okey';
   arena.visible = next === 'storm';
   deckGroup.visible = pileGroup.visible = next === 'storm';
   if (okeyGroup) okeyGroup.visible = next === 'okey';
@@ -379,13 +383,12 @@ function syncOkey(R, skip = -1) {
 function showOkey(el, R) {
   if (!supported()) return false;
   if (!renderer) init();
-  if (!okeyGroup) { okeyGroup = new THREE.Group(); scene.add(okeyGroup); }
+  if (!okeyGroup) { okeyGroup = new THREE.Group(); scene.add(okeyGroup, catcher); }
   setMode('okey');
   fanGroup.clear(); fanKey = '';
   section = el;
   section.classList.add('t3d');
   canvas.hidden = false;
-  felt.material.color.set(0x0c5a40);
   rimLight.color.set(0xffd58a);
   fit();
   const L = R.last, fresh = okeyFx.n != null && L && L.n !== okeyFx.n; // nothing flies on the first look at a table
