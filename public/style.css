@@ -1529,3 +1529,11 @@ body.okey-on .t3d-canvas { z-index: 2; }
 .is-tv .tv.play .grid.opts .opt:nth-child(6) { animation-delay: .35s; }
 @keyframes opt-deal { from { opacity: 0; transform: translateZ(260px) rotateX(-40deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .is-tv .tv.play .grid.opts .opt { animation: none; } }
+/* the real 3D room (room3d.js): its canvas replaces the painted layers and the CSS camera */
+.r3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage.r3d .cam { inset: 0; animation: none !important; filter: none !important; }
+.stage.r3d .cam :is(.bg, .mid, .fg, .table) { display: none; }
+/* players' photos stand in 3D frames drawn by the canvas; the HTML keeps only their names */
+.stage.r3d:not([hidden]) ~ main :is(.tv:not(.lobby) .grid.players .pcard, .focus-card, .spot) .face { visibility: hidden; }
+.stage.r3d:not([hidden]) ~ main .tv:not(.lobby) .grid.players .pcard { background: none; border: 0; box-shadow: none; transform: none; animation: none; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+.stage.r3d:not([hidden]) ~ main .tv:not(.lobby) .grid.players .pcard .nm { margin-top: .5em; }

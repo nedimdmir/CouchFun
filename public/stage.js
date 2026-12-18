@@ -40,7 +40,14 @@
   const lowPower = /Tizen|Web0S|SMART-TV|SmartTV|HbbTV|AFT/i.test(ua) || (navigator.hardwareConcurrency || 8) <= 2
     || (navigator.deviceMemory || 8) <= 2 || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let root = null, current = '', shotN = 0, low = lowPower;
+  let root = null, current = '', shotN = 0, low = lowPower, shot = SHOTS.lobby;
+
+  // the real 3D room (room3d.js) takes over the art layers and the camera when it can; the CSS set is the fallback
+  function room3d() {
+    const on = !low && !root.hidden && !!globalThis.MasaRoom3D?.sync(root, { id: current, art: ART[current], shot });
+    root.classList.toggle('r3d', on);
+    if (!on) globalThis.MasaRoom3D?.hide();
+  }
 
   // A TV that can't keep up (under ~30 fps over the first seconds) drops to the still, lighter set.
   function watchFps() {
@@ -48,7 +55,7 @@
     const tick = now => {
       frames++;
       if (now - t0 < 3000) return requestAnimationFrame(tick);
-      if (frames / ((now - t0) / 1000) < 30) { low = true; root.classList.add('low'); root.querySelectorAll('.dust i, .grain').forEach(el => el.remove()); }
+      if (frames / ((now - t0) / 1000) < 30) { low = true; root.classList.add('low'); root.querySelectorAll('.dust i, .grain').forEach(el => el.remove()); room3d(); }
     };
     requestAnimationFrame(tick);
   }
@@ -102,14 +109,16 @@
     // a theme change is a cut, not a camera move: the camera then flies into the new set
     root.classList.add('cut');
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('cut')));
+    room3d();
     if (!low) { root.classList.remove('travel'); void root.offsetWidth; root.classList.add('travel'); clearTimeout(travelT); travelT = setTimeout(() => root.classList.remove('travel'), 2400); }
   }
 
   function setShot(phase) {
-    const [x, y, z] = SHOTS[phase] || ask[shotN++ % ask.length];
+    const [x, y, z] = shot = SHOTS[phase] || ask[shotN++ % ask.length];
     root.style.setProperty('--cx', x + '%');
     root.style.setProperty('--cy', y + '%');
     root.style.setProperty('--cz', z);
+    room3d();
   }
 
   // Called by app.js on every TV render; only acts when the theme or the moment changes.
@@ -117,8 +126,10 @@
   function update({ theme, phase, turn, route }) {
     if (!root) build();
     preload(route);
+    const wasHidden = root.hidden;
     root.hidden = false;
     if (theme || !current) setTheme(theme || 'lobby');
+    if (wasHidden) room3d();
     const key = phase + ':' + turn;
     if (key === lastKey) return;
     lastKey = key;
@@ -131,7 +142,9 @@
     root.classList.add('beat');
   }
 
-  function hide() { if (root) root.hidden = true; }
+  function hide() { if (root) { root.hidden = true; root.classList.remove('r3d'); globalThis.MasaRoom3D?.hide(); } }
+  // room3d.js loads as a module, after the first update: it calls this to take over the set
+  function resync() { if (root && !root.hidden && current) room3d(); }
 
-  globalThis.MasaStage = { update, hide, get lowPower() { return low; } };
+  globalThis.MasaStage = { update, hide, resync, get lowPower() { return low; } };
 })();
