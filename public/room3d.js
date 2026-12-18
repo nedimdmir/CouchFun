@@ -5,10 +5,10 @@ import * as THREE from 'three';
 
 const DEPTH = { bg: 14, mid: 8, fg: 4.5 };
 const IMG_ASPECT = 1920 / 1276;
-const FACES = '.is-tv .tv:not(.lobby) .grid.players .pcard .face, .is-tv .focus-card .face, .is-tv .spot .face.xl'; // the lobby's glass panel would cover them
+const FACES = '.is-tv .tv .grid.players .pcard .face, .is-tv .focus-card .face, .is-tv .spot .face.xl';
 const COL = ['#ff5d8f', '#ffbe0b', '#3a86ff', '#06d6a0', '#8338ec', '#fb5607', '#ef476f', '#2ec4b6'];
 
-let renderer, scene, camera, canvas, timer, set = null, old = null, theme = '';
+let renderer, scene, camera, canvas, timer, overlay, octx, frameScene, fcam, set = null, old = null, theme = '';
 const want = new THREE.Vector3(), lookAt = new THREE.Vector3(0, 0, -DEPTH.bg);
 let travel = 1, mood = 1, fgMood = 1;
 const loader = new THREE.TextureLoader();
@@ -17,16 +17,25 @@ function init(host) {
   canvas = document.createElement('canvas');
   canvas.className = 'r3d-canvas';
   host.prepend(canvas);
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // the frames are drawn by the same renderer but copied onto a canvas above the page, so glass panels don't hide them
+  overlay = document.createElement('canvas');
+  overlay.className = 'r3d-frames';
+  overlay.setAttribute('aria-hidden', 'true');
+  document.body.append(overlay);
+  octx = overlay.getContext('2d');
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   renderer.toneMapping = THREE.NeutralToneMapping;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 60);
-  scene.add(camera);
-  // the frames are lit like objects in the room: a warm key from the top left and a soft fill
+  // the frames live in screen space: their own scene, with a still camera matching the room camera's lens
+  frameScene = new THREE.Scene();
+  fcam = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 60);
+  frameScene.add(fcam);
+  // lit like objects in the room: a warm key from the top left and a soft fill
   const key = new THREE.DirectionalLight(0xfff0dc, 2.4);
   key.position.set(-3, 4, 2);
-  camera.add(key, new THREE.HemisphereLight(0xfff4e6, 0x2a1a30, 1.1));
+  fcam.add(key, new THREE.HemisphereLight(0xfff4e6, 0x2a1a30, 1.1));
   timer = new THREE.Timer();
   timer.connect(document);
   addEventListener('resize', fit);
@@ -42,8 +51,11 @@ function layerSize(d) {
 }
 function fit() {
   renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
+  fcam.aspect = camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  fcam.updateProjectionMatrix();
+  overlay.width = canvas.width;
+  overlay.height = canvas.height;
   for (const g of [set, old]) g?.children.forEach(place);
 }
 function place(m) {
@@ -116,14 +128,14 @@ function frameMesh(el, i) {
   photo.scale.setScalar(.74); photo.position.z = .003;
   f.add(box, gold, mat, photo);
   f.userData = { born: performance.now() / 1000 + i * .08, tilt: ((i * 37) % 7 - 3) * .025, focus: !el.closest('.pcard') };
-  camera.add(f);
+  fcam.add(f);
   return f;
 }
 function syncFrames(now) {
   if (now - scanAt > .25) { // the HTML changes a few times a second at most
     scanAt = now;
     const els = new Set(document.querySelectorAll(FACES));
-    for (const [el, f] of frames) if (!els.has(el)) { camera.remove(f); f.children[3].material.map?.dispose(); f.children[3].material.dispose(); frames.delete(el); }
+    for (const [el, f] of frames) if (!els.has(el)) { fcam.remove(f); f.children[3].material.map?.dispose(); f.children[3].material.dispose(); frames.delete(el); }
     let i = 0;
     for (const el of els) if (!frames.has(el)) frames.set(el, frameMesh(el, i++));
   }
@@ -162,10 +174,16 @@ function loop() {
   });
   if (old && set?.children[0]?.material.opacity >= 1) { scene.remove(old); old = null; }
   syncFrames(performance.now() / 1000);
+  overlay.hidden = false;
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  if (frames.size) { // render the frames alone, copy them up (same task, so the buffer is still there), then the room
+    renderer.render(frameScene, fcam);
+    octx.drawImage(canvas, 0, 0);
+  }
   renderer.render(scene, camera);
 }
 
-function hide() { if (renderer) { renderer.setAnimationLoop(null); for (const f of frames.values()) camera.remove(f); frames.clear(); } }
+function hide() { if (renderer) { renderer.setAnimationLoop(null); for (const f of frames.values()) fcam.remove(f); frames.clear(); overlay.hidden = true; } }
 
 globalThis.MasaRoom3D = {
   // stage.js calls this on every theme or shot change; returns false when the CSS set has to do it

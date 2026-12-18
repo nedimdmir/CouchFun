@@ -55,7 +55,8 @@
     const tick = now => {
       frames++;
       if (now - t0 < 3000) return requestAnimationFrame(tick);
-      if (frames / ((now - t0) / 1000) < 30) { low = true; root.classList.add('low'); root.querySelectorAll('.dust i, .grain').forEach(el => el.remove()); room3d(); }
+      // localStorage masa.3d = '1' keeps the 3D room on a machine the check misjudges (and in throttled test browsers)
+      if (frames / ((now - t0) / 1000) < 30 && localStorage.getItem('masa.3d') !== '1') { low = true; root.classList.add('low'); root.querySelectorAll('.dust i, .grain').forEach(el => el.remove()); room3d(); }
     };
     requestAnimationFrame(tick);
   }
