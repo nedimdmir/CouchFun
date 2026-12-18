@@ -401,6 +401,16 @@ function showOkey(el, R) {
   if (!fresh || !seatEl) return true;
   const fly = (m, from, to, done) => { scene.add(m); tween({ m, from, to, arc: .9, dur: .65, r0: new THREE.Euler(0, 1.6, .4), r1: new THREE.Euler(0, (Math.random() - .5) * .4, 0), s0: .8, s1: 1, onDone: () => { scene.remove(m); done?.(); } }); };
   if (L.type === 'discard' && slots[i]) fly(tileMesh(L.tile, R.okey), onTable(seatEl, .5), onTable(slots[i], TILE_T / 2), () => { okeyKey = ''; syncOkey(R); shake = Math.min(1, shake + .15); });
+  if (L.type === 'layoff' && L.tile) { // a tile added to a meld on the board: it flies from the player's card to that meld
+    const meldEl = section.querySelectorAll('.ok-meld')[L.meld];
+    if (meldEl) {
+      meldEl.classList.add('incoming');
+      fly(tileMesh(L.tile, R.okey), onTable(seatEl, .5), onTable(meldEl, TILE_T / 2), () => {
+        meldEl.classList.replace('incoming', 'landed');
+        shake = Math.min(1, shake + .12);
+      });
+    }
+  }
   if (L.type === 'finish') { shake = 1; fly(tileMesh(L.tile, R.okey), onTable(seatEl, .5), new THREE.Vector3(0, .6, 0)); }
   if (L.type === 'draw') {
     const src = L.from === 'side' ? slots[(i - 1 + n) % n] : section.querySelector('.ok-deck');

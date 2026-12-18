@@ -108,6 +108,8 @@ test('101 okey: side draw requires able to open when unopened, layoff extends ta
   r.step = 'play';
   send(r, p1.token, { type: 'layoff', tile: 'lay1', meld: 0 });
   assert.equal(r.tableMelds[0].tiles.length, 4);
+  assert.equal(r.last.tile.id, 'lay1', 'the TV flies this tile');
+  assert.equal(r.last.meld, 0, 'onto this meld');
   assert.equal(r.players[0].hand.length, 1);
 });
 

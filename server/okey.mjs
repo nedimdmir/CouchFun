@@ -530,7 +530,7 @@ function doLayoff(r, p, tileId, meldIdx, now) {
         r.tableMelds[mi] = { ...meld, tiles: nextTiles };
         p.hand.splice(idx, 1);
         p.hand.push({ id: wildTile.id, c: wildTile.c, n: wildTile.n, fake: wildTile.fake });
-        r.last = { type: 'layoff', by: p.id, n: (r.last?.n || 0) + 1 };
+        r.last = { type: 'layoff', by: p.id, tile, meld: mi, n: (r.last?.n || 0) + 1 };
         schedule(r, now);
         r.turn++;
         return;
@@ -543,7 +543,7 @@ function doLayoff(r, p, tileId, meldIdx, now) {
     if (res) {
       p.hand.splice(idx, 1);
       r.tableMelds[mi] = { ...r.tableMelds[mi], kind: res.kind, tiles: res.tiles };
-      r.last = { type: 'layoff', by: p.id, n: (r.last?.n || 0) + 1 };
+      r.last = { type: 'layoff', by: p.id, tile, meld: mi, n: (r.last?.n || 0) + 1 };
       if (p.hand.length === 0) finishHand(r, p, false, p.openedPairs, false, now);
       else {
         schedule(r, now);

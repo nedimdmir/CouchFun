@@ -1498,3 +1498,8 @@ body.okey-on .t3d-canvas { z-index: 2; }
 .ok-result h1 { color: #ffe29a; text-shadow: 0 4px 18px rgba(0,0,0,.5); }
 .ok-result .st-score { padding: 14px; border-radius: 18px; background: #082a47; border: 3px solid #2f6f9c; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
 .ok-result .st-score li { background: rgba(255,255,255,.06); }
+/* a tile being laid off onto this meld: the meld waits, then flashes gold when the tile lands */
+.ok-meld { transition: opacity .2s; }
+.ok-meld.incoming { opacity: .55; }
+.ok-meld.landed { animation: ok-meld-got .9s ease-out; }
+@keyframes ok-meld-got { 0% { box-shadow: 0 0 0 3px #fbbf24, 0 0 30px rgba(251,191,36,.8); transform: scale(1.08); } 100% { box-shadow: 0 0 0 0 transparent; transform: none; } }
