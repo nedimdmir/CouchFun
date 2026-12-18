@@ -1226,13 +1226,15 @@ body:not(.is-tv) .phone .photo:has(+ .fx-studio) { width: min(100%, 340px, 32svh
 /* Ters Yüz TV: the table fills the whole screen, seats grow with it */
 body.storm-on.is-tv main { max-width: none; padding: 0 10px 10px; }
 .is-tv main > .st-table { height: calc(100vh - 82px); min-height: 0; }
-@media (min-width: 1500px) and (min-height: 820px) { .st-table { --sk: 1.3; } }
-@media (min-width: 1900px) and (min-height: 1000px) { .st-table { --sk: 1.55; } }
-@media (min-width: 2500px) and (min-height: 1300px) { .st-table { --sk: 2.1; } }
+/* seats grow with the screen's height: wide (21:9) screens are no taller than 16:9 ones */
+@media (min-width: 1300px) and (min-height: 820px) { .st-table { --sk: 1.2; } }
+@media (min-width: 1700px) and (min-height: 1000px) { .st-table { --sk: 1.32; } }
+@media (min-width: 2300px) and (min-height: 1350px) { .st-table { --sk: 1.75; } }
+@media (min-width: 3200px) and (min-height: 2000px) { .st-table { --sk: 2.5; } }
 .st-seat .fan .sc.wait { visibility: hidden; }
 .st-flyer.back { z-index: 60; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
 /* who pays shakes in red over the dimmed table */
-.st-table .st-seat:not(.now).hit { opacity: 1; filter: none; z-index: 5; }
+.st-table .st-seat:not(.now):is(.hit, .drew) { opacity: 1; filter: none; z-index: 5; }
 
 /* ================= Hybrid TV + Docked Player Mode ================= */
 .dock-joined-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 7px 16px; border-radius: 999px;

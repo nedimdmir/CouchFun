@@ -235,7 +235,7 @@
     const curP = R.players.find(p => p.id === R.cur);
     const flipping = now - fx.flipAt < 1200;
     const n = R.players.length, L = R.last || {};
-    const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 40 * Math.cos(a), 57.5 + 27.5 * Math.sin(a)]; }; // first seat at the bottom
+    const pos = i => { const a = (90 + i * 360 / n) * Math.PI / 180; return [50 + 40 * Math.cos(a), 56 + 26 * Math.sin(a)]; }; // first seat at the bottom, clear of the timer
     const pc = L.card ? (L.card.c === null ? COLORS[R.color] : COLORS[L.card.c]) : COLORS[R.color];
     // who just drew, and how many: those cards fly from the deck to that seat
     const taker = L.hit ? [L.hit.id, L.hit.n] : L.caught ? [L.caught, 2] : L.drew ? [L.by, L.drew] : null;
@@ -249,7 +249,7 @@
       const cls = k => `mini ${k >= shown - wait ? 'wait' : ''}`;
       const fan = (p.backs ? p.backs.slice(-shown).map((f, k) => card(f, cls(k), '', f.c === null ? SIDE !== 'b' : f.c >= 4))
         : Array.from({ length: shown }, (_, k) => `<span class="sc back ${cls(k)}"><b>TY</b></span>`)).join('');
-      return `<div data-id="${p.id}" class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${hit && !L.drew ? 'hit' : ''}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
+      return `<div data-id="${p.id}" class="st-seat ${p.count === 1 ? 'one' : ''} ${p.id === R.cur ? 'now' : ''} ${hit ? (L.drew ? 'drew' : 'hit') : ''}" style="--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%">${p.id === R.cur ? '<i class="tag-now" aria-hidden="true">▼</i>' : ''}${tag}
         <div class="plate">${h.face(p, 'sm')}<span class="tag">${h.esc(p.name)}</span><b class="cnt ${hit && owed ? 'up' : ''}" data-to="${p.count}">${have}</b>${p.score ? `<small class="pts">${p.score}</small>` : ''}</div>
         <div class="fan ${shown > 8 ? 'many' : ''}">${fan}</div>${p.count === 1 ? `<i class="lastflag">${T.last}</i>` : ''}</div>`;
     }).join('');
