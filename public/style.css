@@ -1038,7 +1038,7 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 .st-table .st-seat:not(.now) { opacity: .4; filter: grayscale(.75) brightness(.7); }
 .st-table .st-seat:not(.now):is(.played, .hit, .one) { opacity: .78; filter: grayscale(.2); }
 .st-table .st-seat.now { z-index: 4; }
-.st-table .st-seat.now .plate { transform: scale(1.32); border-color: #fff8ec; box-shadow: 0 0 0 4px var(--tc), 0 0 60px 10px var(--tc); }
+.st-table .st-seat.now .plate { transform: scale(1.2); border-color: #fff8ec; box-shadow: 0 0 0 4px var(--tc), 0 0 60px 10px var(--tc); }
 .st-table .st-seat.now::before { content: ''; position: absolute; left: 50%; top: 35%; z-index: -1; width: clamp(220px, 22vw, 380px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
   background: radial-gradient(circle, rgba(255,250,235,.42), color-mix(in srgb, var(--tc) 30%, transparent) 40%, transparent 68%); animation: spot 1.1s ease-in-out infinite alternate; }
 @keyframes spot { to { transform: translate(-50%, -50%) scale(1.12); } }
@@ -1153,12 +1153,14 @@ body:not(.is-tv) .phone .photo:has(+ .fx-strip) { width: min(100%, 360px, 36svh)
 /* Ters Yüz TV: the table fills the whole screen, seats grow with it */
 body.storm-on.is-tv main { max-width: none; padding: 0 10px 10px; }
 .is-tv main > .st-table { height: calc(100vh - 66px); min-height: 0; }
-@media (min-width: 1500px) and (min-height: 820px) { .st-table { --sk: 1.3; } }
-@media (min-width: 1900px) and (min-height: 1000px) { .st-table { --sk: 1.55; } }
-@media (min-width: 2500px) and (min-height: 1300px) { .st-table { --sk: 2.1; } }
+/* seats grow with the screen's height: wide (21:9) screens are no taller than 16:9 ones */
+@media (min-width: 1300px) and (min-height: 820px) { .st-table { --sk: 1.2; } }
+@media (min-width: 1700px) and (min-height: 1000px) { .st-table { --sk: 1.32; } }
+@media (min-width: 2300px) and (min-height: 1350px) { .st-table { --sk: 1.75; } }
+@media (min-width: 3200px) and (min-height: 2000px) { .st-table { --sk: 2.5; } }
 .st-seat .fan .sc.wait { visibility: hidden; }
 .st-flyer.back { z-index: 60; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
 /* who just played stays lit and bounces, who pays shakes in red, both over the dimmed table */
-.st-table .st-seat:not(.now):is(.played, .hit) { opacity: 1; filter: none; z-index: 5; }
+.st-table .st-seat:not(.now):is(.played, .hit, .drew) { opacity: 1; filter: none; z-index: 5; }
 .st-seat.played .plate { animation: st-throw .6s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes st-throw { 40% { transform: scale(1.35) rotate(-4deg); } }
