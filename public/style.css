@@ -1503,3 +1503,29 @@ body.okey-on .t3d-canvas { z-index: 2; }
 .ok-meld.incoming { opacity: .55; }
 .ok-meld.landed { animation: ok-meld-got .9s ease-out; }
 @keyframes ok-meld-got { 0% { box-shadow: 0 0 0 3px #fbbf24, 0 0 30px rgba(251,191,36,.8); transform: scale(1.08); } 100% { box-shadow: 0 0 0 0 transparent; transform: none; } }
+/* Main game on the TV: the players' photo cards are dealt onto the room's table in real 3D perspective, like snapshots
+   lying in the scene; the framed portrait of the player in focus leans on its easel */
+.is-tv .tv .grid.players { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: clamp(14px, 1.8vw, 36px);
+  width: min(92%, 1600px); margin: clamp(16px, 5vh, 80px) auto 0; perspective: 1500px; perspective-origin: 50% -30%; }
+.is-tv .tv .grid.players .pcard { --lie: 24deg; transform-origin: 50% 100%; transform: rotateX(var(--lie)) rotateZ(var(--tilt, 0deg));
+  box-shadow: 0 2px 0 rgba(0,0,0,.12), 0 46px 34px -18px rgba(0,0,0,.6); animation: pcard-deal .8s cubic-bezier(.2, .9, .3, 1.15) both; }
+.is-tv .tv .grid.players .pcard .face { width: clamp(96px, 8.4vw, 190px); height: clamp(96px, 8.4vw, 190px); font-size: clamp(54px, 4.6vw, 110px); }
+.is-tv .tv .grid.players .pcard .nm { font-size: clamp(16px, 1.3vw, 28px); }
+.is-tv .tv .grid.players .pcard:nth-child(2) { animation-delay: .08s; } .is-tv .tv .grid.players .pcard:nth-child(3) { animation-delay: .16s; }
+.is-tv .tv .grid.players .pcard:nth-child(4) { animation-delay: .24s; } .is-tv .tv .grid.players .pcard:nth-child(5) { animation-delay: .32s; }
+.is-tv .tv .grid.players .pcard:nth-child(6) { animation-delay: .4s; } .is-tv .tv .grid.players .pcard:nth-child(7) { animation-delay: .48s; }
+.is-tv .tv .grid.players .pcard:nth-child(n+8) { animation-delay: .56s; }
+@keyframes pcard-deal { from { opacity: 0; transform: translateY(-45vh) rotateX(-10deg) rotateZ(calc(var(--tilt, 0deg) * 6)) scale(1.3); }
+  70% { opacity: 1; } to { transform: rotateX(var(--lie)) rotateZ(var(--tilt, 0deg)); } }
+.is-tv .focus-card { perspective: 1200px; }
+.is-tv .focus-card .face { transform: rotateY(-16deg) rotateX(4deg) rotate(2deg); transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { .is-tv .tv .grid.players .pcard { animation: none; } }
+/* answer tiles stand on the table too: tilted back in perspective, dealt in one after another */
+.is-tv .tv.play .focus-row { perspective: 1400px; perspective-origin: 50% -10%; }
+.is-tv .tv.play .grid.opts { transform: rotateX(16deg); transform-origin: 50% 100%; transform-style: preserve-3d; }
+.is-tv .tv.play .grid.opts .opt { animation: opt-deal .6s cubic-bezier(.2, .9, .3, 1.2) both; box-shadow: 0 30px 26px -14px rgba(0,0,0,.6), inset 0 3px 0 rgba(255,255,255,.35), inset 0 -5px 0 rgba(0,0,0,.18); }
+.is-tv .tv.play .grid.opts .opt:nth-child(2) { animation-delay: .07s; } .is-tv .tv.play .grid.opts .opt:nth-child(3) { animation-delay: .14s; }
+.is-tv .tv.play .grid.opts .opt:nth-child(4) { animation-delay: .21s; } .is-tv .tv.play .grid.opts .opt:nth-child(5) { animation-delay: .28s; }
+.is-tv .tv.play .grid.opts .opt:nth-child(6) { animation-delay: .35s; }
+@keyframes opt-deal { from { opacity: 0; transform: translateZ(260px) rotateX(-40deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .is-tv .tv.play .grid.opts .opt { animation: none; } }
