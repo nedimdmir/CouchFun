@@ -1617,3 +1617,6 @@ body.okey-on .t3d-canvas { z-index: 2; }
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: btn-sheen 3.2s ease-in-out 1s infinite; pointer-events: none; }
 @keyframes btn-sheen { 0%, 60% { left: -60%; } 100% { left: 130%; } }
 @media (prefers-reduced-motion: reduce) { .is-tv .tv-foot .btn.primary::after { animation: none; } }
+/* with the 3D room on, the main buttons are drawn as 3D keys by room3d.js: the HTML button keeps only its place, focus and clicks */
+.stage.r3d:not([hidden]) ~ main .tv .btn.primary { background: none !important; box-shadow: none !important; border-color: transparent !important; color: transparent !important; text-shadow: none !important; filter: none !important; transform: none !important; }
+.stage.r3d:not([hidden]) ~ main .tv .btn.primary::before, .stage.r3d:not([hidden]) ~ main .tv .btn.primary::after { display: none; }
