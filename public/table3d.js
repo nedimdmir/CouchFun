@@ -145,6 +145,11 @@ function cardMesh(face, backSpec = { back: true }) {
 }
 
 // ---------- layout: the canvas sits exactly under the HTML table ----------
+// the table changes size without a redraw when the player opens or hides their hand: refit, then put the 3D pieces back on their HTML slots
+let relayout = null;
+const watch = new ResizeObserver(() => { if (section) { fit(); relayout?.(); } });
+function watchSection(again) { watch.disconnect(); relayout = again; watch.observe(section); }
+
 function fit() {
   if (!section) return;
   const b = section.getBoundingClientRect();
@@ -265,6 +270,7 @@ function show(el, R, lookFn, holdTop = false, fans = []) {
   fit();
   syncDeck(R.deckLeft || 0);
   syncFans(fans);
+  watchSection(() => syncFans(fans));
   if (!tweens.length && !holdTop) setTop(R); // a card about to fly in lands on the pile by itself
   renderer.setAnimationLoop(loop);
   return true;
@@ -272,6 +278,7 @@ function show(el, R, lookFn, holdTop = false, fans = []) {
 
 function hide() {
   section = null;
+  watch.disconnect();
   if (!renderer) return;
   renderer.setAnimationLoop(null);
   canvas.hidden = true;
@@ -354,7 +361,8 @@ function setMode(next) {
 }
 // rebuild the deck, the indicator and every player's discard where their HTML slots are; skip = a slot whose new tile is still flying
 function syncOkey(R, skip = -1) {
-  const key = JSON.stringify([R.deckLeft, R.indicator, R.players.map(p => p.topDiscard?.id), skip, innerWidth, innerHeight]);
+  relayout = () => syncOkey(R, skip);
+  const key = JSON.stringify([R.deckLeft, R.indicator, R.players.map(p => p.topDiscard?.id), skip, section.clientWidth, section.clientHeight]);
   if (key === okeyKey) return;
   okeyKey = key;
   okeyGroup.clear();
@@ -396,7 +404,9 @@ function showOkey(el, R) {
   const i = R.players.findIndex(p => p.id === L?.by), n = R.players.length;
   const seatEl = section.querySelectorAll('.ok-seat .ok-plate')[i], slots = section.querySelectorAll('.ok-discard');
   const flying = fresh && seatEl && (L.type === 'discard' || L.type === 'finish');
-  syncOkey(R, flying && L.type === 'discard' ? i : -1);
+  const skip = flying && L.type === 'discard' ? i : -1;
+  syncOkey(R, skip);
+  watchSection(() => syncOkey(R, skip));
   renderer.setAnimationLoop(loop);
   if (!fresh || !seatEl) return true;
   const fly = (m, from, to, done) => { scene.add(m); tween({ m, from, to, arc: .9, dur: .65, r0: new THREE.Euler(0, 1.6, .4), r1: new THREE.Euler(0, (Math.random() - .5) * .4, 0), s0: .8, s1: 1, onDone: () => { scene.remove(m); done?.(); } }); };
@@ -468,7 +478,7 @@ function paintArena(sd) {
 }
 // every player's hand as a standing fan of cards: the faces they hide from themselves (two-faced deck) or plain backs
 function syncFans(fans) {
-  const key = JSON.stringify([fans.map(f => [f.count, f.faces]), innerWidth, innerHeight]);
+  const key = JSON.stringify([fans.map(f => [f.count, f.faces]), section.clientWidth, section.clientHeight]);
   if (key === fanKey) return;
   fanKey = key;
   fanGroup.clear();

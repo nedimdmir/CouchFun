@@ -1620,3 +1620,10 @@ body.okey-on .t3d-canvas { z-index: 2; }
 /* with the 3D room on, the main buttons are drawn as 3D keys by room3d.js: the HTML button keeps only its place, focus and clicks */
 .stage.r3d:not([hidden]) ~ main .tv .btn.primary { background: none !important; box-shadow: none !important; border-color: transparent !important; color: transparent !important; text-shadow: none !important; filter: none !important; transform: none !important; }
 .stage.r3d:not([hidden]) ~ main .tv .btn.primary::before, .stage.r3d:not([hidden]) ~ main .tv .btn.primary::after { display: none; }
+/* Okey with the rack open: the table is short, so the turn bar goes to the corner and the seat cards shrink to clear it and the board */
+body.dock-okey-open.is-tv .ok-top { left: 14px; transform: none; }
+body.dock-okey-open.is-tv .ok-seat .ok-plate .face { width: clamp(38px, 5vh, 64px); height: clamp(38px, 5vh, 64px); }
+/* the opened melds go beside the deck instead of under it, so all of them fit the short board */
+body.dock-okey-open.is-tv .ok-center:has(.ok-melds) { flex-direction: row; align-items: flex-start; }
+body.dock-okey-open.is-tv .ok-stack-group { flex: none; margin-top: 8px; }
+body.dock-okey-open.is-tv .ok-meld .ot { --tw: clamp(20px, min(1.7vw, 2.7vh), 34px); }
