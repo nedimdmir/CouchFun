@@ -2,6 +2,10 @@ name = "couchfun-rooms"
 main = "dist/server/index.js"
 compatibility_date = "2026-12-01"
 
+# always rebuild first, so a deploy can never ship an old dist (one did, without Okey)
+[build]
+command = "node scripts/build.mjs"
+
 # scene art and voice clips (scripts/build.mjs copies them here); every other path goes to the Worker
 [assets]
 directory = "dist/public"
