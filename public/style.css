@@ -1627,3 +1627,6 @@ body.dock-okey-open.is-tv .ok-seat .ok-plate .face { width: clamp(38px, 5vh, 64p
 body.dock-okey-open.is-tv .ok-center:has(.ok-melds) { flex-direction: row; align-items: flex-start; }
 body.dock-okey-open.is-tv .ok-stack-group { flex: none; margin-top: 8px; }
 body.dock-okey-open.is-tv .ok-meld .ot { --tw: clamp(20px, min(1.7vw, 2.7vh), 34px); }
+/* what to do now: a tag on the rack panel's top edge, so the panel keeps its height on every turn */
+.dock-okey-wrap .in-dock .ok-banner { position: absolute; z-index: 3; top: 0; left: 50%; transform: translate(-50%, -60%); width: max-content; max-width: 94%; margin: 0; padding: 3px 16px; border-radius: 999px;
+  background: #3a2a08; border: 1px solid #fbbf24; pointer-events: none; }

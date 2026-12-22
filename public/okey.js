@@ -508,12 +508,13 @@
     }
 
     const recentChat = (R.chat || []).slice(-2);
-    const drawTray = inDrawStep ? `<div class="ok-draw-tray" title="${T.dragDrawHint}">
+    // under the TV table these rows would cover the bottom player: there the table itself is what tiles are dragged from and dropped on
+    const drawTray = inDrawStep && !isDock ? `<div class="ok-draw-tray" title="${T.dragDrawHint}">
       <div class="ok-draw-src" data-draw-src="deck" data-act="ok" data-t="draw-deck" role="button" tabindex="0"><span class="ok-draw-stack"><span class="ot back sm b2"></span><span class="ot back sm"><b>${R.deckLeft}</b></span></span><small>${T.deckLeft}</small></div>
       ${R.prevTop ? `<div class="ok-draw-src ${R.canTakeSide ? '' : 'disabled'}" data-draw-src="side" ${R.canTakeSide ? 'data-act="ok" data-t="draw-side" role="button" tabindex="0"' : 'data-disabled="1" aria-disabled="true"'}>${tileHtml(R.prevTop, R.okey, 'sm')}<small>${T.drawSide}</small></div>` : ''}
       <span class="ok-drag-tip">${T.dragDrawHint}</span>
     </div>` : '';
-    const dropBar = inPlayStep ? `<div class="ok-drop-bar">
+    const dropBar = inPlayStep && !isDock ? `<div class="ok-drop-bar">
       <div class="ok-drop-zone discard" data-drop="discard">${T.dropDiscard}</div>
       ${R.rules.variant === 'classic' && R.canFinish ? `<div class="ok-drop-zone finish" data-drop="finish">${T.dropFinish}</div>` : ''}
     </div>` : '';
